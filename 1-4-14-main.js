@@ -649,9 +649,20 @@ async function xgenLessonDocx(tplU8,lesson,teacher,gradeWord){
  const docU8=docE.method===8?await xinflate(docE.data):docE.data,xml=xstr(docU8),tpl=xsplitTpl(xml);let base=null;try{base=await xbaseSplit()}catch(e){}
  const proto=tpl.anyProto||(base&&base.anyProto);let prefix=xfixHeader(tpl.prefix);prefix=xsetExamLine(prefix,'تحضير درس — مادة العلوم — الصف '+gradeWord+' — '+(lesson.title||''));
  function para(t,b){return xdefPara(t,b?'<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/><w:rtl/></w:rPr>':void 0)}
- let body=para('تحضير درس: '+(lesson.title||''),true)+para('الفصل: '+((rl.find(function(c){return c.n===lesson.ch})||{}).title||''))+para('أهداف الدرس',true);
- (teacher&&teacher.goals||[]).forEach(function(x){body+=para('• '+x)});body+=para('التمهيد',true);(teacher&&teacher.intro||[]).forEach(function(x){body+=para('• '+x)});body+=para('محتوى الدرس',true);
- (lesson.sections||[]).forEach(function(sec){body+=para(sec.h||'',true);(sec.b||[]).forEach(function(x){body+=para('• '+x)})});body+=para('ملخص الدرس',true);(lesson.summary||[]).forEach(function(x){body+=para('• '+x)});
+ function list(title,items){var out=para(title,true);(items||[]).forEach(function(x){out+=para('• '+x)});return out}
+ function resource(title,value){return value?para(title+': '+(Array.isArray(value)?value.join(' ، '):value)):''}
+ let body=para('تحضير درس: '+(lesson.title||''),true)+para('الفصل: '+((rl.find(function(c){return c.n===lesson.ch})||{}).title||''))+list('أهداف الدرس',teacher&&teacher.goals||[])+list('التمهيد',teacher&&teacher.intro||[])+para('محتوى الدرس الفعلي',true);
+ (lesson.sections||[]).forEach(function(sec){body+=para(sec.h||'',true);(sec.b||[]).forEach(function(x){body+=para('• '+x)})});
+ body+=para('العرض والوسائل التعليمية',true);
+ body+=resource('العرض التقديمي داخل التطبيق',lesson.deck&&lesson.deck.length?lesson.deck:lesson.presentation);
+ body+=resource('ملف PDF المرفق بالدرس',lesson.pdf);
+ body+=resource('الفيديو التعليمي',lesson.video);
+ body+=resource('التجربة أو النشاط التفاعلي',lesson.activity&&lesson.activity.title);
+ if(lesson.activity&&lesson.activity.steps)lesson.activity.steps.forEach(function(x){body+=para('• '+x)});
+ body+=para('التقويم',true);
+ (lesson.openQs||[]).forEach(function(x){body+=para('• '+x)});
+ (lesson.quiz||[]).forEach(function(q){body+=para('• '+(q.q||''));if(q.o&&q.o.length)body+=para('  الخيارات: '+q.o.join(' | '))});
+ body+=list('ملخص الدرس',lesson.summary||[]);
  const si=tpl.suffix.indexOf('<w:sectPr');let suffix=tpl.suffix;if(si>=0)suffix=suffix.slice(0,si)+body+suffix.slice(si);else suffix=body+suffix;const newXml=xml.slice(0,tpl.bs+8)+prefix+suffix+xml.slice(tpl.be),u8=xu8(newXml),comp=await xdeflate(u8);return xwriteZip(entries.map(function(e){return e.name==='word/document.xml'?{name:e.name,method:8,data:comp,crc:xcrc(u8),usz:u8.length}:e}))
 }
 function fg(xprops){var pair=yi("lab-teacher.v1",{}),e=pair[0]||{},setE=pair[1],grade=(xprops&&xprops.grade)||7,lessons=Kl.filter(function(l){var c=rl.find(function(z){return z.n===l.ch});return l.ready&&((c&&c.grade)||7)===grade}),st=bc.useState(lessons[0]?lessons[0].id:""),c=st[0],setC=st[1],tab=bc.useState("goals"),i=tab[0],setI=tab[1],busy=bc.useState(false),isBusy=busy[0],setBusy=busy[1],msg=bc.useState(""),message=msg[0],setMsg=msg[1],pt=bc.useState(function(){try{return localStorage.getItem("lab-plan.tpl")||""}catch(z){return""}}),planTpl=pt[0],setPlanTpl=pt[1],lesson=Kl.find(function(l){return l.id===c})||lessons[0],teacher=mc[c]||{},r=ug.find(function(d){return d.id===i})||ug[0],m=i==="goals"||i==="intro";
