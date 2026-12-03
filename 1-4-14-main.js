@@ -651,8 +651,12 @@ async function xgenLessonDocx(tplU8,lesson,teacher,gradeWord){
  function para(t,b){return xdefPara(t,b?'<w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/><w:rtl/></w:rPr>':void 0)}
  function list(title,items){var out=para(title,true);(items||[]).forEach(function(x){out+=para('• '+x)});return out}
  function resource(title,value){return value?para(title+': '+(Array.isArray(value)?value.join(' ، '):value)):''}
+ function checklist(title,items){var out=para(title,true);(items||[]).forEach(function(x){out+=para('☐ '+x)});return out}
  let body=para('تحضير درس: '+(lesson.title||''),true)+para('الفصل: '+((rl.find(function(c){return c.n===lesson.ch})||{}).title||''))+list('الأهداف',teacher&&teacher.goals||[])+list('التمهيد',teacher&&teacher.intro||[])+para('العرض',true);
  (lesson.sections||[]).forEach(function(sec){body+=para(sec.h||'',true);(sec.b||[]).forEach(function(x){body+=para('• '+x)})});
+ body+=checklist('استراتيجيات التعليم والتعلم',['مناقشة وحوار','محاضرة','استقرائية','حل مشكلات','عصف ذهني','تعلم تعاوني','اكتشاف','أخرى']);
+ body+=checklist('الأنشطة والوسائل التعليمية',['الكتاب المدرسي','السبورة','الإنترنت','خرائط ذهنية','المكتبة','أنشطة علاجية','أنشطة إثرائية','متابعة أداء','اختبار','أخرى']);
+ body+=checklist('أساليب التقويم',['المناقشة الصفية','الواجبات ومتابعتها','مهام وأوراق كتابية','ملاحظة أداء الطالب','أخرى']);
  body+=para('التقويم',true);
  (lesson.openQs||[]).forEach(function(x){body+=para('• '+x)});
  (lesson.quiz||[]).forEach(function(q){body+=para('• '+(q.q||''));if(q.o&&q.o.length)body+=para('  '+q.o.map(function(x,n){return String.fromCharCode(0x627+n)+') '+x}).join('   '))});
