@@ -33,7 +33,7 @@ html body .lab-nav button svg{width:24px;height:24px;transition:transform var(--
 html body .lab-nav button.on svg{transform:translateY(-2px) scale(1.12)}
 html body .lab-nav button.ui-sec{display:none}
 html body .lab-nav button.ui-more-on{color:var(--brand-700)}
-html body.ui-immersive .lab-nav{transform:translate(-50%,130px)}
+/* nav stays visible in tool views (was hidden in immersive mode) */
 /* ---- layout ---- */
 html body .lab-cols{padding:20px 20px 120px;gap:20px;max-width:1240px}
 html body .lab-plan{display:none}
