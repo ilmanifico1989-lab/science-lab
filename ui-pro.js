@@ -42,9 +42,9 @@
     var tiles=sheet.querySelector(".tiles");var key=sk;
     if(tiles.dataset.k!==key){tiles.dataset.k=key;tiles.innerHTML="";sec.sort(function(a,b){return (txt(b)==="تدريب")-(txt(a)==="تدريب")});sec.forEach(function(b){var t=document.createElement("button");if(txt(b)==="تدريب")t.className="ui-feat";t.type="button";
       var ic=b.querySelector("svg");t.innerHTML='<span class="ib">'+(ic?ic.outerHTML:"")+'</span><span>'+txt(b)+'</span>';
-      t.onclick=function(){closeSheet();b.click()};tiles.appendChild(t)});
+      t.onclick=function(){closeSheet();var nm=txt(b);var cur=[].filter.call(document.querySelectorAll(".lab-nav button:not(.ui-more)"),function(x){return txt(x)===nm})[0];(cur||b).click()};tiles.appendChild(t)});
       var st=document.createElement('button');st.type='button';st.innerHTML='<span class="ib">'+window.uiIcon('star',24)+'</span><span>الإعدادات</span>';st.onclick=function(){closeSheet();openName(false)};tiles.appendChild(st);
-      if(lo){var o=document.createElement('button');o.type='button';o.innerHTML='<span class="ib"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg></span><span>'+txt(lo)+'</span>';o.onclick=function(){closeSheet();lo.click()};tiles.appendChild(o)}}
+      if(lo){var o=document.createElement('button');o.type='button';o.innerHTML='<span class="ib"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 012 2v12a2 2 0 01-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg></span><span>'+txt(lo)+'</span>';o.onclick=function(){closeSheet();(document.querySelector(".lab-top .lab-btn.is-primary")||lo).click()};tiles.appendChild(o)}}
     // transitions: direction by tab index
     var all=[].slice.call(nav.querySelectorAll("button:not(.ui-more)")),idx=all.findIndex(function(b){return b.classList.contains("on")});
     if(idx!==lastTab&&lastTab!==-1){var c=document.querySelector(".lab-center");if(c){var cls=idx>lastTab?"ui-enter-f":"ui-enter-b";c.classList.remove("ui-enter-f","ui-enter-b");void c.offsetWidth;c.classList.add(cls);setTimeout(function(){c.classList.remove(cls)},700)}}
