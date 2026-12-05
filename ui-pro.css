@@ -518,3 +518,11 @@ html body .lg-btn{height:56px;font-size:18px;margin-top:16px}
 html body .lg-f{text-align:center;margin-top:14px;font-size:13px;color:#8391ad}
 @media(max-width:480px){html body .lg{padding:12px}html body .lg-wrap{padding:28px 20px 22px;border-radius:28px}html body .lg-hero h1{font-size:26px!important}}
 html body .lg svg.d,html body .lg>svg,html body .lg-wrap~*{display:none!important}
+
+/* ===== Entry screen: full viewport, edge to edge ===== */
+html body .lg{display:block;padding:0!important;min-height:100vh;min-height:100dvh;background:#f6f3ff}
+html body .lg-wrap{width:100%!important;max-width:none!important;min-height:100vh;min-height:100dvh;margin:0;border-radius:0!important;border:0!important;box-shadow:none!important;display:flex;flex-direction:column;justify-content:center;align-items:stretch;padding:32px max(22px,calc((100% - 460px)/2))!important;background:radial-gradient(620px 480px at 90% 0%,#d3e4ff 0%,transparent 66%),radial-gradient(560px 480px at 0% 100%,#ffdce8 0%,transparent 62%),radial-gradient(420px 380px at 100% 100%,#ffe9bd 0%,transparent 60%),linear-gradient(160deg,#f3f7ff,#f6f1ff 55%,#fff4ea)!important}
+html body .lg-wrap::before{height:6px}
+html body .lg-card,html body .lg-card:nth-child(n){margin-top:26px}
+@media(min-width:800px){html body .lg-wrap{padding:40px max(40px,calc((100% - 520px)/2))!important}html body .lg-hero h1{font-size:38px!important}html body .lg-hero p{font-size:17px;max-width:420px}html body .lg-chips b{font-size:14px}html body .lg-card h2{font-size:20px}html body .lg-tabs button{font-size:16px}html body .lg-card input,html body .lg-btn{height:60px}}
+html body .lg-body{flex:none!important}html body .lg-top{flex:none}
