@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مختبر العلوم</title>
+<meta name="description" content="مختبر العلوم، الصف السابع، الفصل الدراسي الأول">
+<meta name="theme-color" content="#16355f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مختبر العلوم">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="main.css">
+<link rel="stylesheet" href="ui-pro.css?v=17">
+<style>html,body{margin:0;padding:0;background:#16355f}body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}</style>
+<style id="lab-bg">
+.lab{--t1:#dbe9fb;--t2:#e6f3ff;background-color:#e9f0f8!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%231a4f8a' stroke-width='1.6' stroke-opacity='.10'%3E%3Ccircle cx='40' cy='50' r='9' fill='%231a4f8a' fill-opacity='.07'/%3E%3Ccircle cx='95' cy='25' r='6' fill='%231a4f8a' fill-opacity='.07'/%3E%3Ccircle cx='80' cy='85' r='7' fill='%231a4f8a' fill-opacity='.07'/%3E%3Cpath d='M40 50L95 25M95 25L80 85M80 85L40 50'/%3E%3Cellipse cx='165' cy='150' rx='34' ry='12'/%3E%3Cellipse cx='165' cy='150' rx='34' ry='12' transform='rotate%2860 165 150%29'/%3E%3Cellipse cx='165' cy='150' rx='34' ry='12' transform='rotate%28120 165 150%29'/%3E%3Ccircle cx='165' cy='150' r='4' fill='%231a4f8a' fill-opacity='.12'/%3E%3Cpath d='M30 170l14-8 14 8v16l-14 8-14-8z'/%3E%3Cpath d='M150 40l10-6 10 6v12l-10 6-10-6z'/%3E%3C/svg%3E"),radial-gradient(700px 480px at 92% 8%,var(--t1),transparent 70%),radial-gradient(760px 520px at 5% 95%,var(--t2),transparent 70%),linear-gradient(160deg,#f4f8fd 0%,#e4edf8 100%)!important;background-attachment:fixed!important;background-size:220px 220px,auto,auto,auto!important}
+.lab-hub{background:linear-gradient(180deg,color-mix(in srgb,var(--t1) 75%,#fff) 0,#fff 190px)!important;border-top:5px solid color-mix(in srgb,var(--t1) 60%,#1a4f8a)!important;box-shadow:0 12px 32px rgba(20,60,110,.12)!important}
+html[data-tab="0"] .lab{--t1:#cfe2fb;--t2:#d9f1f5}
+html[data-tab="1"] .lab{--t1:#d3f0df;--t2:#d9eefb}
+html[data-tab="2"] .lab{--t1:#e3d8fa;--t2:#d6e6fb}
+html[data-tab="3"] .lab{--t1:#ffe2cc;--t2:#fbd9e6}
+html[data-tab="4"] .lab{--t1:#d6dcfa;--t2:#dcebfb}
+html[data-tab="5"] .lab{--t1:#cdeeea;--t2:#dbeefb}
+html[data-tab="6"] .lab{--t1:#fdeab8;--t2:#ffe0d0}
+html[data-tab="7"] .lab{--t1:#cfdcf2;--t2:#e0e8f6}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="1-4-14-main.js?v=127"></script>
+<script>(function(){function f(){var b=document.querySelectorAll(".lab-top button"),i=-1,k=0;for(var j=0;j<b.length;j++){if(b[j].classList.contains("lab-btn"))continue;if(b[j].classList.contains("on"))i=k;k++}var d=document.documentElement;if(i<0)d.removeAttribute("data-tab");else if(d.getAttribute("data-tab")!=String(i))d.setAttribute("data-tab",i)}new MutationObserver(f).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});f()})()</script>
+<script src="ui-icons.js?v=3"></script><script src="ui-pro.js?v=9"></script>
+</body>
+</html>
