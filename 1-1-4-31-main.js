@@ -681,8 +681,17 @@ function xparseExam(txt){
         else if(/fill|complete/i.test(title)){kind='text';tid='fill'}
       }
       if(_isM){kind='match';tid='match'}
+      else if(/^\u0639\u0631\u0651?\u0641/.test(title)){tid='define'}
+      else if(/^\u0639\u0644\u0651?\u0644/.test(title)){tid='why'}
+      else if(/\u0645\u0633\u0627\u0626\u0644|\u0627\u0644\u0645\u0633\u0627\u0626\u0644/.test(title)){tid='prob'}
       cur={kind:kind,tid:tid,title:title,smark:smark,items:[],raw:[]};secs.push(cur);pre='';continue}
     if(!cur)continue;
+    var _sub=/^\(?[\u0623-\u064a]\)?\s*[.)\-:]?\s*(\u0639\u0631\u0651?\u0641|\u0639\u0644\u0651?\u0644|\u0627\u0630\u0643\u0631|\u0627\u0634\u0631\u062d|\u0645\u0633\u0627\u0626\u0644|\u0635\u0644|\u0627\u062e\u062a\u0631|\u0623\u0643\u0645\u0644)(?=[\s:\u060c]|$)/.exec(l);
+    if(_sub&&cur.items.length||_sub&&/\(\s*[0-9\u0660-\u0669]+\s*\u062f\u0631\u062c/.test(l)){
+      var _st=l.replace(/^\(?[\u0623-\u064a]\)?\s*[.)\-:]?\s*/,'').trim(),_sm=reMark.exec(_st),_smark=0;
+      if(_sm){_smark=mk(_sm);_st=_st.replace(reMark,'').replace(/\s+/g,' ').trim()}
+      var _tid=/\u0639\u0631/.test(_sub[1])?'define':/\u0639\u0644/.test(_sub[1])?'why':/\u0627\u0630\u0643\u0631/.test(_sub[1])?'mention':/\u0645\u0633\u0627\u0626\u0644/.test(_sub[1])?'prob':/\u0635\u0644/.test(_sub[1])?'match':/\u0627\u062e\u062a\u0631/.test(_sub[1])?'mcq':/\u0623\u0643\u0645\u0644/.test(_sub[1])?'fill':'essay';
+      cur={kind:_tid==='match'?'match':_tid==='mcq'?'mcq':'text',tid:_tid,title:_st,smark:_smark,items:[],raw:[],subOf:secs.length-1};secs.push(cur);pre='';continue}
     if(cur.tid==='match'){cur.raw.push(l);continue}
     if(/^[.\u2026\s]{3,}$/.test(l)){var li=cur.items[cur.items.length-1];if(li&&cur.tid==='essay')li.lines=(li.lines||0)+1;continue}
     var oc=xoptRun(L,i,cur);
