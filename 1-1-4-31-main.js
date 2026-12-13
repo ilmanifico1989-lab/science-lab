@@ -602,6 +602,8 @@ function XMATCH(raw){
       if(cs.length<2)return;
       if(!rows.length&&!reNum.test(cs[0])&&(/^(?:\u0627\u0644\u0639\u0645\u0648\u062f|\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629|\u0627\u0644\u0642\u0627\u0626\u0645\u0629)/.test(cs[0])||/^\(?[\u0623\u0628]\)?$/.test(cs[0])))return;
       rows.push(cs);return}
+    if(l.indexOf(' | ')>=0){var _hd=reHd.exec(l),_col=_hd?(/^(\u0623|\u0627\u0644\u0623\u0648\u0644\u0649|1|\u0661)$/.test(_hd[1])?'A':'B'):null,_txt=_hd?_hd[2]:l;_txt.split(' | ').forEach(function(c){c=c.trim();if(!c)return;var _t=_col||(reNum.test(c)?'A':reLet.test(c)?'B':last);if(!_t)return;last=_t;if(_t==='A')A.push(sN(c));else{if(reLet.test(c))letB=true;B.push(sL(c))}});return}
+    var _h2=reHd.exec(l);if(_h2&&_h2[2]){var _c2=/^(\u0623|\u0627\u0644\u0623\u0648\u0644\u0649|1|\u0661)$/.test(_h2[1])?'A':'B',_p2=_c2==='B'?_h2[2].split(/\s+(?=[\u0623-\u064a]\u0640?\.\s)/):_h2[2].split(/\s+(?=[0-9\u0660-\u0669]+\s*[.)]\s)/);if(_p2.length>1){_p2.forEach(function(c){c=c.trim();if(!c)return;last=_c2;if(_c2==='A')A.push(sN(c));else{if(reLet.test(c))letB=true;B.push(sL(c))}});return}}
     var hm=reHd.exec(l),items=[l];
     if(hm){cur=/^(\u0623|\u0627\u0644\u0623\u0648\u0644\u0649|1|\u0661)$/.test(hm[1])?'A':'B';last=cur;if(!hm[2])return;items=[hm[2]];
       var rm=new RegExp('\\(\\s*(?:['+D+']+|[\u0623-\u064a]\u0640?)\\s*\\)','g');var ms=hm[2].match(rm);
@@ -691,7 +693,9 @@ function xparseExam(txt){
       var _st=l.replace(/^\(?[\u0623-\u064a]\)?\s*[.)\-:]?\s*/,'').trim(),_sm=reMark.exec(_st),_smark=0;
       if(_sm){_smark=mk(_sm);_st=_st.replace(reMark,'').replace(/\s+/g,' ').trim()}
       var _tid=/\u0639\u0631/.test(_sub[1])?'define':/\u0639\u0644/.test(_sub[1])?'why':/\u0627\u0630\u0643\u0631/.test(_sub[1])?'mention':/\u0645\u0633\u0627\u0626\u0644/.test(_sub[1])?'prob':/\u0635\u0644/.test(_sub[1])?'match':/\u0627\u062e\u062a\u0631/.test(_sub[1])?'mcq':/\u0623\u0643\u0645\u0644/.test(_sub[1])?'fill':'essay';
-      cur={kind:_tid==='match'?'match':_tid==='mcq'?'mcq':'text',tid:_tid,title:_st,smark:_smark,items:[],raw:[],subOf:secs.length-1};secs.push(cur);pre='';continue}
+      cur={kind:_tid==='match'?'match':_tid==='mcq'?'mcq':'text',tid:_tid,title:_st,smark:_smark,items:[],raw:[],subOf:secs.length-1};secs.push(cur);pre='';
+      var _parts=_st.split(/\s+(?=[0-9\u0660-\u0669]+\s*[.)]\s)/);if(_parts.length>1){cur.title=_parts[0].trim();_parts.slice(1).forEach(function(x){x=x.replace(/^[0-9\u0660-\u0669]+\s*[.)]\s*/,'').trim();if(x)cur.items.push({q:x,m:0,a:'',o:null,lines:2})})}
+      continue}
     if(cur.tid==='match'){cur.raw.push(l);continue}
     if(/^[.\u2026\s]{3,}$/.test(l)){var li=cur.items[cur.items.length-1];if(li&&cur.tid==='essay')li.lines=(li.lines||0)+1;continue}
     var oc=xoptRun(L,i,cur);
