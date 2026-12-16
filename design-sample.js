@@ -33,30 +33,45 @@
   ];
 
 
-  /* مواد ثامن داخل المختبر نفسه (طلب عبدالله 2026-12-16 22:07 و22:09):
-     أي مادة جاهزة (الرياضيات والعربي الآن، وأي مادة تجهز مستقبلًا
-     بإضافة embed لرابط مدخلها المقيد) تفتح في إطار مدمج بملء الشاشة
-     فوق صفحة المختبر، وزر رجوع واضح يرجّع الطالب لشريط المواد،
-     دون مغادرة المختبر ودون الانتقال لتطبيق ثانٍ. */
-  function openEmbed(s) {
-    if (document.querySelector(".ds-embed")) return;
-    var ov = document.createElement("div");
-    ov.className = "ds-embed";
-    ov.setAttribute("role", "dialog");
-    ov.setAttribute("aria-label", s.label + " — الصف الثامن");
-    ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#fff8f1";
+  /* مواد ثامن داخل المختبر نفسه وبنفس تقسيم وآلية العلوم
+     (طلب عبدالله 2026-12-16 22:07 و22:09 و23:18): المادة تفتح في
+     لوحة داخل صفحة المختبر تحت ترويسته وشريط المواد، لا غطاء
+     بملء الشاشة ولا انتقال لتطبيق ثانٍ. داخل اللوحة تظهر المادة
+     بأبوابها ودروسها وبلاطاتها كما في العلوم، وزر «رجوع للمختبر»
+     أو ضغط «العلوم» يعيد محتوى المختبر كما كان. */
+  var embedPanel = null, hiddenCols = null;
+  function closeEmbed() {
+    if (embedPanel) { embedPanel.remove(); embedPanel = null; }
+    if (hiddenCols) { hiddenCols.style.display = ""; hiddenCols = null; }
+    document.querySelectorAll(".ds-subj").forEach(function (b) {
+      b.classList.remove("ds-active");
+    });
+    var sci = document.querySelector(".ds-subj.cur");
+    if (sci) sci.classList.add("ds-active");
+  }
+  function openEmbed(s, btn) {
+    closeEmbed();
+    var panel = document.createElement("section");
+    panel.className = "ds-embed";
+    panel.setAttribute("aria-label", s.label + " — الصف الثامن");
+    panel.style.cssText = "display:flex;flex-direction:column;background:#fff8f1;" +
+      "height:calc(100dvh - 212px);min-height:420px";
     var bar = document.createElement("div");
-    bar.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg," + s.c + "," + s.c + "cc);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+    bar.style.cssText = "display:flex;align-items:center;gap:10px;padding:9px 12px;" +
+      "background:linear-gradient(135deg," + s.c + "," + s.c + "cc);color:#fff;" +
+      "box-shadow:0 4px 14px rgba(0,0,0,.18)";
     var back = document.createElement("button");
     back.type = "button";
     back.textContent = "رجوع للمختبر";
-    back.style.cssText = "font:inherit;font-weight:900;font-size:15px;color:" + s.c + ";background:#fff;border:0;border-radius:99px;padding:8px 18px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.18)";
+    back.style.cssText = "font:inherit;font-weight:900;font-size:15px;color:" + s.c +
+      ";background:#fff;border:0;border-radius:99px;padding:8px 18px;cursor:pointer;" +
+      "box-shadow:0 3px 8px rgba(0,0,0,.18)";
     var title = document.createElement("b");
     title.textContent = s.label + " — الصف الثامن";
     title.style.cssText = "font-size:17px";
     bar.appendChild(back); bar.appendChild(title);
     var load = document.createElement("div");
-    load.textContent = "قاعد يفتح…";
+    load.textContent = "قاعد يفتح داخل المختبر…";
     load.style.cssText = "padding:18px;text-align:center;font-weight:700;color:" + s.c;
     var fr = document.createElement("iframe");
     fr.src = s.embed;
@@ -66,15 +81,14 @@
     fr.addEventListener("load", function () {
       load.remove(); fr.style.display = "block";
     });
-    ov.appendChild(bar); ov.appendChild(load); ov.appendChild(fr);
-    document.body.appendChild(ov);
-    var prevOverflow = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    back.focus();
-    back.addEventListener("click", function () {
-      ov.remove();
-      document.documentElement.style.overflow = prevOverflow;
-    });
+    panel.appendChild(bar); panel.appendChild(load); panel.appendChild(fr);
+    strip.insertAdjacentElement("afterend", panel);
+    embedPanel = panel;
+    var cols = panel.parentElement.querySelector(".lab-cols");
+    if (cols) { cols.style.display = "none"; hiddenCols = cols; }
+    if (btn) btn.classList.add("ds-active");
+    back.addEventListener("click", closeEmbed);
+    window.scrollTo(0, 0);
   }
 
   var strip = document.createElement("nav");
@@ -96,9 +110,11 @@
     if (s.soon) b.setAttribute("aria-disabled", "true");
     b.innerHTML = '<span class="ds-subj-ic">' + s.icon + "</span><b>" + s.label + "</b><small>" + s.hint + "</small>";
     b.addEventListener("click", function () {
-      if (s.embed) openEmbed(s);
+      if (s.embed) openEmbed(s, b);
+      else if (s.cur) closeEmbed();
       else if (s.href) location.href = s.href;
-      /* العلوم: تبقى في المختبر. قيد التجهيز: لا شيء، كما كان. */
+      /* العلوم: تبقى في المختبر وتغلق أي مادة مفتوحة.
+         قيد التجهيز: لا شيء، كما كان. */
     });
     row.appendChild(b);
   });
