@@ -1,9 +1,3 @@
-/* مختبر العلوم — خانة مواد الصف الثامن (حقن، 2026-12-16 بأمر عبدالله)
-   الطالب يخش برمز الثامن فتظهر له خانة «مواد الصف الثامن»:
-   العلوم تبقى داخل المختبر، والرياضيات (أولًا) والعربي تُفتحان من
-   محتوى تطبيق المنهج بمدخل مقيد بالثامن فقط، دون إعطاء الطلبة
-   التطبيق الجديد. حدود الحماية: الرابط داخل الكود، والإخفاء واجهة
-   لا قفل حقيقي حتى الحسابات/التسكير وقت نشر المنهل. */
 (function () {
   "use strict";
   var ALMANHAL = "https://ilmanifico1989-lab.github.io/almanhal/";
@@ -34,7 +28,6 @@
   var style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
-
   var fab = document.createElement("button");
   fab.className = "g8s-fab";
   fab.textContent = "مواد الصف الثامن";
@@ -49,7 +42,7 @@
     b.className = "g8s-item" + (s.soon ? " soon" : "");
     b.innerHTML = "<b>" + s.label + "</b><small>" + s.hint + "</small>";
     b.addEventListener("click", function () {
-      if (!s.href) { close(); return; } /* العلوم: تبقى في المختبر */
+      if (!s.href) { close(); return; }
       location.href = s.href;
     });
     sheet.appendChild(b);
@@ -62,7 +55,6 @@
   document.body.appendChild(bg);
   document.body.appendChild(sheet);
   document.body.appendChild(fab);
-
   function refresh() {
     var grades = "", role = "";
     try {
