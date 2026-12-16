@@ -12,9 +12,9 @@
   var SUBJECTS = [
     { label: "العلوم", hint: "داخل المختبر", href: null, cur: true, c: "#0e7c86", bg: "#d9f2f0",
       icon: ico('<path d="M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/>' ) },
-    { label: "الرياضيات", hint: "47 درسًا", href: ALMANHAL + "?grade8=1&subject=math", c: "#6d4bd8", bg: "#eae4fd",
+    { label: "الرياضيات", hint: "47 درسًا", embed: ALMANHAL + "?grade8=1&subject=math", c: "#6d4bd8", bg: "#eae4fd",
       icon: ico('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>' ) },
-    { label: "اللغة العربية", hint: "39 درسًا", href: ALMANHAL + "?grade8=1&subject=arabic", c: "#d97a16", bg: "#fdeed3",
+    { label: "اللغة العربية", hint: "39 درسًا", embed: ALMANHAL + "?grade8=1&subject=arabic", c: "#d97a16", bg: "#fdeed3",
       icon: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>' ) },
     { label: "اللغة الإنجليزية", hint: "قيد التجهيز", soon: true, c: "#d84f7e", bg: "#fde3ec",
       icon: ico('<path d="M4 5h9M8.5 3v2c0 4-2.5 7.5-5.5 9.5M5.5 8.5c1.8 3 4.8 5.5 8 6.5M13 21l4.5-10L22 21M14.8 17h5.4"/>' ) },
@@ -31,6 +31,51 @@
     { label: "القرآن الكريم", hint: "قيد التجهيز", soon: true, c: "#0f766e", bg: "#d7f0ec",
       icon: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13M8 9.5h1.5M14.5 9.5H16"/>' ) }
   ];
+
+
+  /* مواد ثامن داخل المختبر نفسه (طلب عبدالله 2026-12-16 22:07 و22:09):
+     أي مادة جاهزة (الرياضيات والعربي الآن، وأي مادة تجهز مستقبلًا
+     بإضافة embed لرابط مدخلها المقيد) تفتح في إطار مدمج بملء الشاشة
+     فوق صفحة المختبر، وزر رجوع واضح يرجّع الطالب لشريط المواد،
+     دون مغادرة المختبر ودون الانتقال لتطبيق ثانٍ. */
+  function openEmbed(s) {
+    if (document.querySelector(".ds-embed")) return;
+    var ov = document.createElement("div");
+    ov.className = "ds-embed";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-label", s.label + " — الصف الثامن");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:#fff8f1";
+    var bar = document.createElement("div");
+    bar.style.cssText = "display:flex;align-items:center;gap:10px;padding:10px 12px;background:linear-gradient(135deg," + s.c + "," + s.c + "cc);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)";
+    var back = document.createElement("button");
+    back.type = "button";
+    back.textContent = "رجوع للمختبر";
+    back.style.cssText = "font:inherit;font-weight:900;font-size:15px;color:" + s.c + ";background:#fff;border:0;border-radius:99px;padding:8px 18px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.18)";
+    var title = document.createElement("b");
+    title.textContent = s.label + " — الصف الثامن";
+    title.style.cssText = "font-size:17px";
+    bar.appendChild(back); bar.appendChild(title);
+    var load = document.createElement("div");
+    load.textContent = "قاعد يفتح…";
+    load.style.cssText = "padding:18px;text-align:center;font-weight:700;color:" + s.c;
+    var fr = document.createElement("iframe");
+    fr.src = s.embed;
+    fr.title = s.label + " — الصف الثامن";
+    fr.setAttribute("allow", "autoplay; fullscreen; microphone");
+    fr.style.cssText = "flex:1;width:100%;border:0;display:none;background:#fff";
+    fr.addEventListener("load", function () {
+      load.remove(); fr.style.display = "block";
+    });
+    ov.appendChild(bar); ov.appendChild(load); ov.appendChild(fr);
+    document.body.appendChild(ov);
+    var prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    back.focus();
+    back.addEventListener("click", function () {
+      ov.remove();
+      document.documentElement.style.overflow = prevOverflow;
+    });
+  }
 
   var strip = document.createElement("nav");
   strip.className = "ds-strip";
@@ -51,7 +96,8 @@
     if (s.soon) b.setAttribute("aria-disabled", "true");
     b.innerHTML = '<span class="ds-subj-ic">' + s.icon + "</span><b>" + s.label + "</b><small>" + s.hint + "</small>";
     b.addEventListener("click", function () {
-      if (s.href) location.href = s.href;
+      if (s.embed) openEmbed(s);
+      else if (s.href) location.href = s.href;
       /* العلوم: تبقى في المختبر. قيد التجهيز: لا شيء، كما كان. */
     });
     row.appendChild(b);
