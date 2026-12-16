@@ -1,0 +1,638 @@
+/* عينة تصميم مختبر العلوم — نظام واحد لكل الشاشات (2026-12-16)
+   مرجع عبدالله: واجهة طالب فاتحة كريمية ملونة + واجهة معلم كحلية.
+   طبقة شكل فقط فوق ui-pro.css: ألوان وبطاقات وأيقونات وشريط سفلي،
+   بلا تغيير منطق أو محتوى أو روابط. حذف سطرَي design-sample من
+   index.html يرجع كل شيء كما كان. */
+:root{
+  --ds-ink:#17365d; --ds-ink2:#4c6076; --ds-cream:#fff8f1; --ds-peach:#ffe9dc;
+  --ds-teal:#0e7c86; --ds-teal-d:#0a5a63; --ds-orange:#ff7a45; --ds-coral:#ff6a5b;
+  --ds-navy:#10294f; --ds-line:#f0ddcb;
+  --brand-500:#0e7c86; --brand-600:#0a6a73; --brand-700:#0a5a63; --brand-900:#17365d;
+  --ink-900:#17365d; --ink-700:#3d5470; --ink-500:#71859c; --ui-line:#f0ddcb; --ui-bg:#fff8f1;
+  --sh-1:0 2px 6px rgba(120,72,30,.06),0 6px 18px rgba(120,72,30,.07);
+  --sh-2:0 4px 10px rgba(120,72,30,.07),0 14px 30px rgba(120,72,30,.12);
+  --sh-3:0 10px 24px rgba(16,41,79,.16),0 26px 52px rgba(16,41,79,.18);
+}
+html body{background:var(--ds-cream)}
+html body .lab{background:radial-gradient(640px 420px at 95% -5%,#ffe3cf 0%,transparent 62%),radial-gradient(560px 460px at -5% 100%,#d9f2f0 0%,transparent 60%),linear-gradient(165deg,#fffaf4 0%,#fff4e8 55%,#fdf1e7 100%)!important;background-attachment:fixed!important;color:var(--ds-ink)}
+html body button:focus-visible,html body input:focus-visible,html body select:focus-visible{outline:3px solid var(--ds-orange);outline-offset:2px}
+
+/* ===== شريط مواد الصف الثامن المفرد ===== */
+.ds-strip{position:sticky;top:60px;z-index:29;padding:6px 12px 8px;background:linear-gradient(180deg,rgba(255,248,241,.97),rgba(255,243,232,.94));backdrop-filter:blur(10px);border-bottom:1px solid var(--ds-line);box-shadow:0 8px 20px rgba(120,72,30,.08)}
+.ds-strip-head{font-weight:900;font-size:13.5px;color:var(--ds-teal-d);margin:0 4px 5px;display:flex;align-items:center;gap:8px}
+.ds-strip-head::after{content:"";flex:1;height:2px;border-radius:9px;background:linear-gradient(90deg,var(--ds-orange),transparent)}
+.ds-strip-row{display:flex;gap:9px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ds-strip-row::-webkit-scrollbar{display:none}
+.ds-subj{flex:none;width:96px;border:2px solid transparent;background:linear-gradient(160deg,#fff,var(--sbg));border-radius:20px;padding:7px 5px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;cursor:pointer;box-shadow:var(--sh-1);color:var(--ds-ink);transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .18s}
+.ds-subj:active{transform:scale(.95)}
+.ds-subj-ic{width:34px;height:34px;border-radius:14px;display:grid;place-items:center;background:#fff;color:var(--sc);box-shadow:0 4px 10px rgba(120,72,30,.14)}
+.ds-subj-ic svg{width:21px;height:21px}
+.ds-subj b{font-size:12.5px;font-weight:900;line-height:1.35;text-align:center}
+.ds-subj small{font-size:11px;font-weight:800;color:var(--sc)}
+.ds-subj.cur{border-color:var(--ds-teal);background:linear-gradient(160deg,#e6f7f5,#cdeeea);box-shadow:0 8px 18px rgba(14,124,134,.25)}
+.ds-subj.soon{opacity:.62}
+.ds-subj.soon small{color:#9a7b5f}
+
+/* ===== الترويسة والشريط السفلي ===== */
+html body .lab-top{background:linear-gradient(100deg,#fff6ec 0%,#ffeedd 45%,#e2f4f2 100%);box-shadow:0 6px 20px rgba(120,72,30,.10)}
+html body .lab-top::after{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange),#ffb020)}
+html body .lab-brand{color:var(--ds-ink)}
+html body .lab-flask{background:linear-gradient(135deg,var(--ds-teal),#35b6a5 55%,var(--ds-orange));box-shadow:0 7px 16px rgba(14,124,134,.35)}
+html body .lab-search{background:#e2f4f2;color:var(--ds-teal-d)}
+html body .lab-bell{background:#ffedd9;color:#c25e1e}
+html body .lab-user{background:rgba(255,255,255,.75)}
+html body .lab-user i{background:linear-gradient(135deg,var(--ds-orange),#ffb020)}
+html body .lab-nav{background:rgba(255,252,248,.95)!important;border:1px solid var(--ds-line);border-radius:28px;box-shadow:var(--sh-3)}
+html body .lab-nav button{color:#8a7a68;border-radius:21px}
+html body .lab-nav button.on{background:linear-gradient(140deg,var(--ds-teal),var(--ds-teal-d));color:#fff;box-shadow:0 8px 18px rgba(14,124,134,.35)}
+html body .lab-nav button.on svg.ui-ic{color:#fff;filter:none}
+html body .lab-nav button.on svg.ui-ic .t{fill:#fff;fill-opacity:.28}
+html body .lab-nav button.on svg.ui-ic .a{fill:#ffd9a8;stroke:#ffd9a8}
+.ui-treefab{background:linear-gradient(135deg,var(--ds-teal),var(--ds-teal-d))!important;box-shadow:0 10px 24px rgba(14,124,134,.4)!important}
+
+/* ===== الدخول ===== */
+html body .lg{background:#fff6ec}
+html body .lg-wrap{background:radial-gradient(620px 480px at 92% 0%,#ffe0c7 0%,transparent 64%),radial-gradient(540px 460px at 0% 100%,#cdeeea 0%,transparent 60%),linear-gradient(165deg,#fffaf4,#fff2e4 55%,#fdeee2)!important}
+html body .lg-wrap::before{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange),#ffb020)}
+html body .lg-top{color:var(--ds-ink)}
+html body .lg-logo{background:linear-gradient(135deg,var(--ds-teal),#35b6a5 55%,var(--ds-orange));box-shadow:0 10px 24px rgba(14,124,134,.4)}
+html body .lg-hero h1{color:var(--ds-ink)}
+html body .lg-hero h1 span{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+html body .lg-chips b svg{color:var(--ds-orange)}
+html body .lg-card{border-top-color:var(--ds-line)!important}
+html body .lg-tabs{background:#f7e8d8}
+html body .lg-tabs button{color:#8a6f52}
+html body .lg-tabs button.on{background:linear-gradient(135deg,var(--ds-teal),var(--ds-teal-d));box-shadow:0 8px 18px rgba(14,124,134,.35)}
+html body .lg-card input{background:#fffdf9!important;border-color:#ecd9c2}
+html body .lg-card input:focus{border-color:var(--ds-teal);box-shadow:0 0 0 4px rgba(14,124,134,.16)}
+html body .lg-btn{background:linear-gradient(135deg,var(--ds-orange),#ff9a3d);box-shadow:0 14px 28px rgba(255,122,69,.42)}
+html body .lg-err{background:#ffe3dc;color:#b23a2a}
+
+/* ===== الرئيسية: البطل والإحصاءات والأبواب ===== */
+html body .hd-hero{background:radial-gradient(520px 300px at 12% 0,#ffb37a66,transparent 70%),radial-gradient(420px 260px at 95% 110%,#35b6a555,transparent 70%),linear-gradient(140deg,var(--ds-teal) 0%,#0d5f78 55%,var(--ds-navy) 115%);border-radius:30px;box-shadow:var(--sh-3)}
+html body .hd-chip{background:rgba(255,255,255,.2);color:#fff}
+html body .hd-chip.on{background:linear-gradient(135deg,#ffb020,var(--ds-orange));color:#fff;box-shadow:0 6px 16px rgba(255,122,69,.45)}
+html body .hd-resume{background:linear-gradient(160deg,#fffdf9,#fff3e6);border:1px solid #f3e2cc}
+html body .hd-resume b{color:var(--ds-ink)}
+html body .hd-bar{background:#f3e4d2}
+html body .hd-bar i{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .hd-go{background:linear-gradient(135deg,var(--ds-orange),#ff9a3d);box-shadow:0 10px 22px rgba(255,122,69,.42)}
+html body .hd-stat{border:1px solid var(--ds-line);border-radius:24px;box-shadow:var(--sh-1)}
+html body .hd-stat:nth-child(1){background:linear-gradient(150deg,#e2f4f2,#fff)!important}
+html body .hd-stat:nth-child(2){background:linear-gradient(150deg,#eae4fd,#fff)!important}
+html body .hd-stat:nth-child(3){background:linear-gradient(150deg,#dcf5e7,#fff)!important}
+html body .hd-stat:nth-child(4){background:linear-gradient(150deg,#fdeed3,#fff)!important}
+html body .hd-stat b{color:var(--ds-ink)}
+html body .hd-h{color:var(--ds-ink)}
+html body .hd-ch{border:2px solid #fff;border-radius:26px;box-shadow:var(--sh-2)}
+html body .hd-ch:nth-child(8n+1){background:linear-gradient(160deg,#fff3e2,#fff)!important}
+html body .hd-ch:nth-child(8n+2){background:linear-gradient(160deg,#ffe9e4,#fff)!important}
+html body .hd-ch:nth-child(8n+3){background:linear-gradient(160deg,#e2f5ea,#fff)!important}
+html body .hd-ch:nth-child(8n+4){background:linear-gradient(160deg,#e4f0fd,#fff)!important}
+html body .hd-ch:nth-child(8n+5){background:linear-gradient(160deg,#dcf2f0,#fff)!important}
+html body .hd-ch:nth-child(8n+6){background:linear-gradient(160deg,#eee7fd,#fff)!important}
+html body .hd-ch:nth-child(8n+7){background:linear-gradient(160deg,#fde6ef,#fff)!important}
+html body .hd-ch:nth-child(8n+8){background:linear-gradient(160deg,#f8eed6,#fff)!important}
+html body .hd-ch .bd b{color:var(--ds-ink)}
+html body .hd-exp{background:linear-gradient(150deg,#fff3e2,#fff)!important;border:1px solid var(--ds-line);border-radius:26px}
+html body .hd-q{border-radius:24px;border:2px solid #fff;box-shadow:var(--sh-2)}
+html body .hd-q.ui-q-train{background:linear-gradient(135deg,var(--ds-teal),#35b6a5)!important}
+
+/* ===== الدرس وبلاطاته ===== */
+html body .lab-lesson,html body .lab-hub{background:transparent!important;border:0;box-shadow:none}
+html body .lab-hero{background:radial-gradient(460px 240px at 10% 0,#ffb37a55,transparent 70%),linear-gradient(130deg,var(--ds-teal),#0d5f78 60%,var(--ds-navy) 120%);border-radius:26px;box-shadow:var(--sh-3)}
+html body .lab-hero .lab-gold{background:linear-gradient(135deg,#ffd36b,#ffb020);color:#5a3600}
+html body .lab-lh{background:linear-gradient(150deg,#fffdf9,#fff3e6)!important;border:1px solid var(--ds-line);border-radius:24px;box-shadow:var(--sh-1)}
+html body .lab-chip-ch{background:linear-gradient(135deg,var(--ds-orange),#ff9a3d);box-shadow:0 5px 12px rgba(255,122,69,.4)}
+html body .lab-no{background:linear-gradient(135deg,var(--ds-teal),#35b6a5);box-shadow:0 5px 12px rgba(14,124,134,.35)}
+html body .lab-lt h2{color:var(--ds-ink)}
+html body .lab-sec,html body .lab-body{background:#fffdf9!important;border:1px solid var(--ds-line)!important;border-radius:22px}
+html body .lab-act-btn{border-radius:20px;border:2px solid #fff;box-shadow:var(--sh-2)}
+html body .lab-act-btn.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ds-orange),0 10px 20px rgba(255,122,69,.4)}
+html body .lab-mcard{background:#fffdf9;border:1px solid var(--ds-line);border-radius:24px}
+html body .lab-mcard.on{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--ds-teal),var(--sh-2)}
+html body .lab-mlabel{color:var(--ds-ink)}
+html body .lab-th{border-radius:18px}
+
+/* ===== التجربة والعروض والألعاب ===== */
+html body .lab-viewer,html body .lab-game,html body .lab-sort,html body .lab-quiz,html body .lab-map,html body ul.lab-summary,html body .lab-oq{background:linear-gradient(170deg,#fffdf9,#fff6ec)!important;border:1px solid var(--ds-line)!important;border-radius:28px;box-shadow:var(--sh-2)}
+html body .lab-viewer>svg{background:linear-gradient(180deg,#d9f2f0,#fff3e2);border-radius:22px}
+html body .lab-viewer input[type=range]{accent-color:var(--ds-orange)}
+html body .lab-bar{background:#f3e4d2!important}
+html body .lab-bar i{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))!important}
+html body .lab-viewer-ctl{background:#f7e8d8;border-radius:99px}
+html body .lab-viewer-ctl .lab-btn{background:#fffdf9;color:var(--ds-ink2)}
+html body .lab-viewer-ctl .lab-btn.is-primary{background:linear-gradient(135deg,var(--ds-teal),var(--ds-teal-d));box-shadow:0 6px 14px rgba(14,124,134,.35)}
+html body .lab-dots button{background:#ecd9c2}
+html body .lab-dots button.on{background:var(--ds-orange)}
+html body .lab-game-bar{background:linear-gradient(90deg,#fdeed3,#ffe9e4);border-radius:99px}
+html body .lab-card{border-radius:22px}
+html body .lab-sort-card{background:linear-gradient(135deg,#fdeed3,#fde6ef)}
+html body .lab-sort-btns .lab-btn{background:#dcf2f0;color:var(--ds-teal-d)}
+html body .lab-sort-btns .lab-btn+.lab-btn{background:#fde6ef;color:#b3265a}
+html body .lab-progress{background:#f3e4d2}
+html body .lab-progress i{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .lab-map-root{background:linear-gradient(135deg,var(--ds-teal),var(--ds-navy));box-shadow:0 10px 22px rgba(14,124,134,.35)}
+html body .lab-map-lines{border-color:#f0c9a8}
+html body .lab-summary li{background:#f2fbf7;border-inline-start-color:#1d9e6c}
+html body .lab-summary li:nth-child(4n+2){background:#eef6fd;border-color:var(--ds-teal)}
+html body .lab-summary li:nth-child(4n+3){background:#fff8ec;border-color:#ffb020}
+html body .lab-summary li:nth-child(4n){background:#fff5f1;border-color:var(--ds-orange)}
+
+/* ===== الاختبارات والبنك ===== */
+html body .lab-hub h2{color:var(--ds-ink)}
+html body .lab-hub-list li{background:linear-gradient(150deg,#fffdf9,#fff6ec)!important;border:1px solid var(--ds-line)!important;border-radius:24px;box-shadow:var(--sh-1)}
+html body .lab-hub-list li::before{background:linear-gradient(180deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .lab-hub-list li b{color:var(--ds-ink)}
+html body .lab-quiz h4{color:var(--ds-ink)}
+html body .lab-opt{background:#fffdf9!important;border:1.5px solid var(--ds-line)!important;border-radius:16px;color:var(--ds-ink)}
+html body .lab-opt.sel,html body .lab-opt.on{border-color:var(--ds-teal)!important;background:#e2f4f2!important}
+html body .lab-opt.ok{border-color:#1d9e6c!important;background:#dcf5e7!important}
+html body .lab-opt.bad{border-color:var(--ds-coral)!important;background:#ffe3dc!important}
+html body .lab-oq-n{background:linear-gradient(135deg,var(--ds-teal),var(--ds-navy))}
+html body .lab-oq div[style*="border-radius: 12px"]{background:#fffdf9!important;border:1px solid var(--ds-line)!important;border-radius:20px!important}
+html body .lab-btn.is-primary{background:linear-gradient(135deg,var(--ds-orange),#ff9a3d);box-shadow:0 8px 18px rgba(255,122,69,.4)}
+html body .lab-btn:not(.is-primary):not(.is-green):not(.is-red):not(.is-dark){background:#fff3e6!important;border-color:var(--ds-line)!important;color:var(--ds-ink2)}
+
+/* ===== قائمة الدروس والأبواب ===== */
+html body .lab-tree{background:linear-gradient(170deg,#fffdf9,#fff6ec)!important;border:1px solid var(--ds-line)!important;border-radius:28px;box-shadow:var(--sh-2)}
+html body .lab-tree h2{color:var(--ds-ink)}
+html body .lab-sem{background:#f7e8d8}
+html body .lab-sem button{color:#8a6f52}
+html body .lab-sem button.on{background:linear-gradient(135deg,var(--ds-teal),var(--ds-teal-d));box-shadow:0 6px 14px rgba(14,124,134,.35)}
+html body .lab-part{background:linear-gradient(90deg,#fdeed3,#dcf2f0);color:var(--ds-ink);border-radius:16px}
+html body .lab-ch.cur{background:#fff3e6}
+html body .lab-ch-n{background:#fffdf9;border-color:var(--ds-line)}
+html body .lab-ls button.on{background:linear-gradient(90deg,#dcf2f0,#fdeed3);color:var(--ds-teal-d);box-shadow:inset 0 0 0 1.5px #a8ddd8}
+html body .lab-ls button.on .lab-radio{border-color:var(--ds-teal);background:radial-gradient(circle,var(--ds-teal) 0 42%,#fff 48%)}
+html body .lab-live{background:#dcf5e7;color:#0e7a45}
+
+/* ===== أدوات الأستاذ والتحضير والجداول ===== */
+html body .lab-tabs button{background:#fff3e6;border-color:var(--ds-line);color:var(--ds-ink2)}
+html body .lab-tabs button.on,html body .lab-tabs button.is-on,html body .lab-tabs button[aria-selected=true]{background:linear-gradient(135deg,var(--ds-navy),#1d4a7a);box-shadow:0 6px 14px rgba(16,41,79,.35)}
+html body .lab-panel-head h3{color:var(--ds-ink)}
+html body .lab-card-o,html body .lab-card-n{background:#fffdf9!important;border:1px solid var(--ds-line)!important;border-radius:22px}
+html body .lab-card-o h4{background:#dcf2f0;color:var(--ds-teal-d)}
+html body .lab-card-n h4{background:#fdeed3;color:#8a4d00}
+html body .lab-plan-list li{background:#fffdf9!important;border:1px solid var(--ds-line)!important;border-radius:18px}
+html body .lab-plan-list li.now{background:#dcf2f0!important;border-color:var(--ds-teal)!important}
+html body .lab-plan>*,html body .lab-plan section,html body .lab-plan article,html body .lab-plan details,html body .lab-lside>*{background:#fffdf9!important;border-color:var(--ds-line)!important;border-radius:20px}
+html body .lab-plan button,html body .lab-plan summary{background:#fff3e6!important;border-color:var(--ds-line)!important}
+html body .lab-pc{background:#fffdf9!important;border:1px solid var(--ds-line)!important;border-radius:24px}
+html body .lab-table thead th{color:#8a6f52}
+html body .lab-table tbody td{background:#fffdf9;border-color:var(--ds-line);color:var(--ds-ink2)}
+html body .lab-table tbody td:first-child{box-shadow:inset 4px 0 0 var(--ds-orange)}
+html body .lab select,html body .lab input[type=text],html body .lab input[type=number],html body .lab textarea{background-color:#fffdf9!important;border-color:var(--ds-line)!important;border-radius:16px;color:var(--ds-ink)}
+html body .lab select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%230e7c86' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+html body .lab input[type=checkbox]{accent-color:var(--ds-teal)}
+html body input[type=file]{background:#fff3e6!important;border-color:#ecd9c2!important}
+html body input[type=file]::file-selector-button{background:linear-gradient(135deg,var(--ds-teal),#35b6a5)}
+html body .lab input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .lab input[type=range]::-moz-range-track{background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .lab input[type=range]::-webkit-slider-thumb{border-color:var(--ds-teal)}
+html body .lab input[type=range]::-moz-range-thumb{border-color:var(--ds-teal)}
+html body details,html body .lab-acc{border-radius:22px}
+
+/* ===== النوافذ والأوراق والترحيب ===== */
+.ui-sheet{background:linear-gradient(180deg,#fffaf4,#fff1e4)!important;border-radius:30px 30px 0 0}
+.ui-sheet h3{color:var(--ds-ink)}
+.ui-sheet .grab{background:#ecd9c2}
+.ui-sheet button{background:#fff3e6!important;color:var(--ds-ink);border-radius:22px}
+.ui-sheet button .ib{background:#fff!important;color:var(--ds-teal)}
+.ui-sheet button.ui-feat{background:linear-gradient(135deg,#dcf2f0,#fdeed3)!important;box-shadow:inset 0 0 0 1.5px #a8ddd8}
+.ui-wel{background:linear-gradient(170deg,#fffaf4,#fff1e4)!important;border-radius:34px}
+.ui-wel .art{background:radial-gradient(320px 200px at 15% 0,#ffb37a66,transparent 70%),linear-gradient(140deg,var(--ds-teal),#0d5f78 60%,var(--ds-navy))}
+.ui-wel h2{color:var(--ds-ink)}
+.ui-wel input{background:#fffdf9!important;border-color:#ecd9c2!important}
+.ui-wel input:focus{border-color:var(--ds-teal);box-shadow:0 0 0 4px rgba(14,124,134,.16)}
+.ui-wel .go{background:linear-gradient(135deg,var(--ds-orange),#ff9a3d);box-shadow:0 10px 22px rgba(255,122,69,.42)}
+.ui-wel button:not(.pri){background:#fff3e6}
+.ui-credit{color:#a08a70}
+
+/* ===== هوية الأستاذ: كحلي أعمق (نفس الشكل، درجة أهدأ) ===== */
+html[data-ds-role="teacher"] body .lab-top{background:linear-gradient(100deg,#e8eef8 0%,#dfe9f7 50%,#e2f4f2 100%)}
+html[data-ds-role="teacher"] body .hd-hero,html[data-ds-role="teacher"] body .lab-hero{background:radial-gradient(520px 300px at 12% 0,#2f6bf055,transparent 70%),linear-gradient(140deg,#163a6b 0%,var(--ds-navy) 60%,#0a1e3d 115%)}
+html[data-ds-role="teacher"] body .lab-nav button.on{background:linear-gradient(140deg,#1d4a7a,var(--ds-navy));box-shadow:0 8px 18px rgba(16,41,79,.4)}
+html[data-ds-role="teacher"] body .lab-flask{background:linear-gradient(135deg,#1d4a7a,var(--ds-teal) 60%,#35b6a5)}
+
+@media (max-width:800px){
+  .ds-strip{top:60px;padding:7px 10px 9px}
+  .ds-subj{width:92px}
+  html body .lab-cols{padding-top:14px}
+}
+@media (prefers-reduced-motion:reduce){.ds-subj{transition:none}}
+
+/* إصلاحات بعد مراجعة اللقطات */
+html body .lab-hub-btns .lab-btn,html body .ui-pill{background:linear-gradient(135deg,var(--p,#ff7a45),color-mix(in srgb,var(--p,#ff7a45) 72%,#ff9a3d))!important;color:#fff!important;border:0!important;box-shadow:0 6px 14px color-mix(in srgb,var(--p,#ff7a45) 35%,transparent)}
+html body .lab-hub-btns .lab-btn svg.ui-ic{color:#fff}
+.ds-subj{height:102px;justify-content:flex-start}
+.ds-subj-ic{width:32px;height:32px;border-radius:12px}
+.ds-subj b{line-height:1.3}
+body.ui-immersive .ds-strip{display:none!important}
+
+/* ===== عرض نص الدرس: تدفق تحريري بلا بطاقات (ملاحظة عبدالله 2026-12-16 ليلًا) =====
+   الألوان كما وافق عليها؛ التغيير في طريقة العرض فقط: النص يتنفس على
+   الخلفية، عناوين بهرمية واضحة، فواصل شعرية، تمييز خفيف للتعريفات. */
+html body .lab-body{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0!important}
+html body .lab-sections{display:block;max-width:700px;margin:0 auto;padding:2px 6px 6px}
+html body .lab-sec{position:relative;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:20px 2px 8px}
+html body .lab-sec:first-child{padding-top:10px}
+html body .lab-sec+.lab-sec::before{content:"";position:absolute;top:2px;inset-inline:0;height:1px;background:linear-gradient(90deg,transparent,#eccdb2 18%,#a8ddd8 55%,transparent)}
+html body .lab-sec h4{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:900;color:var(--ds-ink);line-height:1.5;margin-bottom:8px}
+html body .lab-sec h4 span{flex:none;width:27px;height:27px;border-radius:10px;background:linear-gradient(140deg,var(--ds-teal),#35b6a5);color:#fff;display:grid;place-items:center;font-size:13px;box-shadow:0 5px 12px rgba(14,124,134,.32)}
+html body .lab-sec h4::after{content:"";flex:1;height:2px;border-radius:9px;background:linear-gradient(90deg,var(--ds-orange),#ffd9a8 45%,transparent)}
+html body .lab-sec p,html body .lab-sec li{font-size:15.5px;line-height:2.05;color:#2c4258}
+html body .lab-sec p{margin:2px 0 6px}
+html body .lab-sec ul{margin-top:2px}
+html body .lab-sec li{position:relative;padding-inline-start:21px;margin:5px 0}
+html body .lab-sec li::before{content:"";position:absolute;inset-inline-start:2px;top:14px;width:8px;height:8px;border-radius:3px;background:linear-gradient(140deg,var(--ds-teal),#35b6a5);transform:rotate(45deg)}
+html body .lab-sec li:nth-child(even)::before{background:linear-gradient(140deg,var(--ds-orange),#ffb020)}
+html body .lab-sec b,html body .lab-sec strong{color:var(--ds-teal-d);font-weight:900;background:linear-gradient(transparent 62%,#ffe3c4 62%);padding:0 2px;border-radius:3px}
+html body .lab-formula{background:linear-gradient(120deg,#dcf2f0,#fdeed3)!important;border:0!important;border-radius:16px;padding:10px 18px;font-size:16.5px;color:var(--ds-ink)}
+html body .lab-formula b{color:var(--ds-teal-d);background:none}
+
+/* الملخص: قائمة هادئة بفواصل، لا صناديق ملونة */
+html body ul.lab-summary{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:4px 6px;max-width:700px;margin:0 auto}
+html body .lab-summary li{background:transparent!important;border:0!important;border-bottom:1px solid #f0ddcb!important;border-radius:0!important;padding:11px 2px;font-size:15.5px;line-height:1.95;color:#2c4258}
+html body .lab-summary li:last-child{border-bottom:0!important}
+html body .lab-summary li svg{color:var(--ds-teal)}
+html body .lab-sum-card{background:transparent!important;border:0!important;box-shadow:none!important;padding:6px;max-width:700px;margin:6px auto;line-height:2.05;font-size:15.5px;color:#2c4258}
+html body .lab-sum-card h3{color:var(--ds-ink);font-size:18px}
+
+/* الخريطة: هيكلها يبقى، صناديقها أخف */
+html body .lab-map{background:transparent!important;border:0!important;box-shadow:none!important}
+html body .lab-map-k{background:rgba(255,255,255,.55)!important;border:1px solid #f0ddcb!important;border-radius:14px;padding:8px 10px;font-size:13.5px;line-height:1.7;color:#2c4258}
+html body .lab-map-t{border-radius:14px;padding:8px 10px}
+
+/* الأسئلة والتقويم النصي: نص أكبر، خيارات ناعمة */
+html body .lab-quiz,html body .lab-oq{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:6px}
+html body .lab-quiz h4{font-size:17.5px;line-height:1.85;color:var(--ds-ink)}
+html body .lab-opt{font-size:15px;line-height:1.8;padding:12px 16px;border-radius:18px}
+html body .lab-oq-q{font-size:15.5px;line-height:1.95;color:#2c4258}
+html body .lab-oq-item,html body .ds-qitem{margin:16px 0;padding-bottom:14px;border-bottom:1px solid #f0ddcb}
+html body .lab-oq-item:last-child{border-bottom:0}
+html body .lab-act h4{font-size:17.5px;color:var(--ds-ink)}
+html body .lab-act label{background:transparent!important;border:0!important;border-bottom:1px solid #f0ddcb;border-radius:0!important;padding:12px 4px;font-size:15px;line-height:1.9;color:#2c4258}
+html body .lab-slide.is-body{border:1px solid var(--ds-line)!important;border-radius:26px;background:linear-gradient(170deg,#fffdf9,#fff6ec)!important}
+html body .lab-slide p,html body .lab-slide li{font-size:16px;line-height:2}
+
+/* أهداف/تمهيد الأستاذ: نفس الهدوء */
+html body .lab-card-o,html body .lab-card-n{background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 4px}
+html body .lab-card-o li,html body .lab-card-n p{font-size:14px;line-height:1.9;color:#2c4258}
+
+/* ===== الأيقونات الداخلية: أسلوب موحد ملون (ملاحظة عبدالله 2026-12-16 ليلًا) =====
+   أيقونات واضحة داخل أشكال ناعمة، بهوية الألوان الموافق عليها،
+   بدل الرموز الباهتة. الشكل فقط، بلا تغيير وظائف. */
+html body svg.ui-ic{filter:saturate(1.18)!important;stroke-width:2.05}
+html body svg.ui-ic .t{fill-opacity:.30}
+html body svg.ui-ic[data-ic="home"]{--h:#0e7c86!important;--h2:#ff7a45!important}
+html body svg.ui-ic[data-ic="book"]{--h:#ff7a45!important;--h2:#0e7c86!important}
+html body svg.ui-ic[data-ic="video"],html body svg.ui-ic[data-ic="play"]{--h:#ff6a5b!important;--h2:#17365d!important}
+html body svg.ui-ic[data-ic="gamepad"]{--h:#7b5cff!important;--h2:#ffb020!important}
+html body svg.ui-ic[data-ic="target"]{--h:#ff6a5b!important;--h2:#0e7c86!important}
+html body svg.ui-ic[data-ic="list"]{--h:#0e7c86!important;--h2:#ffb020!important}
+html body svg.ui-ic[data-ic="flask"]{--h:#0e7c86!important;--h2:#ff7a45!important}
+html body svg.ui-ic[data-ic="present"],html body svg.ui-ic[data-ic="slides"]{--h:#2f6fd6!important;--h2:#ff7a45!important}
+html body svg.ui-ic[data-ic="map"]{--h:#1d9e6c!important;--h2:#ff6a5b!important}
+html body svg.ui-ic[data-ic="check"]{--h:#1d9e6c!important;--h2:#1d9e6c!important}
+html body svg.ui-ic[data-ic="pencil"]{--h:#ffb020!important;--h2:#0e7c86!important}
+html body svg.ui-ic[data-ic="help"]{--h:#2f6fd6!important;--h2:#ffb020!important}
+html body svg.ui-ic[data-ic="chart"]{--h:#7b5cff!important;--h2:#ff7a45!important}
+html body svg.ui-ic[data-ic="trophy"]{--h:#ffb020!important;--h2:#ff6a5b!important}
+html body svg.ui-ic[data-ic="bell"]{--h:#ffb020!important;--h2:#ff6a5b!important}
+html body svg.ui-ic[data-ic="search"]{--h:#0e7c86!important;--h2:#ff7a45!important}
+
+/* الشريط السفلي: كل أيقونة في شكل ناعم ملوّن بلونها */
+html body .lab-nav button{gap:3px;padding:6px 4px 5px;font-weight:800}
+html body .lab-nav button svg.ui-ic{width:42px!important;height:32px!important;padding:5px 10px;border-radius:14px;background:color-mix(in srgb,var(--h,#0e7c86) 15%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--h,#0e7c86) 22%,transparent);transition:transform .18s cubic-bezier(.3,1.4,.5,1),background .18s}
+html body .lab-nav button:active svg.ui-ic{transform:scale(.92)}
+html body .lab-nav button.on svg.ui-ic{background:rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35);color:#fff!important}
+html body .lab-nav button.on svg.ui-ic .t{fill:#fff;fill-opacity:.30}
+html body .lab-nav button.on svg.ui-ic .a{fill:#ffd9a8;stroke:#ffd9a8}
+
+/* بلاطات الدرس: باستيل لكل بلاطة وأيقونة في شكل أبيض ناعم */
+html body .lab-act-btn{flex-direction:column;gap:5px;padding:12px 4px 10px;border-radius:22px;color:var(--ds-ink)!important;font-size:12.5px;border:2px solid #fff}
+html body .lab-act-btn svg.ui-ic{width:40px!important;height:40px!important;padding:8px;border-radius:15px;background:#fff;box-shadow:0 5px 12px rgba(120,72,30,.16)}
+html body .lab-act-btn.a-purple{background:linear-gradient(160deg,#eee7fd,#fff)!important}
+html body .lab-act-btn.a-sky{background:linear-gradient(160deg,#e2f4f2,#fff)!important}
+html body .lab-act-btn.a-orange{background:linear-gradient(160deg,#fdeed3,#fff)!important}
+html body .lab-act-btn.a-green{background:linear-gradient(160deg,#dcf5e7,#fff)!important}
+html body .lab-act-btn.a-pink{background:linear-gradient(160deg,#fde6ef,#fff)!important}
+html body .lab-act-btn.a-blue{background:linear-gradient(160deg,#e4f0fd,#fff)!important}
+html body .lab-act-btn.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ds-orange),0 12px 22px rgba(255,122,69,.38)}
+html body .lab-mcard{border-radius:24px;padding:8px}
+html body .lab-mlabel{font-size:13px}
+
+/* أيقونات الأبواب والقوائم والأزرار العامة */
+html body .lab-ch-ico{width:38px;height:38px;border-radius:14px;background:color-mix(in srgb,currentColor 13%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 20%,transparent)}
+html body .lab-ch-ico svg.ui-ic{width:23px!important;height:23px!important}
+html body .hd-q svg.ui-ic,html body .lab-hub-btns .lab-btn svg.ui-ic{width:24px!important;height:24px!important}
+html body .ui-sheet button .ib{border-radius:15px;box-shadow:0 5px 12px rgba(120,72,30,.14)}
+html body .lab-treefab,html body .ui-treefab svg.ui-ic{color:#fff!important}
+
+/* ===== صفحات التدريب وأدوات التحضير: بنية منظمة (ملاحظة عبدالله 2026-12-16 ليلًا) =====
+   لا أيقونات/أزرار عائمة متناثرة: عنوان قسم واضح، بطاقة لكل باب،
+   صفوف اختيار متناسقة، وتبويبات أدوات شبكية. شكل فقط. */
+html body .lab-nav button{line-height:1.25;padding-bottom:7px}
+html body .lab-nav button svg.ui-ic{height:30px!important;padding:4px 10px}
+html body .lab-center section[style*="max-width: 900px"]{padding:8px 4px 20px!important}
+html body .lab-center section[style*="max-width: 900px"]>h2{font-size:22px!important;font-weight:900;color:var(--ds-ink)!important;line-height:1.45;margin:6px 2px 4px!important}
+html body .lab-center section[style*="max-width: 900px"]>h2::after{content:"";display:block;height:3px;width:74px;border-radius:9px;margin-top:7px;background:linear-gradient(90deg,var(--ds-teal),#35b6a5,var(--ds-orange))}
+html body .lab-center section[style*="max-width: 900px"]>p{font-size:14.5px;line-height:1.95;color:var(--ds-ink2)!important;border-inline-start:3px solid var(--ds-orange);padding-inline-start:11px;margin:10px 2px 16px!important}
+html body .lab-center section[style*="max-width: 900px"]>div[style]{background:linear-gradient(170deg,#fffdf9,#fff6ec)!important;border:1px solid var(--ds-line)!important;border-radius:26px!important;padding:15px 14px!important;margin-bottom:14px!important;box-shadow:var(--sh-1)}
+html body .lab-center section[style*="max-width: 900px"] h3{font-size:16.5px!important;font-weight:900;color:var(--ds-ink)!important;line-height:1.55}
+html body .lab-center section[style*="max-width: 900px"]>div[style] h3::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:9px;background:linear-gradient(140deg,var(--ds-teal),var(--ds-orange));transform:rotate(45deg)}
+html body .lab-center section[style*="max-width: 900px"] button[aria-pressed]{display:flex!important;align-items:center;gap:8px;width:100%;text-align:start;margin:6px 0!important;padding:12px 14px!important;border-radius:17px!important;border:1.5px solid var(--ds-line)!important;background:#fffdf9!important;color:var(--ds-ink)!important;font-size:14.5px!important;font-weight:700;line-height:1.75;box-shadow:0 2px 8px rgba(120,72,30,.05)}
+html body .lab-center section[style*="max-width: 900px"] button[aria-pressed="true"]{background:linear-gradient(120deg,#dcf2f0,#fdeed3)!important;border-color:var(--ds-teal)!important;box-shadow:0 6px 16px rgba(14,124,134,.18)}
+html body .lab-center section[style*="max-width: 900px"] button[aria-pressed="true"]::after{content:"✓";margin-inline-start:auto;flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(140deg,var(--ds-teal),#35b6a5);color:#fff;font-weight:900;font-size:13px}
+html body .lab-center section[style*="max-width: 900px"] button:not([aria-pressed]):not(.lab-btn){border-radius:99px!important;border:1.5px solid #f3c9a8!important;background:#fff3e6!important;color:#b45a1b!important;font-weight:900;padding:7px 16px!important;font-size:13px!important}
+/* تبويبات الأدوات: شبكة متناسقة بنقاط ملونة */
+html body .lab-center section[style*="max-width: 900px"] .lab-btn{flex:1 1 29%;justify-content:center;padding:12px 6px!important;border-radius:18px!important;font-size:13.5px;font-weight:900;line-height:1.5;text-align:center}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn::before{content:"";width:8px;height:8px;border-radius:3px;flex:none;background:linear-gradient(140deg,var(--ds-teal),#35b6a5);transform:rotate(45deg)}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn:nth-child(3n+2)::before{background:linear-gradient(140deg,var(--ds-orange),#ffb020)}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn:nth-child(3n)::before{background:linear-gradient(140deg,#7b5cff,#ff6a5b)}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn.is-primary{background:linear-gradient(140deg,#1d4a7a,var(--ds-navy))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 9px 20px rgba(16,41,79,.32)}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn.is-primary::before{background:#ffd9a8}
+html body .lab-center section[style*="max-width: 900px"] label{font-weight:900;color:var(--ds-ink);font-size:14px;line-height:1.8}
+html body .lab-center section[style*="max-width: 900px"] select{width:100%;margin-top:6px;padding:12px 14px!important;border-radius:16px!important;font-size:14px;line-height:1.7}
+html body .lab-center section[style*="max-width: 900px"] textarea,html body .lab-center section[style*="max-width: 900px"] input[type=text],html body .lab-center section[style*="max-width: 900px"] input[type=number]{border-radius:16px!important;padding:11px 14px!important;font-size:14.5px;line-height:1.8}
+html body .lab-nav{height:78px;padding:5px 6px}
+html body .lab-nav button{justify-content:center;gap:3px;padding:4px 2px 5px}
+html body .lab-nav button svg.ui-ic{height:29px!important}
+html body .lab-nav button.on svg.ui-ic,html body .lab-nav button:hover svg.ui-ic{transform:none!important}
+html body .lab-nav button span{line-height:1.3;padding-bottom:1px}
+html body .lab-act-btn svg.ui-ic,html body .lab-nav button:not(.on) svg.ui-ic{color:var(--h,#0e7c86)}
+
+/* ===== ملخص تفاعلي: بطاقات مفاهيم (ملاحظة عبدالله 2026-12-16 ليلًا) =====
+   لا ورقة كلام: رأس بشريط إنجاز، وكل نقطة بطاقة ملونة قابلة للضغط
+   تتعلّم «فهمتها»، والقوانين والتعريفات بشارة مميزة. */
+.ds-sum-head{max-width:700px;margin:14px auto 12px;padding:14px 16px;border-radius:24px;color:#fff;background:radial-gradient(320px 160px at 10% 0,#ffb37a66,transparent 70%),linear-gradient(130deg,var(--ds-teal),#0d5f78 60%,var(--ds-navy) 120%);box-shadow:var(--sh-3);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.ds-sum-head-t{display:flex;flex-direction:column;gap:1px}
+.ds-sum-head-t b{font-size:17px;font-weight:900}
+.ds-sum-head-t small{font-size:12.5px;font-weight:700;color:#cdeeea}
+.ds-sum-head.all .ds-sum-head-t small{color:#ffd9a8}
+.ds-sum-prog{flex:1;min-width:110px;height:10px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.ds-sum-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#35b6a5,#ffb020,var(--ds-orange));transition:width .45s cubic-bezier(.3,1.2,.4,1)}
+.ds-sum-count{font-weight:900;font-size:13.5px;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:99px}
+html body ul.lab-summary{padding:2px 4px 8px;display:flex;flex-direction:column;gap:12px}
+html body .lab-summary li.ds-sum-item,html body .lab-sum-card p.ds-sum-item{position:relative;display:flex;align-items:flex-start;gap:11px;border:2px solid #fff!important;border-radius:24px!important;padding:16px 14px 14px!important;box-shadow:var(--sh-2);cursor:pointer;font-size:15.5px;line-height:1.95;color:#2c4258;transition:transform .18s cubic-bezier(.3,1.4,.5,1),box-shadow .18s,opacity .18s;-webkit-tap-highlight-color:transparent}
+html body .lab-summary li.ds-sum-item:nth-child(4n+1),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+1){background:linear-gradient(150deg,#dcf2f0,#fff)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n+2),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+2){background:linear-gradient(150deg,#fdeed3,#fff)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n+3),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+3){background:linear-gradient(150deg,#eee7fd,#fff)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n){background:linear-gradient(150deg,#dcf5e7,#fff)!important}
+html body .ds-sum-item:active{transform:scale(.975)}
+html body .ds-sum-item:focus-visible{outline:3px solid var(--ds-orange);outline-offset:2px}
+.ds-sum-num{flex:none;width:30px;height:30px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;background:linear-gradient(140deg,var(--ds-teal),#35b6a5);box-shadow:0 5px 12px rgba(14,124,134,.32);margin-top:2px}
+html body .ds-sum-item:nth-child(even) .ds-sum-num{background:linear-gradient(140deg,var(--ds-orange),#ffb020);box-shadow:0 5px 12px rgba(255,122,69,.38)}
+.ds-sum-txt{flex:1}
+.ds-sum-txt b,.ds-sum-txt strong{color:var(--ds-teal-d);font-weight:900;background:linear-gradient(transparent 62%,#ffe3c4 62%);padding:0 2px;border-radius:3px}
+.ds-sum-badge{position:absolute;top:-10px;inset-inline-start:44px;font-size:11px;font-weight:900;padding:2px 11px;border-radius:99px;color:#fff;background:linear-gradient(135deg,#7b5cff,#5b3df0);box-shadow:0 4px 10px rgba(91,61,240,.35)}
+.ds-sum-badge.law{background:linear-gradient(135deg,#2f6fd6,#17365d);box-shadow:0 4px 10px rgba(47,111,214,.4)}
+.ds-sum-state{flex:none;align-self:flex-end;font-size:12px;font-weight:900;padding:5px 12px;border-radius:99px;color:var(--ds-teal-d);background:#fff;box-shadow:inset 0 0 0 1.5px #a8ddd8;transition:background .18s,color .18s}
+html body .ds-sum-item.done{box-shadow:0 0 0 3px #fff,0 0 0 6px #1d9e6c,var(--sh-1)}
+html body .ds-sum-item.done .ds-sum-num{background:linear-gradient(140deg,#1d9e6c,#35b6a5)}
+html body .ds-sum-item.done .ds-sum-state{background:linear-gradient(135deg,#1d9e6c,#35b6a5);color:#fff;box-shadow:0 5px 12px rgba(29,158,108,.38)}
+html body .ds-sum-item.done .ds-sum-txt{color:#47617c}
+html body .lab-sum-card.ds-sum-list{display:flex;flex-direction:column;gap:12px;background:transparent!important;padding:2px 4px 8px}
+@media (prefers-reduced-motion:reduce){.ds-sum-prog i,html body .ds-sum-item{transition:none}}
+
+/* خريطة المفاهيم: فرع يُضغط فيبرز والباقي يهدأ */
+html body .lab-map-b{cursor:pointer;transition:transform .18s cubic-bezier(.3,1.4,.5,1),opacity .18s,box-shadow .18s;-webkit-tap-highlight-color:transparent}
+html body .lab-map.ds-has-sel .lab-map-b{opacity:.45}
+html body .lab-map-b.ds-sel{opacity:1!important;transform:scale(1.04);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ds-orange),var(--sh-2);border-radius:20px}
+.ds-sum-ic{flex:none;width:38px;height:38px;border-radius:15px;display:grid;place-items:center;background:#fff;color:var(--ds-teal);box-shadow:0 5px 12px rgba(120,72,30,.16);margin-top:1px}
+.ds-sum-ic svg{width:22px;height:22px}
+html body .ds-sum-item:nth-child(4n+2) .ds-sum-ic{color:#d97a16}
+html body .ds-sum-item:nth-child(4n+3) .ds-sum-ic{color:#6d4bd8}
+html body .ds-sum-item:nth-child(4n) .ds-sum-ic{color:#1d9e6c}
+html body .ds-sum-item.done .ds-sum-ic{color:#1d9e6c}
+.ds-sum-head{background:radial-gradient(320px 160px at 10% 0,#ffb37a66,transparent 70%),linear-gradient(130deg,var(--ds-teal),#0d5f78 60%,var(--ds-navy) 120%)!important;color:#fff!important;border:0!important}
+.ds-sum-head-t b{color:#fff!important}
+html body .ds-sum-item{display:flex!important;align-items:flex-start!important;text-align:start!important}
+.ds-sum-txt{flex:1 1 auto!important;min-width:0;text-align:start}
+.ds-sum-txt{flex:1 1 0%!important;width:100%}
+html body .ds-sum-item{justify-content:flex-start!important}
+html body .ds-sum-item{padding-bottom:46px!important}
+.ds-sum-state{position:absolute;bottom:12px;inset-inline-end:14px}
+html body .ds-sum-item{padding-bottom:56px!important}
+
+/* ===== تعميم إخراج بطاقات الملخص على كل الطبقات + تقريب الألوان
+   (طلب عبدالله 2026-12-16 21:52: «لكل طبقات التطبيق بإظهار زي هو»،
+   وملاحظته: السماوي على البيج بينهما فرق فتُقرَّب اللوحة) =====
+   اللوحة المقرّبة: البيج صار كريميًا مائلًا للأخضر المائي، والتركوازي
+   ألين وأقرب للأخضر، وبينهما درجات وسيطة (رمل مائي/نعناعي كريمي)
+   تتدرج بلا قفزة. روح الألوان وشريط المواد كما وافق عليها. */
+:root{
+  --ds-cream:#f6f4ec; --ds-peach:#eef2e2; --ds-teal:#147d84; --ds-teal-d:#0e666e;
+  --ds-orange:#f2844f; --ds-coral:#f0735f; --ds-line:#e3ddca; --ds-sand:#f3ecd9;
+  --ds-mint:#e2f0ec; --ds-sage:#e9f2e4;
+  --brand-500:#147d84; --brand-600:#116f76; --brand-700:#0e666e;
+  --ui-line:#e3ddca; --ui-bg:#f6f4ec;
+  --sh-1:0 2px 6px rgba(90,90,60,.06),0 6px 18px rgba(90,90,60,.07);
+  --sh-2:0 4px 10px rgba(90,90,60,.07),0 14px 30px rgba(60,100,95,.12);
+}
+html body{background:var(--ds-cream)}
+html body .lab{background:radial-gradient(640px 420px at 95% -5%,#f0e8d2 0%,transparent 62%),radial-gradient(560px 460px at -5% 100%,#dcefe9 0%,transparent 60%),linear-gradient(165deg,#fbf8ef 0%,#f2f4e9 52%,#e8f2ee 100%)!important;background-attachment:fixed!important}
+.ds-strip{background:linear-gradient(180deg,rgba(246,244,236,.97),rgba(238,244,236,.94));border-bottom-color:var(--ds-line)}
+html body .lab-top{background:linear-gradient(100deg,#f8f4e9 0%,#f0f2e2 45%,#e2f0ec 100%)}
+html body .lg{background:#f6f4ec}
+html body .lg-wrap{background:radial-gradient(620px 480px at 92% 0%,#f0e4c8 0%,transparent 64%),radial-gradient(540px 460px at 0% 100%,#d8ece6 0%,transparent 60%),linear-gradient(165deg,#fbf8ef,#f2f4e9 55%,#e9f2ee)!important}
+html body .hd-hero,html body .lab-hero{background:radial-gradient(520px 300px at 12% 0,#f2b18355,transparent 70%),radial-gradient(420px 260px at 95% 110%,#57b8a855,transparent 70%),linear-gradient(140deg,#177f87 0%,#16697c 55%,var(--ds-navy) 115%)}
+.ds-sum-head{background:radial-gradient(320px 160px at 10% 0,#f2b18355,transparent 70%),linear-gradient(130deg,#177f87,#16697c 60%,var(--ds-navy) 120%)!important}
+/* بطاقات الملخص نفسها باللوحة المقرّبة */
+html body .lab-summary li.ds-sum-item:nth-child(4n+1),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n+2),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n+3),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+html body .lab-summary li.ds-sum-item:nth-child(4n),html body .lab-sum-card p.ds-sum-item:nth-of-type(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+
+/* رأس تقدم موحد لكل الطبقات (نفس رأس بطاقات الملخص) */
+.ds-head{max-width:700px;margin:14px auto 12px;padding:14px 16px;border-radius:24px;color:#fff;background:radial-gradient(320px 160px at 10% 0,#f2b18355,transparent 70%),linear-gradient(130deg,#177f87,#16697c 60%,var(--ds-navy) 120%);box-shadow:var(--sh-3);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.ds-head-t{display:flex;flex-direction:column;gap:1px}
+.ds-head-t b{font-size:17px;font-weight:900;color:#fff}
+.ds-head-t small{font-size:12.5px;font-weight:700;color:#d8ece6}
+.ds-head.all .ds-head-t small{color:#ffd9a8}
+.ds-head-prog{flex:1;min-width:110px;height:10px;border-radius:99px;background:rgba(255,255,255,.25);overflow:hidden}
+.ds-head-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#57b8a8,#f2b183,var(--ds-orange));transition:width .45s cubic-bezier(.3,1.2,.4,1)}
+.ds-head-count{font-weight:900;font-size:13.5px;background:rgba(255,255,255,.2);padding:4px 12px;border-radius:99px;color:#fff}
+.ds-badge{position:absolute;top:-10px;inset-inline-start:44px;font-size:11px;font-weight:900;padding:2px 11px;border-radius:99px;color:#fff;background:linear-gradient(135deg,#7b6fd0,#5b4db0);box-shadow:0 4px 10px rgba(91,77,176,.35);z-index:2}
+.ds-badge.law{background:linear-gradient(135deg,#2f7fa6,#17365d)}
+.ds-badge.ex{background:linear-gradient(135deg,#d98a2b,#b45a1b)}
+.ds-state{position:absolute;bottom:12px;inset-inline-end:14px;font-size:12px;font-weight:900;padding:5px 12px;border-radius:99px;color:var(--ds-teal-d);background:#fff;box-shadow:inset 0 0 0 1.5px #b5d8d2;cursor:pointer;border:0;font-family:inherit}
+.ds-done{box-shadow:0 0 0 3px #fff,0 0 0 6px #2da36c,var(--sh-1)!important}
+.ds-done .ds-state{background:linear-gradient(135deg,#2da36c,#57b8a8);color:#fff;box-shadow:0 5px 12px rgba(45,163,108,.38)}
+.ds-ic{flex:none;width:38px;height:38px;border-radius:15px;display:grid;place-items:center;background:#fff;color:var(--ds-teal);box-shadow:0 5px 12px rgba(90,90,60,.16)}
+.ds-ic svg{width:22px;height:22px}
+
+/* نص الدرس: أقسام كبطاقات مفاهيم قابلة للتعليم «قرأتها» */
+html body .lab-sections{display:flex;flex-direction:column;gap:14px;padding:2px 4px 8px}
+html body .lab-sec{position:relative;border:2px solid #fff!important;border-radius:24px!important;padding:18px 16px 52px!important;box-shadow:var(--sh-2)}
+html body .lab-sec+.lab-sec::before{display:none}
+html body .lab-sec:nth-child(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+html body .lab-sec:nth-child(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+html body .lab-sec:nth-child(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+html body .lab-sec:nth-child(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+html body .lab-sec h4 .ds-ic{width:34px;height:34px;border-radius:13px}
+html body .lab-sec h4 .ds-ic svg{width:20px;height:20px}
+html body .lab-sec:nth-child(even) h4 span:first-child{background:linear-gradient(140deg,var(--ds-orange),#f2b183)}
+html body .lab-sec.ds-done h4 span:first-child{background:linear-gradient(140deg,#2da36c,#57b8a8)}
+
+/* الأسئلة والتقويم: كل سؤال بطاقة بشارة نوع وتقدم */
+html body .lab-oq{display:flex;flex-direction:column;gap:14px;padding:2px 4px 8px;max-width:700px;margin:0 auto}
+html body .lab-oq-item,html body .ds-qitem{position:relative;border:2px solid #fff;border-radius:24px;padding:18px 16px 16px;margin:0;box-shadow:var(--sh-2)}
+html body .lab-oq-item:nth-child(4n+1),html body .ds-qitem:nth-child(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)}
+html body .lab-oq-item:nth-child(4n+2),html body .ds-qitem:nth-child(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)}
+html body .lab-oq-item:nth-child(4n+3),html body .ds-qitem:nth-child(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)}
+html body .lab-oq-item:nth-child(4n),html body .ds-qitem:nth-child(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)}
+html body .lab-oq-item.ds-answered,html body .ds-qitem.ds-answered{box-shadow:0 0 0 3px #fff,0 0 0 6px #57b8a8,var(--sh-1)}
+.ds-qnum{position:absolute;top:-11px;inset-inline-start:14px;width:28px;height:28px;border-radius:11px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;background:linear-gradient(140deg,var(--ds-teal),#57b8a8);box-shadow:0 5px 12px rgba(20,125,132,.32);z-index:2}
+html body .ds-qitem:nth-child(even) .ds-qnum{background:linear-gradient(140deg,var(--ds-orange),#f2b183)}
+html body .lab-opts{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+html body .lab-opt{flex:1 1 42%;text-align:center;font-weight:800;border:2px solid #fff!important;box-shadow:var(--sh-1);background:rgba(255,255,255,.75)!important;transition:transform .15s}
+html body .lab-opt:active{transform:scale(.96)}
+html body .lab-opt.sel,html body .lab-opt.on{background:#d8ece6!important;border-color:var(--ds-teal)!important;color:var(--ds-teal-d)}
+html body .lab-opt.ok{background:#dff2e4!important;border-color:#2da36c!important;color:#14663e}
+html body .lab-opt.bad{background:#fbe7dd!important;border-color:var(--ds-coral)!important;color:#a03a24}
+html body .lab-oq input[type=text],html body .lab-oq textarea{width:100%;margin-top:10px;padding:12px 14px;border-radius:16px;border:2px solid #fff;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1.5px var(--ds-line);font:inherit;font-size:15px;color:var(--ds-ink)}
+
+/* الاختبار القصير */
+html body .lab-quiz{max-width:700px;margin:0 auto;padding:2px 4px 8px}
+html body .lab-qhead{display:flex;align-items:center;gap:10px;font-weight:900;color:var(--ds-teal-d);background:linear-gradient(120deg,#e2f0ec,#f3ecd9);border:2px solid #fff;border-radius:18px;padding:10px 14px;box-shadow:var(--sh-1)}
+html body .lab-quiz .lab-progress{height:10px;border-radius:99px;background:#e9e4d2;margin:12px 2px;overflow:hidden}
+html body .lab-quiz .lab-progress i{background:linear-gradient(90deg,#57b8a8,#f2b183,var(--ds-orange))}
+html body .lab-quiz h4{background:linear-gradient(150deg,#fdfcf6,#f3ecd9);border:2px solid #fff;border-radius:24px;padding:18px 16px;box-shadow:var(--sh-2)}
+html body .lab-quiz .lab-opts{counter-reset:opt}
+html body .lab-quiz .lab-opt{flex:1 1 100%;text-align:start;display:flex;align-items:center;gap:11px}
+html body .lab-quiz .lab-opt::before{counter-increment:opt;content:counter(opt);flex:none;width:28px;height:28px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(140deg,var(--ds-teal),#57b8a8);color:#fff;font-weight:900;font-size:13px}
+html body .lab-quiz .lab-opt:nth-child(even)::before{background:linear-gradient(140deg,var(--ds-orange),#f2b183)}
+
+/* النشاط العملي: خطوات بطاقات */
+html body .lab-act{max-width:700px;margin:0 auto;padding:2px 4px 8px}
+html body .lab-act h4{background:linear-gradient(150deg,#e9f2e4,#fdfcf6);border:2px solid #fff;border-radius:24px;padding:16px;box-shadow:var(--sh-2)}
+html body .lab-act label{position:relative;display:block;border:2px solid #fff!important;border-radius:20px!important;padding:14px 16px!important;margin:11px 0;box-shadow:var(--sh-1);cursor:pointer}
+html body .lab-act label:nth-of-type(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+html body .lab-act label:nth-of-type(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+html body .lab-act label:nth-of-type(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+html body .lab-act label:nth-of-type(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+html body .lab-act input[type=checkbox]{width:22px;height:22px;accent-color:#2da36c;vertical-align:-5px;margin-inline-end:9px}
+html body .lab-act label:has(input:checked){box-shadow:0 0 0 3px #fff,0 0 0 6px #2da36c,var(--sh-1)}
+html body .lab-hint{background:linear-gradient(120deg,#f3ecd9,#e2f0ec)!important;border:2px solid #fff;border-radius:18px;padding:11px 15px;color:var(--ds-ink2);font-weight:700;box-shadow:var(--sh-1)}
+
+/* التجربة والعرض والفيديو */
+html body .lab-viewer{background:linear-gradient(170deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:28px;box-shadow:var(--sh-2);padding:14px}
+html body .lab-viewer>svg{background:linear-gradient(180deg,#dcefe9,#f3ecd9);border-radius:22px;border:2px solid #fff}
+html body .lab-viewer video,html body .lab-viewer img{border-radius:22px;border:2px solid #fff;box-shadow:var(--sh-1)}
+html body .lab-viewer input[type=range]{width:100%;height:34px;accent-color:var(--ds-orange)}
+html body .lab-viewer-ctl{background:rgba(255,255,255,.7);border:2px solid #fff;box-shadow:var(--sh-1);padding:6px}
+html body .lab-viewer-ctl .lab-btn{border-radius:99px;font-weight:900}
+html body .lab-dots button{width:11px;height:11px;border-radius:99px;background:#ddd6c2;transition:width .2s}
+html body .lab-dots button.on{width:26px;background:linear-gradient(90deg,var(--ds-teal),var(--ds-orange))}
+html body .lab-slide.is-body{background:linear-gradient(170deg,#fdfcf6,#f3ecd9)!important;border:2px solid #fff!important;border-radius:26px;box-shadow:var(--sh-2)}
+
+/* الألعاب والمطابقة والتصنيف */
+html body .lab-game,html body .lab-sort{background:linear-gradient(170deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:28px;box-shadow:var(--sh-2);padding:14px}
+html body .lab-game-bar{background:linear-gradient(120deg,#e2f0ec,#f3ecd9);border:2px solid #fff;box-shadow:var(--sh-1);font-weight:900;color:var(--ds-teal-d)}
+html body .lab-cards{gap:11px}
+html body .lab-card{border:2px solid #fff!important;border-radius:20px;box-shadow:var(--sh-2);font-weight:900;color:var(--ds-ink);transition:transform .18s cubic-bezier(.3,1.4,.5,1)}
+html body .lab-card:active{transform:scale(.95)}
+html body .lab-card:nth-child(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+html body .lab-card:nth-child(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+html body .lab-card:nth-child(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+html body .lab-card:nth-child(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+html body .lab-sort-card{background:linear-gradient(150deg,#e2f0ec,#f3ecd9)!important;border:2px solid #fff;border-radius:26px;box-shadow:var(--sh-2);font-weight:900;color:var(--ds-ink)}
+html body .lab-sort-btns .lab-btn{border-radius:99px;font-weight:900;border:2px solid #fff;box-shadow:var(--sh-1)}
+html body .lab-sort .lab-progress{height:10px;border-radius:99px;background:#e9e4d2;overflow:hidden}
+html body .lab-sort .lab-progress i{background:linear-gradient(90deg,#57b8a8,#f2b183,var(--ds-orange))}
+
+/* خريطة المفاهيم باللوحة المقرّبة */
+html body .lab-map-root{background:linear-gradient(135deg,#177f87,var(--ds-navy))}
+html body .lab-map-b{border:2px solid #fff;border-radius:22px;padding:10px;box-shadow:var(--sh-1)}
+html body .lab-map-b.c0{background:linear-gradient(150deg,#f6e9d8,#fdfcf6)}
+html body .lab-map-b.c1{background:linear-gradient(150deg,#e2f0ec,#fdfcf6)}
+html body .lab-map-b.c2{background:linear-gradient(150deg,#f3ecd9,#fdfcf6)}
+html body .lab-map-b.c3{background:linear-gradient(150deg,#e9f2e4,#fdfcf6)}
+html body .lab-map-k{background:rgba(255,255,255,.75)!important;border-color:#fff!important}
+
+/* الرئيسية: إحصاءات وأبواب وبلاطات سريعة كبطاقات */
+html body .hd-stat:nth-child(1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+html body .hd-stat:nth-child(2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+html body .hd-stat:nth-child(3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+html body .hd-stat:nth-child(4){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+html body .hd-stat .ds-ic{margin-bottom:6px}
+html body .hd-ch:nth-child(8n+1){background:linear-gradient(160deg,#f3ecd9,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+2){background:linear-gradient(160deg,#f6e9d8,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+3){background:linear-gradient(160deg,#e9f2e4,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+4){background:linear-gradient(160deg,#e2f0ec,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+5){background:linear-gradient(160deg,#dcefe9,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+6){background:linear-gradient(160deg,#eee9dc,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+7){background:linear-gradient(160deg,#f6e9dc,#fdfcf6)!important}
+html body .hd-ch:nth-child(8n+8){background:linear-gradient(160deg,#eef2e2,#fdfcf6)!important}
+html body .hd-ch .lk{background:linear-gradient(135deg,#f2b183,var(--ds-orange));color:#fff;border-radius:99px;padding:2px 10px;font-size:11.5px;font-weight:900}
+html body .hd-exp{background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important;border:2px solid #fff}
+html body .hd-q{border:2px solid #fff}
+html body .hd-resume{background:linear-gradient(160deg,#fdfcf6,#f3ecd9);border:2px solid #fff;box-shadow:var(--sh-2)}
+html body .hd-bar{background:#e9e4d2}
+html body .hd-bar i{background:linear-gradient(90deg,#57b8a8,#f2b183,var(--ds-orange))}
+
+/* قوائم المحاور: أنشطة/اختبارات/مكتبة كبطاقات مرقمة */
+html body .lab-hub-list{display:flex;flex-direction:column;gap:13px;padding:2px 2px 8px}
+html body .lab-hub-list li{position:relative;background:linear-gradient(150deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:24px;box-shadow:var(--sh-2);padding:16px 14px 14px}
+html body .lab-hub-list li:nth-child(4n+2){background:linear-gradient(150deg,#fdfcf6,#f3ecd9)!important}
+html body .lab-hub-list li:nth-child(4n+3){background:linear-gradient(150deg,#fdfcf6,#e2f0ec)!important}
+html body .lab-hub-list li:nth-child(4n){background:linear-gradient(150deg,#fdfcf6,#f6e9d8)!important}
+html body .lab-hub-list li::before{display:none}
+html body .lab-hub-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+html body .lab-hub-btns .lab-btn{border-radius:99px!important;font-weight:900;border:2px solid #fff!important}
+html body .lab-hub h2{font-size:22px;font-weight:900}
+html body .lab-hub h2::after{content:"";display:block;height:3px;width:74px;border-radius:9px;margin-top:7px;background:linear-gradient(90deg,var(--ds-teal),#57b8a8,var(--ds-orange))}
+
+/* قائمة الدروس والأبواب */
+html body .lab-tree{background:linear-gradient(170deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important}
+html body .lab-part{background:linear-gradient(90deg,#f3ecd9,#e2f0ec);border:2px solid #fff;box-shadow:var(--sh-1)}
+html body .lab-ch-btn{border-radius:18px}
+html body .lab-ls button{border-radius:16px;margin:3px 0;border:2px solid transparent}
+html body .lab-ls button.on{background:linear-gradient(90deg,#e2f0ec,#f3ecd9);border-color:#fff;box-shadow:var(--sh-1)}
+html body .lab-live{background:#dff2e4;color:#14663e;border-radius:99px;padding:1px 9px;font-weight:900;font-size:11px}
+
+/* التدريب وأدوات الأستاذ والجداول */
+html body .lab-center section[style*="max-width: 900px"]>div[style]{background:linear-gradient(170deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;box-shadow:var(--sh-2)}
+html body .lab-center section[style*="max-width: 900px"] button[aria-pressed="true"]{background:linear-gradient(120deg,#e2f0ec,#f3ecd9)!important}
+html body .lab-table{border-collapse:separate;border-spacing:0 7px}
+html body .lab-table thead th{background:linear-gradient(120deg,#e2f0ec,#f3ecd9);color:var(--ds-teal-d);font-weight:900;padding:11px 10px}
+html body .lab-table thead th:first-child{border-radius:0 16px 16px 0}
+html body .lab-table thead th:last-child{border-radius:16px 0 0 16px}
+html body .lab-table tbody td{background:rgba(255,255,255,.8);border:0;padding:11px 10px;box-shadow:0 2px 8px rgba(90,90,60,.05)}
+html body .lab-table tbody tr:nth-child(even) td{background:#f2f4e9}
+html body .lab-table tbody td:first-child{border-radius:0 16px 16px 0;font-weight:800;color:var(--ds-ink)}
+html body .lab-table tbody td:last-child{border-radius:16px 0 0 16px}
+html body .lab-plan-list li{background:linear-gradient(150deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:20px;box-shadow:var(--sh-1)}
+html body .lab-plan-list li.now{background:linear-gradient(150deg,#e2f0ec,#f3ecd9)!important}
+html body .lab-badge{background:linear-gradient(150deg,#f3ecd9,#fdfcf6);border:2px solid #fff;border-radius:20px;box-shadow:var(--sh-1)}
+html body .lab-pc{background:linear-gradient(160deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:24px;box-shadow:var(--sh-1)}
+
+/* الدخول والترحيب وورقة المزيد والنوافذ */
+html body .lg-chips b{background:rgba(255,255,255,.75);border:2px solid #fff;border-radius:99px;padding:6px 14px;box-shadow:var(--sh-1);font-weight:900;color:var(--ds-ink)}
+html body .lg-card{background:linear-gradient(170deg,#fdfcf6,#eef2e2)!important;border:2px solid #fff!important;border-radius:28px;box-shadow:var(--sh-2)}
+html body .lg-tabs{background:#e9e4d2}
+.ui-sheet{background:linear-gradient(180deg,#fbf8ef,#eef2e2)!important}
+.ui-sheet .tiles button{border:2px solid #fff!important;box-shadow:var(--sh-1);font-weight:900}
+.ui-sheet .tiles button:nth-child(4n+1){background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important}
+.ui-sheet .tiles button:nth-child(4n+2){background:linear-gradient(150deg,#f3ecd9,#fdfcf6)!important}
+.ui-sheet .tiles button:nth-child(4n+3){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+.ui-sheet .tiles button:nth-child(4n){background:linear-gradient(150deg,#f6e9d8,#fdfcf6)!important}
+.ui-wel{background:linear-gradient(170deg,#fbf8ef,#eef2e2)!important;border:2px solid #fff}
+.ui-wel .art{background:radial-gradient(320px 200px at 15% 0,#f2b18355,transparent 70%),linear-gradient(140deg,#177f87,#16697c 60%,var(--ds-navy))}
+
+/* بلاطات الدرس والوسائط باللوحة المقرّبة */
+html body .lab-act-btn.a-purple{background:linear-gradient(160deg,#eee9dc,#fdfcf6)!important}
+html body .lab-act-btn.a-sky{background:linear-gradient(160deg,#e2f0ec,#fdfcf6)!important}
+html body .lab-act-btn.a-orange{background:linear-gradient(160deg,#f6e9d8,#fdfcf6)!important}
+html body .lab-act-btn.a-green{background:linear-gradient(160deg,#e9f2e4,#fdfcf6)!important}
+html body .lab-act-btn.a-pink{background:linear-gradient(160deg,#f6e9dc,#fdfcf6)!important}
+html body .lab-act-btn.a-blue{background:linear-gradient(160deg,#dcefe9,#fdfcf6)!important}
+html body .lab-mcard{background:linear-gradient(160deg,#fdfcf6,#eef2e2);border:2px solid #fff;box-shadow:var(--sh-1)}
+html body .lab-mcard.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ds-teal),var(--sh-2)}
+html body .lab-lh{background:linear-gradient(150deg,#fdfcf6,#f3ecd9)!important;border:2px solid #fff}
+html body .lab-panel-head h3,html body .lab-panel-head h2{font-weight:900;color:var(--ds-ink)}
+@media (prefers-reduced-motion:reduce){.ds-head-prog i,html body .lab-card,html body .lab-opt{transition:none}}
+
+html body .ds-qitem{background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important;border:2px solid #fff!important;border-radius:24px!important;padding:18px 16px 16px!important;margin:0 0 14px!important;box-shadow:var(--sh-2)}
