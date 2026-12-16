@@ -12,9 +12,9 @@
   var SUBJECTS = [
     { label: "العلوم", hint: "داخل المختبر", href: null, cur: true, c: "#0e7c86", bg: "#d9f2f0",
       icon: ico('<path d="M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/>' ) },
-    { label: "الرياضيات", hint: "47 درسًا", embed: ALMANHAL + "?grade8=1&subject=math", c: "#6d4bd8", bg: "#eae4fd",
+    { label: "الرياضيات", hint: "47 درسًا", embed: ALMANHAL + "?grade8=1&subject=math", c: "#12808a", bg: "#dff3f1",
       icon: ico('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>' ) },
-    { label: "اللغة العربية", hint: "39 درسًا", embed: ALMANHAL + "?grade8=1&subject=arabic", c: "#d97a16", bg: "#fdeed3",
+    { label: "اللغة العربية", hint: "39 درسًا", embed: ALMANHAL + "?grade8=1&subject=arabic", c: "#177f7a", bg: "#e0f3ec",
       icon: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>' ) },
     { label: "اللغة الإنجليزية", hint: "قيد التجهيز", soon: true, c: "#d84f7e", bg: "#fde3ec",
       icon: ico('<path d="M4 5h9M8.5 3v2c0 4-2.5 7.5-5.5 9.5M5.5 8.5c1.8 3 4.8 5.5 8 6.5M13 21l4.5-10L22 21M14.8 17h5.4"/>' ) },

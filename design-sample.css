@@ -636,3 +636,71 @@ html body .lab-panel-head h3,html body .lab-panel-head h2{font-weight:900;color:
 @media (prefers-reduced-motion:reduce){.ds-head-prog i,html body .lab-card,html body .lab-opt{transition:none}}
 
 html body .ds-qitem{background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important;border:2px solid #fff!important;border-radius:24px!important;padding:18px 16px 16px!important;margin:0 0 14px!important;box-shadow:var(--sh-2)}
+
+/* ===== توحيد الألوان بدرجات متقاربة + أبواب أصغر (ملاحظة عبدالله 2026-12-16 22:12)
+   مش كلها لون واحد: عائلة تركوازي/أخضر مائي متدرجة بدرجات متقاربة
+   لا تزعج العين، بلا برتقالي جنب أخضر فجأة ولا ألوان صارخة متباعدة. */
+:root{--ds-orange:#cf8a4e;--ds-coral:#c07a5c}
+/* شريط المواد: درجات متقاربة من العائلة نفسها */
+.ds-subj:nth-child(1){--sc:#0e7c86!important;--sbg:#dcf2f0!important}
+.ds-subj:nth-child(2){--sc:#12808a!important;--sbg:#dff3f1!important}
+.ds-subj:nth-child(3){--sc:#177f7a!important;--sbg:#e0f3ec!important}
+.ds-subj:nth-child(4){--sc:#1d8a80!important;--sbg:#e2f4ee!important}
+.ds-subj:nth-child(5){--sc:#0d6e7e!important;--sbg:#dbeef2!important}
+.ds-subj:nth-child(6){--sc:#14707e!important;--sbg:#def0f0!important}
+.ds-subj:nth-child(7){--sc:#1a7f72!important;--sbg:#e1f3ea!important}
+.ds-subj:nth-child(8){--sc:#0f7a8c!important;--sbg:#dcf0f3!important}
+.ds-subj:nth-child(9){--sc:#23836e!important;--sbg:#e4f4e8!important}
+.ds-subj:nth-child(10){--sc:#0a6b74!important;--sbg:#d9f0ee!important}
+/* الأبواب في الرئيسية: أصغر، وأيقوناتها أصغر، بتدرج متقارب */
+html body .hd-chs{gap:10px!important}
+html body .hd-ch{border-radius:20px!important}
+html body .hd-ch .top{height:62px!important}
+html body .hd-ch .top svg{width:30px!important;height:30px!important}
+html body .hd-ch .bd{padding:9px 12px 11px!important}
+html body .hd-ch .bd b{font-size:14.5px!important}
+html body .hd-ch:nth-child(8n+1) .top{background:linear-gradient(140deg,#0e7c86,#35b6a5)!important}
+html body .hd-ch:nth-child(8n+2) .top{background:linear-gradient(140deg,#12808a,#4bb39b)!important}
+html body .hd-ch:nth-child(8n+3) .top{background:linear-gradient(140deg,#0d6e7e,#2ea89b)!important}
+html body .hd-ch:nth-child(8n+4) .top{background:linear-gradient(140deg,#177f87,#57b8a8)!important}
+html body .hd-ch:nth-child(8n+5) .top{background:linear-gradient(140deg,#0a6b74,#2f9e94)!important}
+html body .hd-ch:nth-child(8n+6) .top{background:linear-gradient(140deg,#14707e,#45ac9d)!important}
+html body .hd-ch:nth-child(8n+7) .top{background:linear-gradient(140deg,#1a7f72,#5cb598)!important}
+html body .hd-ch:nth-child(8n+8) .top{background:linear-gradient(140deg,#0f7a8c,#3da8a4)!important}
+/* أرقام وشارات وأيقونات البطاقات: نفس العائلة بدرجات متقاربة */
+html body .ds-sum-item:nth-child(even) .ds-sum-num,
+html body .ds-qitem:nth-child(even) .ds-qnum,
+html body .lab-sec:nth-child(even) h4 span:first-child,
+html body .lab-sec li:nth-child(even)::before,
+html body .lab-quiz .lab-opt:nth-child(even)::before{background:linear-gradient(140deg,#177f87,#57b8a8)!important;box-shadow:0 5px 12px rgba(23,127,135,.32)!important}
+html body .ds-badge{background:linear-gradient(135deg,#177f87,#2ea89b)!important;box-shadow:0 4px 10px rgba(23,127,135,.3)!important}
+html body .ds-sum-item:nth-child(4n+2) .ds-sum-ic{color:#12808a!important}
+html body .ds-sum-item:nth-child(4n+3) .ds-sum-ic{color:#1a7f72!important}
+html body .ds-sum-item:nth-child(4n) .ds-sum-ic{color:#0d6e7e!important}
+html body .lab-summary li:nth-child(4n+3){border-color:#57b8a8!important}
+html body .lab-summary li:nth-child(4n){border-color:#35b6a5!important}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn:nth-child(3n+2)::before{background:linear-gradient(140deg,#12808a,#4bb39b)!important}
+html body .lab-center section[style*="max-width: 900px"] .lab-btn:nth-child(3n)::before{background:linear-gradient(140deg,#0d6e7e,#2ea89b)!important}
+/* بلاطات أنشطة الدرس: خلفيات باستيل متقاربة بدل ألوان متباعدة */
+html body .lab-act-btn{background:linear-gradient(150deg,#e2f0ec,#fdfcf6)!important;color:var(--ds-ink)!important}
+html body .lab-act-btn:nth-child(even){background:linear-gradient(150deg,#e9f2e4,#fdfcf6)!important}
+
+/* ===== بطاقة باب مربعة بتصميم واحد (تفصيل عبدالله 2026-12-16 22:13)
+   لا شقّين: اللون يغطي البطاقة كلها، الأيقونة صغيرة فوق، وعنوان
+   الباب مكتوب داخل الجزء الملون نفسه. مربعة وصغيرة نسبيًا. */
+html body .hd-ch{position:relative!important;aspect-ratio:1/1!important;overflow:hidden!important;border-radius:22px!important}
+html body .hd-ch .top{position:absolute!important;inset:0!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;padding:14px!important;gap:6px}
+html body .hd-ch .top svg{width:32px!important;height:32px!important;color:#fff!important}
+html body .hd-ch .top em{position:absolute!important;top:12px!important;inset-inline-end:12px!important;background:rgba(255,255,255,.24)!important;color:#fff!important;border-radius:99px;padding:2px 10px;font-size:11.5px}
+html body .hd-ch .bd{position:absolute!important;inset-inline:0!important;bottom:0!important;padding:26px 14px 12px!important;background:linear-gradient(180deg,transparent,rgba(6,52,58,.38))!important;color:#fff!important}
+html body .hd-ch .bd b{color:#fff!important;font-size:15.5px!important;line-height:1.45!important;display:block}
+html body .hd-ch .bd small,html body .hd-ch .bd span,html body .hd-ch .bd p{color:rgba(255,255,255,.88)!important}
+/* أيقونات الشريط السفلي بنفس العائلة المتقاربة */
+html body .lab-nav button svg.ui-ic{color:#177f87!important;filter:none!important}
+html body .lab-nav button:nth-child(even) svg.ui-ic{color:#12808a!important}
+html body .lab-nav button.on svg.ui-ic{color:#fff!important}
+/* إحصاءات الرئيسية والشريط السفلي بنفس العائلة المتقاربة */
+html body .hd-stat i{background:linear-gradient(140deg,#0e7c86,#35b6a5)!important}
+html body .hd-stat:nth-child(even) i{background:linear-gradient(140deg,#12808a,#4bb39b)!important}
+html body .lab-nav button{background:transparent!important}
+html body .lab-nav button.on{background:linear-gradient(140deg,var(--ds-teal),var(--ds-teal-d))!important}
