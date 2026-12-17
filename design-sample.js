@@ -454,10 +454,31 @@
     });
   }
 
+  /* الأبواب الدائرية المرقمة (اعتماد عبدالله 2026-12-17): دائرة برقم
+     الباب الفعلي من عنوانه «الباب الأول» كما في المنهل، شكل فقط. */
+  var ORD = { "الأول": 1, "الثاني": 2, "الثالث": 3, "الرابع": 4, "الخامس": 5,
+    "السادس": 6, "السابع": 7, "الثامن": 8, "التاسع": 9, "العاشر": 10,
+    "الحادي عشر": 11, "الثاني عشر": 12 };
+  function doors() {
+    document.querySelectorAll(".hd-ch").forEach(function (u, i) {
+      if (u.querySelector(".ds-door-num")) return;
+      var em = u.querySelector(".top em");
+      var text = em ? em.textContent : "";
+      var n = null;
+      Object.keys(ORD).sort(function (a, b) { return b.length - a.length; })
+        .forEach(function (k) { if (n === null && text.indexOf(k) >= 0) n = ORD[k]; });
+      if (n === null) { var m = text.match(/\d+/); n = m ? parseInt(m[0], 10) : i + 1; }
+      var num = document.createElement("span");
+      num.className = "ds-door-num"; num.textContent = n;
+      num.setAttribute("aria-hidden", "true");
+      u.insertBefore(num, u.firstChild);
+    });
+  }
+
   var busy = false;
   function all() {
     if (busy) return; busy = true;
-    try { cleanOrphans(); sections(); questions(); hubs(); training(); }
+    try { cleanOrphans(); sections(); questions(); hubs(); training(); doors(); }
     finally { busy = false; }
   }
   new MutationObserver(all).observe(document.documentElement, { subtree: true, childList: true });

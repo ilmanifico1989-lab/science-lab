@@ -704,3 +704,45 @@ html body .hd-stat i{background:linear-gradient(140deg,#0e7c86,#35b6a5)!importan
 html body .hd-stat:nth-child(even) i{background:linear-gradient(140deg,#12808a,#4bb39b)!important}
 html body .lab-nav button{background:transparent!important}
 html body .lab-nav button.on{background:linear-gradient(140deg,var(--ds-teal),var(--ds-teal-d))!important}
+
+/* ===== الأبواب الدائرية المرقمة (اعتماد عبدالله 2026-12-17 من صورته،
+   «بعده المختبر»): دوائر كبيرة مرقمة برقم الباب الفعلي متصلة بخط
+   منقط عمودي كمسار، وبجانبها «الباب الأول» صغيرًا ثم عنوان الباب
+   عريضًا وعدد الدروس تحته، على الخلفية الكريمية، بدرجات تركوازي
+   متقاربة من لوحة المختبر لا ألوان متباعدة. شكل فقط: الضغط والقفل
+   والمنطق كما هي، وحالة «مغلق حتى يفتحه الأستاذ» باقية. ===== */
+html body .hd-chs{grid-template-columns:1fr!important;gap:2px!important}
+html body .hd-ch{position:relative!important;aspect-ratio:auto!important;min-height:104px!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;padding:8px 2px!important;display:grid!important;grid-template-columns:88px 1fr!important;grid-template-areas:"num top" "num bd"!important;column-gap:16px!important;row-gap:1px!important;align-content:center!important;text-align:start!important}
+html body .hd-ch::before{content:none!important}
+html body .hd-ch::after{content:""!important;position:absolute!important;inset-inline-start:43px!important;top:calc(50% + 46px)!important;bottom:-14px!important;width:0!important;border-inline-start:4px dotted #d8c9a8!important}
+html body .hd-ch:last-child::after{content:none!important}
+html body .hd-ch .ds-door-num{grid-area:num;align-self:center;justify-self:center;width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#0e7c86,#35b6a5);color:#fff;font-size:34px;font-weight:900;line-height:1;box-shadow:0 6px 0 #0a5a63,0 14px 24px rgba(60,50,30,.20);position:relative;z-index:1}
+html body .hd-ch:nth-child(8n+2) .ds-door-num{background:linear-gradient(160deg,#12808a,#4bb39b);box-shadow:0 6px 0 #0c5c64,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+3) .ds-door-num{background:linear-gradient(160deg,#0d6e7e,#2ea89b);box-shadow:0 6px 0 #09505c,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+4) .ds-door-num{background:linear-gradient(160deg,#177f87,#57b8a8);box-shadow:0 6px 0 #0f5c62,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+5) .ds-door-num{background:linear-gradient(160deg,#0a6b74,#2f9e94);box-shadow:0 6px 0 #074d54,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+6) .ds-door-num{background:linear-gradient(160deg,#14707e,#45ac9d);box-shadow:0 6px 0 #0e525c,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+7) .ds-door-num{background:linear-gradient(160deg,#1a7f72,#5cb598);box-shadow:0 6px 0 #125c52,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch:nth-child(8n+8) .ds-door-num{background:linear-gradient(160deg,#0f7a8c,#3da8a4);box-shadow:0 6px 0 #0b5866,0 14px 24px rgba(60,50,30,.20)}
+html body .hd-ch .top{grid-area:top;position:static!important;inset:auto!important;height:auto!important;background:transparent!important;display:block!important;padding:0!important}
+html body .hd-ch .top svg{display:none!important}
+html body .hd-ch .top em{position:static!important;background:transparent!important;color:#0a6b74!important;border-radius:0;padding:0!important;font-size:13px!important;font-weight:900!important;font-style:normal}
+html body .hd-ch .bd{grid-area:bd;position:static!important;inset:auto!important;padding:0!important;background:transparent!important;color:inherit!important}
+html body .hd-ch .bd b{color:var(--ds-ink,#17323a)!important;font-size:17px!important;font-weight:900!important;line-height:1.45!important;display:block}
+html body .hd-ch .bd small{color:#61728a!important;font-size:13px!important;font-weight:700}
+html body .hd-ch .bd span{color:#b04a4a!important;font-size:12px!important;font-weight:800}
+html body .hd-ch.lk{opacity:.62;filter:saturate(.55)}
+html body .hd-ch:active{transform:scale(.985)}
+html body .hd-chs .hd-ch .top{background:transparent!important}
+html body .hd-chs .hd-ch .top::before{content:none!important}
+html body .hd-chs .hd-ch .bd small{display:block}
+html body .hd-chs .hd-ch .bd span{display:block;margin-top:2px}
+
+/* ===== زقزاق الأبواب (أمر عبدالله 2026-12-17: الدوائر مش تحت بعضها
+   بشكل مستقيم، فيها زقزاق وهذا أحلى؛ المختبر تجربة أولًا) ===== */
+html body .hd-ch:nth-child(even){grid-template-columns:1fr 88px!important;grid-template-areas:"top num" "bd num"!important;text-align:end!important}
+html body .hd-ch::after{top:50%!important;bottom:auto!important;inset-inline-start:44px!important;inset-inline-end:auto!important;width:calc((100% - 88px)*1.085)!important;height:0!important;border-inline-start:0!important;border-top:5px dotted #c3a878!important;background:none!important;mix-blend-mode:normal!important;transform-origin:100% 50%;transform:rotate(-22.5deg);z-index:0!important;pointer-events:none!important}
+html body .hd-ch .ds-door-num{z-index:2!important}
+html body .hd-ch .top,html body .hd-ch .bd{position:relative!important;z-index:1!important}
+html body .hd-ch:nth-child(even)::after{inset-inline-start:auto!important;inset-inline-end:44px!important;transform-origin:0 50%;transform:rotate(22.5deg)}
+html body .hd-ch:last-child::after{content:none!important}
