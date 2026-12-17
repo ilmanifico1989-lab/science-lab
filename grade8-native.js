@@ -12,10 +12,13 @@
   var SUBJ = {
     "الرياضيات": { c: "#12808a", terms: function () { return [window.__MATH8_TERM1, window.__MATH8_TERM2]; },
       lc: function () { return window.__MATH8_LC; }, x: function () { return window.__MATH8_X; },
-      lcKey: function (k) { return "m8|math|" + k; }, media: true },
+      lcKey: function (k) { return "m8|math|" + k; }, media: true, videoDir: "math8-videos" },
     "اللغة العربية": { c: "#177f7a", terms: function () { return [window.__AR8_TERM1, window.__AR8_TERM2]; },
       lc: function () { return window.__AR8_LC; }, x: function () { return window.__AR8_X; },
-      lcKey: function (k) { return "m8|ar|" + k; }, media: false }
+      lcKey: function (k) { return "m8|ar|" + k; }, media: false, videoDir: "arabic8-videos",
+      /* فيديوهات عبدالله للعربي: 33 درسًا مسندًا (الأبواب 1،2،3،5،6،7)؛
+         دروس الكتابة الستة في البابين 4 و8 بلا فيديو بعد */
+      hasVideo: function (door, lesson) { return [1, 2, 3, 5, 6, 7].indexOf(door) >= 0; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -182,9 +185,10 @@
 
     /* بلاطات العرض والفيديو والنشاط والمثال: تتبدل في مكان واحد */
     var tiles = el("div", "g8-tiles");
+    var hasVid = state.s.media || (state.s.hasVideo && state.s.hasVideo(d.n, state.lesson + 1));
     var defs = [
       ["slides", "عرض الدرس", state.s.media ? (SLIDES[x.id] || 0) + " شريحة" : "قيد الإعداد"],
-      ["video", "فيديو تعليمي", state.s.media ? "جاهز" : "قيد الإعداد"],
+      ["video", "فيديو تعليمي", hasVid ? "جاهز" : "قيد الإعداد"],
       ["act", "نشاط تفاعلي", x.activity ? (x.activity.title || x.activity.kind || "") : ""],
       ["ex", "مثال محلول", "خطوة خطوة"]
     ];
@@ -239,10 +243,13 @@
       st.appendChild(wrap);
     } else if (state.tile === "video") {
       st.appendChild(el("h3", null, "فيديو تعليمي"));
-      if (!state.s.media || !x.id) { st.appendChild(el("div", "g8-soon", "الفيديو قيد الإعداد")); return st; }
+      var vid = state.s.media ? x.id :
+        (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
+          state.door.n + "-" + (state.lesson + 1) : null);
+      if (!vid) { st.appendChild(el("div", "g8-soon", "الفيديو قيد الإعداد")); return st; }
       var v = document.createElement("video");
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
-      v.src = MEDIA_BASE + "grade8/math8-videos/" + x.id + ".mp4";
+      v.src = MEDIA_BASE + "grade8/" + state.s.videoDir + "/" + vid + ".mp4";
       st.appendChild(v);
     } else if (state.tile === "ex") {
       st.appendChild(el("h3", null, "مثال محلول خطوة خطوة"));
