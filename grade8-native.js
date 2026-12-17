@@ -1,260 +1,315 @@
-/* مواد الصف الثامن أصلية داخل مختبر العلوم (قرار عبدالله ليل 2026-12-16):
-   الرياضيات والعربي بآلية العلوم داخل المختبر، لا انتقال ولا إطار
-   ولا جلب من رابط المنهل. البيانات في grade8/، والوسائط الثقيلة
-   (شرائح وفيديوهات الرياضيات) في مستودع Pages منفصل بحسابه
-   (قراره 2026-12-17) حتى لا يتجاوز المختبر حد الحجم. */
+/* مواد الصف الثامن داخل مختبر العلوم بنفس هيكلة دروس العلوم حرفيًا:
+   نفس الأصناف (lab-hero/lab-lesson/lab-mcard/lab-act-btn/lab-viewer/
+   lab-summary/lab-tree) حتى يرثها تنسيق المختبر نفسه، بلا شريط منفصل
+   ولا «رجوع للمختبر» ولا انتقال ولا رابط خارجي. البيانات في grade8/،
+   والوسائط الثقيلة في مستودع Pages المنفصل بحساب عبدالله (قراره
+   2026-12-17) حتى لا يتجاوز المختبر حد الحجم. */
 (function () {
   "use strict";
   var MEDIA_BASE = (window.GRADE8_MEDIA_BASE ||
     "https://ilmanifico1989-lab.github.io/science-lab-grade8-media/").replace(/\/?$/, "/");
   var SLIDES = {"1-1":10,"1-2":15,"1-3":15,"1-4":15,"1-5":14,"2-1":11,"2-2":10,"2-3":15,"2-4":14,"2-5":11,"2-6":13,"2-7":14,"2-8":10,"2-9":12,"2-10":12,"2-11":12,"2-12":14,"2-13":13,"2-14":12,"3-1":11,"3-2":13,"4-1":14,"4-2":11,"4-3":10,"4-4":14,"4-5":12,"4-6":15,"4-7":15,"4-8":12,"5-1":11,"5-2":14,"5-3":15,"5-4":14,"5-5":11,"6-1":14,"6-2":15,"6-3":15,"6-4":13,"6-5":14,"7-1":15,"7-2":15,"7-3":14,"7-4":14,"7-5":14,"7-6":14,"7-7":15,"7-8":14};
+  /* شرائح عربي ثامن: تُملأ عند دمج عروض NotebookLM (باب-درس: عدد الشرائح)،
+     والملفات في grade8/arabic8-slides/باب-درس/NN.jpg بمستودع الوسائط.
+     يمكن حقنها أيضًا من ملف بيانات عبر window.__AR8_SLIDES. */
+  var AR_SLIDES = {"1-1":18,"1-2":9,"1-3":10,"1-4":16,"1-5":15,"1-6":12,"1-7":10,"1-8":15,"2-1":14,"2-2":13,"2-3":12,"2-4":14,"3-1":16,"3-2":13,"3-3":13,"3-4":14,"3-5":15,"5-1":15,"5-2":13,"5-3":13};
   var ORD = ["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن"];
   var SUBJ = {
     "الرياضيات": { c: "#12808a", terms: function () { return [window.__MATH8_TERM1, window.__MATH8_TERM2]; },
       lc: function () { return window.__MATH8_LC; }, x: function () { return window.__MATH8_X; },
-      lcKey: function (k) { return "m8|math|" + k; }, media: true, videoDir: "math8-videos" },
+      lcKey: function (k) { return "m8|math|" + k; }, media: true, videoDir: "math8-videos",
+      slidesDir: "math8-slides", slides: function (x) { return { id: x.id, n: SLIDES[x.id] || 0 }; } },
     "اللغة العربية": { c: "#177f7a", terms: function () { return [window.__AR8_TERM1, window.__AR8_TERM2]; },
       lc: function () { return window.__AR8_LC; }, x: function () { return window.__AR8_X; },
       lcKey: function (k) { return "m8|ar|" + k; }, media: false, videoDir: "arabic8-videos",
-      /* فيديوهات عبدالله للعربي: الدروس الـ39 كلها (الأبواب 1-8،
-         بما فيها دروس الكتابة الستة في البابين 4 و8) */
-      hasVideo: function (door, lesson) { return true; } }
+      slidesDir: "arabic8-slides",
+      slides: function (x, door, lesson) { var id = door + "-" + lesson;
+        var counts = window.__AR8_SLIDES || AR_SLIDES; return { id: id, n: counts[id] || 0 }; },
+      hasVideo: function () { return true; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function ico(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; }
+  function ico(p) { return '<svg class="ui-ic mono" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>"; }
   var ICONS = {
     slides: ico('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3M8 21h8M7 13l3-3 2.5 2L16 8"/>'),
     video: ico('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>'),
     act: ico('<path d="M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/>'),
-    ex: ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>')
+    ex: ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+    summary: ico('<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>'),
+    map: ico('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 10.5 15M15.5 7.5 13.5 15M9 6h6"/>'),
+    bank: ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17h.01"/>'),
+    book: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>')
   };
-
+  function thumb(kind) {
+    var g = { act: ["#10b8a6", "#2f6bf0"], slides: ["#ff6a5b", "#ffb020"], video: ["#7b5cff", "#2f6bf0"] }[kind];
+    var inner = {
+      act: '<path d="M52 12h16M55 12v16L44 52a5 5 0 0 0 4.4 7.4h23.2A5 5 0 0 0 76 52L65 28V12" fill="#fff" fill-opacity=".92" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M47.5 46h25l4 7a4 4 0 0 1-3.5 6H47a4 4 0 0 1-3.5-6z" fill="#7b5cff"/>',
+      slides: '<rect x="28" y="14" width="64" height="42" rx="6" fill="#fff" fill-opacity=".94"/><path d="M36 46l14-14 10 9 12-13 12 18z" fill="#ff8a5b"/><circle cx="80" cy="24" r="5" fill="#ffb020"/><path d="M60 56v6M46 64h28" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',
+      video: '<circle cx="60" cy="35" r="21" fill="#fff" fill-opacity=".94"/><path d="M53 25l16 10-16 10z" fill="#7b5cff"/>'
+    }[kind];
+    return '<svg class="ui-th" viewBox="0 0 120 70" aria-hidden="true"><defs><linearGradient id="g8' + kind +
+      '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + g[0] + '"/><stop offset="1" stop-color="' + g[1] +
+      '"/></linearGradient></defs><rect width="120" height="70" fill="url(#g8' + kind + ')"/>' +
+      '<circle cx="104" cy="10" r="22" fill="#fff" opacity=".12"/><circle cx="14" cy="64" r="20" fill="#fff" opacity=".1"/>' +
+      inner + "</svg>";
+  }
   function closeNative() {
-    document.documentElement.classList.remove("g8-open");
+    document.documentElement.classList.remove("g8-open","g8-tool");
     if (panel) { panel.remove(); panel = null; }
     if (hiddenCols) { hiddenCols.style.display = ""; hiddenCols = null; }
     state = null;
-    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("ds-active"); });
-    var sci = document.querySelector(".ds-subj.cur");
-    if (sci) sci.classList.add("ds-active");
+    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("cur"); });
+    var sci = document.querySelector(".ds-subj b");
+    document.querySelectorAll(".ds-subj").forEach(function (b) { if (b.querySelector("b").textContent === "العلوم") b.classList.add("cur"); });
   }
-
-  function openSubject(label, btn) {
-    var s = SUBJ[label]; if (!s) return;
+  function mount(label, btn, soon) {
     closeNative();
     document.documentElement.classList.add("g8-open");
-    state = { label: label, s: s, term: 0, door: null, lesson: null, tile: null, box: null };
-    panel = el("section", "g8-panel");
-    panel.setAttribute("aria-label", label + " — الصف الثامن");
-    panel.style.setProperty("--g8c", s.c);
-    var bar = el("div", "g8-bar");
-    var back = el("button", "g8-back", "رجوع للمختبر"); back.type = "button";
-    back.addEventListener("click", closeNative);
-    bar.appendChild(back); bar.appendChild(el("b", null, label + " — الصف الثامن"));
-    panel.appendChild(bar);
-    panel.appendChild(el("div", "g8-body"));
-    var strip = document.querySelector(".ds-strip");
-    if (strip) strip.insertAdjacentElement("afterend", panel);
-    else document.body.appendChild(panel);
-    var cols = panel.parentElement.querySelector(".lab-cols");
-    if (cols) { cols.style.display = "none"; hiddenCols = cols; }
-    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("ds-active"); });
-    if (btn) btn.classList.add("ds-active");
-    render();
-    window.scrollTo(0, 0);
-  }
-
-  /* باقي مواد الثامن (أمر عبدالله 2026-12-17 ليلًا: «باقي المواد حتى
-     هما مش هما زوز بس»): تفتح داخل المختبر نفسه بشاشة «قيد التجهيز»
-     بنفس تقسيم الفصلين وزر الرجوع، بلا أي انتقال خارجي وبلا محتوى
-     مخترع، حتى تُحضّر كل مادة وتدخل أصلية مثل الرياضيات والعربي. */
-  function openSoon(label, btn) {
-    closeNative();
-    document.documentElement.classList.add("g8-open");
-    state = { label: label, s: null, term: 0, door: null, lesson: null, tile: null, box: null, soon: true };
+    state = { label: label, s: SUBJ[label] || null, soon: !!soon, term: 0,
+      door: null, lesson: null, view: null, slide: 0, zoom: 1, tree: false, openDoor: null };
     panel = el("section", "g8-panel");
     panel.setAttribute("aria-label", label + " — الصف الثامن");
     var c = btn ? getComputedStyle(btn).getPropertyValue("--sc").trim() : "";
     panel.style.setProperty("--g8c", c || "#0e7c86");
-    var bar = el("div", "g8-bar");
-    var back = el("button", "g8-back", "رجوع للمختبر"); back.type = "button";
-    back.addEventListener("click", closeNative);
-    bar.appendChild(back); bar.appendChild(el("b", null, label + " — الصف الثامن"));
-    panel.appendChild(bar);
-    panel.appendChild(el("div", "g8-body"));
     var strip = document.querySelector(".ds-strip");
     if (strip) strip.insertAdjacentElement("afterend", panel);
     else document.body.appendChild(panel);
     var cols = panel.parentElement.querySelector(".lab-cols");
     if (cols) { cols.style.display = "none"; hiddenCols = cols; }
-    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("ds-active"); });
-    if (btn) btn.classList.add("ds-active");
-    renderSoon();
-    window.scrollTo(0, 0);
+    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("cur"); });
+    if (btn) btn.classList.add("cur");
+    render(); window.scrollTo(0, 0);
   }
-
-  function renderSoon() {
-    var b = body(); b.innerHTML = "";
-    var terms = el("div", "g8-terms");
-    ["الفصل الأول", "الفصل الثاني"].forEach(function (t, i) {
-      var btn = el("button", i === state.term ? "on" : "", t); btn.type = "button";
-      btn.addEventListener("click", function () { state.term = i; renderSoon(); });
-      terms.appendChild(btn);
-    });
-    b.appendChild(terms);
-    /* هيكل الدرس نفسه جاهز في الإطار: بلاطات تتبدل في مكان واحد
-       وخانات أسفل الدرس، معطلة بحالة «قيد الإعداد» حتى تدخل المادة
-       بمحتواها فتنفتح للطلبة مباشرة دون تغيير الآلية. */
-    var tiles = el("div", "g8-tiles");
-    [["slides", "عرض الدرس"], ["video", "فيديو تعليمي"],
-     ["act", "نشاط تفاعلي"], ["ex", "مثال محلول"]].forEach(function (df) {
-      var t = el("button", "g8-tile"); t.type = "button"; t.disabled = true;
-      t.innerHTML = ICONS[df[0]];
-      t.appendChild(el("span", null, df[1]));
-      t.appendChild(el("small", null, "قيد الإعداد"));
-      tiles.appendChild(t);
-    });
-    b.appendChild(tiles);
-    var box = el("div", "g8-soon");
-    box.appendChild(el("h3", null, state.label + " قيد التجهيز"));
-    box.appendChild(el("p", null, "دروس " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني") +
-      " تُحضّر وتدخل هنا داخل المختبر نفسه بنفس آلية العلوم: أبواب زقزاق مرقمة وقائمة دروس وعرض وفيديو ونشاط وملخص وخريطة وأسئلة، وتنفتح للطلبة مباشرة عند اكتمال تجهيزها."));
-    b.appendChild(box);
-    var boxes = el("div", "g8-boxes");
-    ["ملخص الدرس", "خريطة المفاهيم", "أسئلة وبنك"].forEach(function (t) {
-      var btn = el("button", "g8-box", t); btn.type = "button"; btn.disabled = true;
-      boxes.appendChild(btn);
-    });
-    b.appendChild(boxes);
+  function hero() {
+    var h = el("div", "lab-hero");
+    var t = el("div", "lab-hero-text");
+    t.appendChild(el("h1", null, state.label));
+    t.appendChild(el("span", "lab-gold", "الصف الثامن"));
+    h.appendChild(t); return h;
   }
-
-  function body() { return panel.querySelector(".g8-body"); }
-
+  function termsBar() {
+    var bar = el("div", "lab-sem g8-sem");
+    bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "الفصل الدراسي");
+    ["الفصل الدراسي الأول", "الفصل الدراسي الثاني"].forEach(function (t, i) {
+      var b = el("button", i === state.term ? "on" : "", t); b.type = "button";
+      b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === state.term ? "true" : "false");
+      b.addEventListener("click", function () {
+        state.term = i; state.door = null; state.lesson = null; state.view = null; render();
+      });
+      bar.appendChild(b);
+    });
+    return bar;
+  }
   function render() {
-    var b = body(); b.innerHTML = "";
-    var terms = el("div", "g8-terms");
-    ["الفصل الأول", "الفصل الثاني"].forEach(function (t, i) {
-      var btn = el("button", i === state.term ? "on" : "", t); btn.type = "button";
-      btn.addEventListener("click", function () { state.term = i; state.door = null; state.lesson = null; render(); });
-      terms.appendChild(btn);
-    });
-    b.appendChild(terms);
-    if (!state.door) renderDoors(b);
-    else renderLesson(b);
+    document.documentElement.classList.toggle("g8-tool", !!state.view);
+    panel.innerHTML = "";
+    panel.appendChild(hero());
+    panel.appendChild(termsBar());
+    if (state.soon) renderSoon();
+    else if (!state.door) renderDoors();
+    else renderLesson();
+    if (state.tree && !state.soon) panel.appendChild(renderTree());
   }
-
-  function renderDoors(b) {
-    var wrap = el("div", "g8-doors");
+  function renderDoors() {
+    panel.appendChild(el("h2", "hd-h", "أبواب " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني")));
+    var wrap = el("div", "hd-chs g8-doors");
     state.s.terms()[state.term].forEach(function (d) {
-      var btn = el("button", "g8-door"); btn.type = "button";
-      btn.appendChild(el("span", "g8-circle", String(d.n)));
-      var t = el("span", "g8-door-t");
-      t.appendChild(el("small", null, "الباب " + (ORD[d.n - 1] || d.n)));
-      t.appendChild(el("b", null, d.t));
-      t.appendChild(el("span", null, d.lessons.length + " دروس"));
-      btn.appendChild(t);
+      var btn = el("button", "hd-ch"); btn.type = "button";
+      var num = el("span", "ds-door-num", String(d.n)); num.setAttribute("aria-hidden", "true");
+      btn.appendChild(num);
+      var top = el("div", "top");
+      top.innerHTML = ICONS.book;
+      top.appendChild(el("em", null, "الباب " + (ORD[d.n - 1] || d.n)));
+      btn.appendChild(top);
+      var bd = el("div", "bd");
+      bd.appendChild(el("b", null, d.t));
+      bd.appendChild(el("small", null, d.lessons.length + " دروس"));
+      btn.appendChild(bd);
       btn.addEventListener("click", function () {
-        state.door = d; state.lesson = 0; state.tile = null; state.box = null; render();
+        state.door = d; state.lesson = 0; state.view = null; state.openDoor = d.n; render();
         window.scrollTo(0, 0);
       });
       wrap.appendChild(btn);
     });
-    b.appendChild(wrap);
+    panel.appendChild(wrap);
   }
-
   function lessonKey() { return (state.term + 1) + ":" + state.door.n + "." + (state.lesson + 1); }
-
-  function renderLesson(b) {
+  function isTeacher() { try { return sessionStorage.getItem("lab-role.v1") === "teacher"; } catch (e) { return false; } }
+  var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو تعليمي",
+    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات" };
+  function renderLesson() {
     var d = state.door, key = lessonKey();
     var lc = state.s.lc()[state.s.lcKey(key)] || {};
     var x = state.s.x()[key] || {};
-    var backD = el("button", "g8-reveal", "‹ أبواب " + state.label); backD.type = "button";
-    backD.addEventListener("click", function () { state.door = null; state.lesson = null; render(); });
-    b.appendChild(backD);
-    var list = el("div", "g8-lessons");
-    d.lessons.forEach(function (l, i) {
-      var btn = el("button", i === state.lesson ? "on" : "", (i + 1) + ". " + l); btn.type = "button";
-      btn.title = l;
-      btn.addEventListener("click", function () { state.lesson = i; state.tile = null; state.box = null; render(); });
-      list.appendChild(btn);
-    });
-    b.appendChild(list);
-    b.appendChild(el("h2", "g8-ltitle", d.lessons[state.lesson]));
-    b.appendChild(el("div", "g8-lsub", "الباب " + (ORD[d.n - 1] || d.n) + ": " + d.t + " — الدرس " + (state.lesson + 1) + " من " + d.lessons.length));
-
-    /* بلاطات العرض والفيديو والنشاط والمثال: تتبدل في مكان واحد */
-    var tiles = el("div", "g8-tiles");
-    var hasVid = state.s.media || (state.s.hasVideo && state.s.hasVideo(d.n, state.lesson + 1));
-    var defs = [
-      ["slides", "عرض الدرس", state.s.media ? (SLIDES[x.id] || 0) + " شريحة" : "قيد الإعداد"],
-      ["video", "فيديو تعليمي", hasVid ? "جاهز" : "قيد الإعداد"],
-      ["act", "نشاط تفاعلي", x.activity ? (x.activity.title || x.activity.kind || "") : ""],
-      ["ex", "مثال محلول", "خطوة خطوة"]
-    ];
-    defs.forEach(function (df) {
-      var t = el("button", "g8-tile" + (state.tile === df[0] ? " on" : "")); t.type = "button";
-      t.innerHTML = ICONS[df[0]];
-      t.appendChild(el("span", null, df[1]));
-      if (df[2]) t.appendChild(el("small", null, df[2]));
-      t.addEventListener("click", function () { state.tile = state.tile === df[0] ? null : df[0]; render(); });
-      tiles.appendChild(t);
-    });
-    b.appendChild(tiles);
-    if (state.tile) b.appendChild(renderStage(x));
-
-    /* شرح الدرس ببطاقات مفاهيم */
-    (lc.sections || []).forEach(function (sec, i) {
-      var card = el("div", "g8-sec");
-      var h = el("h4"); h.appendChild(el("span", "g8-num", String(i + 1)));
-      h.appendChild(el("span", null, sec.h || ""));
-      card.appendChild(h);
-      (sec.b || []).forEach(function (p) { card.appendChild(el("p", null, p)); });
-      b.appendChild(card);
-    });
-
-    /* خانات أسفل الدرس */
-    var boxes = el("div", "g8-boxes");
-    [["summary", "ملخص الدرس"], ["map", "خريطة المفاهيم"], ["bank", "أسئلة وبنك"]].forEach(function (df) {
-      var btn = el("button", "g8-box" + (state.box === df[0] ? " on" : ""), df[1]); btn.type = "button";
-      btn.addEventListener("click", function () { state.box = state.box === df[0] ? null : df[0]; render(); });
-      boxes.appendChild(btn);
-    });
-    b.appendChild(boxes);
-    if (state.box) b.appendChild(renderBox(lc));
-  }
-
-  function renderStage(x) {
-    var st = el("div", "g8-stage");
-    if (state.tile === "slides") {
-      st.appendChild(el("h3", null, "عرض الدرس"));
-      var n = state.s.media ? (SLIDES[x.id] || 0) : 0;
-      if (!n) { st.appendChild(el("div", "g8-soon", "العرض قيد الإعداد")); return st; }
-      var wrap = el("div", "g8-slides");
-      for (var i = 1; i <= n; i++) {
-        var fig = el("figure");
-        var img = document.createElement("img");
-        img.loading = "lazy"; img.alt = "شريحة " + i;
-        img.src = MEDIA_BASE + "grade8/math8-slides/" + x.id + "/" + (i < 10 ? "0" : "") + i + ".jpg";
-        fig.appendChild(img);
-        fig.appendChild(el("figcaption", null, "شريحة " + i + " من " + n));
-        wrap.appendChild(fig);
+    var sec = el("section", "lab-lesson");
+    var lh = el("div", "lab-lh");
+    lh.appendChild(el("span", "lab-chip-ch", "الباب " + (ORD[d.n - 1] || d.n) + ": " + d.t));
+    var lt = el("div", "lab-lt");
+    lt.appendChild(el("span", "lab-no", "الدرس (" + (state.lesson + 1) + ")"));
+    lt.appendChild(el("h2", null, d.lessons[state.lesson]));
+    lh.appendChild(lt); sec.appendChild(lh);
+    var body = el("div", "lab-body");
+    var lgrid = el("div", "lab-lgrid");
+    var lmain = el("div", "lab-lmain");
+    lgrid.appendChild(lmain); body.appendChild(lgrid);
+    if (!state.view) {
+      if (isTeacher() && (lc.goals || lc.intro)) {
+        var prep = el("div", "g8-prep");
+        prep.appendChild(el("h3", null, "للأستاذ: أهداف الدرس وتمهيده"));
+        (lc.goals || []).forEach(function (g) { prep.appendChild(el("p", null, "• " + g)); });
+        if (lc.intro) prep.appendChild(el("p", null, lc.intro));
+        lmain.appendChild(prep);
       }
-      st.appendChild(wrap);
-    } else if (state.tile === "video") {
-      st.appendChild(el("h3", null, "فيديو تعليمي"));
+      var secs = el("div", "lab-sections");
+      (lc.sections || []).forEach(function (s, i) {
+        var art = el("article", "lab-sec");
+        var h4 = el("h4");
+        h4.appendChild(el("span", null, String(i + 1)));
+        h4.appendChild(document.createTextNode(s.h || ""));
+        art.appendChild(h4);
+        var ul = el("ul");
+        (s.b || []).forEach(function (p) { ul.appendChild(el("li", null, p)); });
+        art.appendChild(ul); secs.appendChild(art);
+      });
+      lmain.appendChild(secs);
+    } else {
+      var head = el("div", "lab-panel-head");
+      var back = el("button", "lab-btn", "العودة للدرس"); back.type = "button";
+      back.addEventListener("click", function () { state.view = null; render(); });
+      head.appendChild(back);
+      head.appendChild(el("h3", null, VIEWS[state.view]));
+      lmain.appendChild(head);
+      lmain.appendChild(renderView(lc, x));
+    }
+    sec.appendChild(body);
+    var media = el("div", "lab-media");
+    [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]].forEach(function (df) {
+      var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
+      t.appendChild(el("span", "lab-mlabel", df[1]));
+      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0]));
+      th.innerHTML = thumb(df[0]);
+      t.appendChild(th);
+      t.addEventListener("click", function () { state.view = df[0]; state.slide = 0; state.zoom = 1; render(); });
+      media.appendChild(t);
+    });
+    lmain.appendChild(media);
+    var actions = el("div", "lab-actions");
+    [["summary", "ملخص الدرس", "a-blue"], ["map", "خريطة مفاهيم", "a-pink"],
+     ["ex", "مثال محلول", "a-green"], ["bank", "أسئلة وتدريبات", "a-sky"]].forEach(function (df) {
+      var t = el("button", "lab-act-btn " + df[2] + (state.view === df[0] ? " on" : "")); t.type = "button";
+      t.innerHTML = ICONS[df[0]];
+      t.appendChild(document.createTextNode(df[1]));
+      t.addEventListener("click", function () { state.view = df[0]; render(); });
+      actions.appendChild(t);
+    });
+    lmain.appendChild(actions);
+    panel.appendChild(sec);
+    var fab = el("button", "ui-treefab g8-fab", "قائمة الدروس"); fab.type = "button";
+    fab.addEventListener("click", function () { state.tree = true; state.openDoor = d.n; render(); });
+    panel.appendChild(fab);
+  }
+  function renderTree() {
+    var wrap = el("div", "g8-tree-wrap");
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) { state.tree = false; render(); } });
+    var tree = el("aside", "lab-tree g8-tree");
+    tree.setAttribute("aria-label", "محتوى المنهج");
+    var h2 = el("h2"); h2.innerHTML = ICONS.book;
+    h2.appendChild(document.createTextNode(state.label + " — محتوى المنهج"));
+    tree.appendChild(h2);
+    tree.appendChild(termsBar());
+    var part = el("button", "lab-part"); part.type = "button";
+    part.appendChild(el("span", null, "الصف الثامن"));
+    tree.appendChild(part);
+    state.s.terms()[state.term].forEach(function (d) {
+      var ch = el("div", "lab-ch" + (state.door && state.door.n === d.n ? " cur" : ""));
+      var btn = el("button", "lab-ch-btn"); btn.type = "button";
+      btn.setAttribute("aria-expanded", state.openDoor === d.n ? "true" : "false");
+      var icoSpan = el("span", "lab-ch-ico ico-8" + d.n); icoSpan.innerHTML = ICONS.book;
+      btn.appendChild(icoSpan);
+      var t = el("span", "lab-ch-t");
+      t.appendChild(el("small", null, "الباب " + (ORD[d.n - 1] || d.n) + ":"));
+      t.appendChild(el("b", null, d.t));
+      btn.appendChild(t);
+      btn.appendChild(el("span", "lab-ch-n", d.lessons.length + " دروس"));
+      btn.addEventListener("click", function () {
+        state.openDoor = state.openDoor === d.n ? null : d.n; render();
+      });
+      ch.appendChild(btn);
+      if (state.openDoor === d.n) {
+        var ul = el("ul", "lab-ls");
+        d.lessons.forEach(function (l, i) {
+          var li = el("li");
+          var lb = el("button", state.door && state.door.n === d.n && state.lesson === i ? "on" : "");
+          lb.type = "button";
+          lb.appendChild(el("span", "lab-radio"));
+          lb.appendChild(el("span", null, "الدرس (" + (i + 1) + "): " + l));
+          lb.appendChild(el("em", "lab-live", "متاح"));
+          lb.addEventListener("click", function () {
+            state.door = d; state.lesson = i; state.view = null; state.tree = false; render();
+            window.scrollTo(0, 0);
+          });
+          li.appendChild(lb); ul.appendChild(li);
+        });
+        ch.appendChild(ul);
+      }
+      tree.appendChild(ch);
+    });
+    var close = el("button", "lab-btn g8-tree-close", "إغلاق القائمة"); close.type = "button";
+    close.addEventListener("click", function () { state.tree = false; render(); });
+    tree.appendChild(close);
+    wrap.appendChild(tree);
+    return wrap;
+  }
+  function renderView(lc, x) {
+    var st = el("div", "g8-view");
+    if (state.view === "slides") {
+      var sl = state.s.slides(x, state.door.n, state.lesson + 1);
+      var n = sl.n;
+      if (!n) { st.appendChild(el("div", "g8-soon", "العرض قيد الإعداد")); return st; }
+      var viewer = el("div", "lab-viewer");
+      var stage = el("div", "lab-zoom-stage");
+      var inner = el("div"); inner.style.width = Math.round(state.zoom * 100) + "%";
+      var img = document.createElement("img");
+      img.alt = "شريحة " + (state.slide + 1);
+      img.style.cssText = "width:100%;border-radius:12px;display:block;aspect-ratio:16/9;background:#fff";
+      img.src = MEDIA_BASE + "grade8/" + state.s.slidesDir + "/" + sl.id + "/" +
+        (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".jpg";
+      inner.appendChild(img); stage.appendChild(inner); viewer.appendChild(stage);
+      var ctl = el("div", "lab-viewer-ctl");
+      function ctlBtn(label, primary, disabled, fn) {
+        var b = el("button", "lab-btn" + (primary ? " is-primary" : ""), label); b.type = "button";
+        b.disabled = !!disabled; b.addEventListener("click", fn); ctl.appendChild(b); return b;
+      }
+      ctlBtn("السابق", false, state.slide === 0, function () { state.slide--; render(); });
+      var dots = el("div", "lab-dots");
+      for (var i = 0; i < n; i++) (function (i) {
+        var db = el("button", i === state.slide ? "on" : ""); db.type = "button";
+        db.setAttribute("aria-label", "شريحة " + (i + 1));
+        db.addEventListener("click", function () { state.slide = i; render(); });
+        dots.appendChild(db);
+      })(i);
+      ctl.appendChild(dots);
+      ctlBtn("التالي", true, state.slide === n - 1, function () { state.slide++; render(); });
+      ctlBtn("ملء الشاشة", false, false, function () {
+        if (viewer.requestFullscreen) viewer.requestFullscreen().catch(function () {});
+      });
+      ctlBtn("تصغير", false, state.zoom <= 1, function () { state.zoom = Math.max(1, state.zoom - 0.5); render(); });
+      ctlBtn("تكبير", false, state.zoom >= 3, function () { state.zoom = Math.min(3, state.zoom + 0.5); render(); });
+      viewer.appendChild(ctl); st.appendChild(viewer);
+    } else if (state.view === "video") {
       var vid = state.s.media ? x.id :
         (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
           state.door.n + "-" + (state.lesson + 1) : null);
       if (!vid) { st.appendChild(el("div", "g8-soon", "الفيديو قيد الإعداد")); return st; }
+      var viewer2 = el("div", "lab-viewer");
       var v = document.createElement("video");
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
+      v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
       v.src = MEDIA_BASE + "grade8/" + state.s.videoDir + "/" + vid + ".mp4";
-      st.appendChild(v);
-    } else if (state.tile === "ex") {
-      st.appendChild(el("h3", null, "مثال محلول خطوة خطوة"));
+      viewer2.appendChild(v); st.appendChild(viewer2);
+    } else if (state.view === "ex") {
       var ex = x.example || {};
-      st.appendChild(el("p", null, ex.q || ""));
+      st.appendChild(el("p", "g8-qtext", ex.q || ""));
       var steps = (ex.steps || []).map(function (s, i) {
         var d = el("div", "g8-step");
         d.innerHTML = "<b>الخطوة " + (i + 1) + ":</b> ";
@@ -262,19 +317,19 @@
         st.appendChild(d); return d;
       });
       var shown = 0;
-      var btn = el("button", "g8-reveal", "أظهر الخطوة التالية"); btn.type = "button";
+      var btn = el("button", "lab-btn is-primary g8-reveal", "أظهر الخطوة التالية"); btn.type = "button";
       btn.addEventListener("click", function () {
         if (shown < steps.length) steps[shown++].classList.add("on");
         if (shown >= steps.length) btn.textContent = "كمل المثال — أحسنت، ما شاء الله";
       });
       st.appendChild(btn);
-    } else if (state.tile === "act") {
+    } else if (state.view === "act") {
       var a = x.activity || {};
-      st.appendChild(el("h3", null, a.title || a.kind || "نشاط تفاعلي"));
-      if (a.desc) st.appendChild(el("p", null, a.desc));
+      if (a.title || a.kind) st.appendChild(el("h3", "g8-vtitle", a.title || a.kind));
+      if (a.desc) st.appendChild(el("p", "g8-qtext", a.desc));
       (a.items || []).forEach(function (it, i) {
         var q = el("div", "g8-q");
-        q.appendChild(el("div", null, (i + 1) + ". " + it.q));
+        q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
         if (it.opts) {
           it.opts.forEach(function (o, oi) {
             var ob = el("button", "g8-opt", o); ob.type = "button";
@@ -289,45 +344,38 @@
           });
           if (it.why) q.appendChild(el("div", "g8-ans", "أحسنت، ما شاء الله — " + it.why));
         } else {
-          var rb = el("button", "g8-reveal", "أظهر الإجابة"); rb.type = "button";
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة"); rb.type = "button";
           var ans = el("div", "g8-ans", it.a || "");
           rb.addEventListener("click", function () { ans.classList.toggle("on"); });
           q.appendChild(rb); q.appendChild(ans);
         }
         st.appendChild(q);
       });
-    }
-    return st;
-  }
-
-  function renderBox(lc) {
-    var st = el("div", "g8-stage");
-    if (state.box === "summary") {
-      st.appendChild(el("h3", null, "ملخص الدرس"));
-      var ul = el("ul", "g8-sum");
+    } else if (state.view === "summary") {
+      var ul = el("ul", "lab-summary");
       (lc.summary || []).forEach(function (s) { ul.appendChild(el("li", null, s)); });
       st.appendChild(ul);
-    } else if (state.box === "map") {
-      st.appendChild(el("h3", null, "خريطة المفاهيم"));
+    } else if (state.view === "map") {
       var map = lc.map || {};
-      if (map.root) st.appendChild(el("p", null, map.root));
+      var mapBox = el("div", "lab-map");
+      if (map.root) mapBox.appendChild(el("p", "g8-map-root", map.root));
       (map.branches || []).forEach(function (br) {
-        var d = el("div", "g8-map-b");
+        var d = el("div", "lab-map-b");
         d.appendChild(el("b", null, br.t));
-        var ul = el("ul");
-        (br.kids || []).forEach(function (k) { ul.appendChild(el("li", null, k)); });
-        d.appendChild(ul); st.appendChild(d);
+        var ul2 = el("ul");
+        (br.kids || []).forEach(function (k) { ul2.appendChild(el("li", null, k)); });
+        d.appendChild(ul2); mapBox.appendChild(d);
       });
-    } else if (state.box === "bank") {
-      st.appendChild(el("h3", null, "أسئلة وبنك الأسئلة"));
+      st.appendChild(mapBox);
+    } else if (state.view === "bank") {
       var open = lc.open || {};
       Object.keys(open).forEach(function (g) {
         (open[g] || []).forEach(function (it) {
           var q = el("div", "g8-q");
           var m = /^\(([^)]+)\)\s*/.exec(it.q || "");
           if (m) q.appendChild(el("span", "lvl", m[1]));
-          q.appendChild(document.createTextNode(m ? it.q.slice(m[0].length) : it.q));
-          var rb = el("button", "g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
+          q.appendChild(el("span", "g8-qtext", m ? it.q.slice(m[0].length) : it.q));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
           var ans = el("div", "g8-ans", it.a || "");
           rb.addEventListener("click", function () { ans.classList.toggle("on"); });
           q.appendChild(document.createElement("br")); q.appendChild(rb); q.appendChild(ans);
@@ -337,15 +385,38 @@
     }
     return st;
   }
-
-  /* اعتراض ضغط الشريط قبل معالج الإطار القديم: المادة تفتح أصلية هنا،
-     والعلوم تغلقها وترجع محتوى المختبر. */
+  function renderSoon() {
+    var media = el("div", "lab-media");
+    [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]].forEach(function (df) {
+      var t = el("button", "lab-mcard"); t.type = "button"; t.disabled = true;
+      t.appendChild(el("span", "lab-mlabel", df[1] + " — قيد الإعداد"));
+      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0]));
+      th.innerHTML = thumb(df[0]);
+      t.appendChild(th); media.appendChild(t);
+    });
+    panel.appendChild(media);
+    var body = el("div", "lab-body");
+    var box = el("div", "g8-soon");
+    box.appendChild(el("h3", null, state.label + " قيد التجهيز"));
+    box.appendChild(el("p", null, "دروس " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني") +
+      " تُحضّر وتدخل هنا داخل المختبر نفسه بنفس هيكلة العلوم: أبواب ودروس وعرض وفيديو ونشاط وملخص وخريطة وأسئلة، وتنفتح للطلبة مباشرة عند اكتمال تجهيزها."));
+    body.appendChild(box); panel.appendChild(body);
+    var actions = el("div", "lab-actions");
+    [["summary", "ملخص الدرس", "a-blue"], ["map", "خريطة مفاهيم", "a-pink"],
+     ["ex", "مثال محلول", "a-green"], ["bank", "أسئلة وتدريبات", "a-sky"]].forEach(function (df) {
+      var t = el("button", "lab-act-btn " + df[2]); t.type = "button"; t.disabled = true;
+      t.innerHTML = ICONS[df[0]];
+      t.appendChild(document.createTextNode(df[1]));
+      actions.appendChild(t);
+    });
+    panel.appendChild(actions);
+  }
   document.addEventListener("click", function (e) {
     var btn = e.target.closest && e.target.closest(".ds-subj");
     if (!btn) return;
     var label = (btn.querySelector("b") || {}).textContent || "";
-    if (SUBJ[label]) { e.preventDefault(); e.stopPropagation(); openSubject(label, btn); }
+    if (SUBJ[label]) { e.preventDefault(); e.stopPropagation(); mount(label, btn, false); }
     else if (label === "العلوم") { if (panel) closeNative(); }
-    else if (label) { e.preventDefault(); e.stopPropagation(); openSoon(label, btn); }
+    else if (label) { e.preventDefault(); e.stopPropagation(); mount(label, btn, true); }
   }, true);
 })();
