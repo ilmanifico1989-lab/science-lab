@@ -14,19 +14,19 @@
       icon: ico('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>' ) },
     { label: "اللغة العربية", hint: "39 درسًا", native: true, c: "#177f7a", bg: "#e0f3ec",
       icon: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>' ) },
-    { label: "اللغة الإنجليزية", hint: "قيد التجهيز", soon: true, c: "#d84f7e", bg: "#fde3ec",
+    { label: "اللغة الإنجليزية", hint: "34 درسًا — قيد التجهيز", soon: true, c: "#d84f7e", bg: "#fde3ec",
       icon: ico('<path d="M4 5h9M8.5 3v2c0 4-2.5 7.5-5.5 9.5M5.5 8.5c1.8 3 4.8 5.5 8 6.5M13 21l4.5-10L22 21M14.8 17h5.4"/>' ) },
-    { label: "التربية الإسلامية", hint: "قيد التجهيز", soon: true, c: "#1d9e6c", bg: "#dcf5e7",
+    { label: "التربية الإسلامية", hint: "27 درسًا — قيد التجهيز", soon: true, c: "#1d9e6c", bg: "#dcf5e7",
       icon: ico('<path d="M5 4h13a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V4z"/><path d="M4 18a2 2 0 0 1 2-2h13"/>' ) },
-    { label: "التاريخ", hint: "قيد التجهيز", soon: true, c: "#a86a2c", bg: "#f6e8d5",
+    { label: "التاريخ", hint: "23 درسًا — قيد التجهيز", soon: true, c: "#a86a2c", bg: "#f6e8d5",
       icon: ico('<path d="M4 21h16M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M3 12l9-7 9 7z"/>' ) },
-    { label: "الجغرافيا", hint: "قيد التجهيز", soon: true, c: "#3d8b37", bg: "#e2f3dc",
+    { label: "الجغرافيا", hint: "29 درسًا — قيد التجهيز", soon: true, c: "#3d8b37", bg: "#e2f3dc",
       icon: ico('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>' ) },
-    { label: "الحاسوب", hint: "قيد التجهيز", soon: true, c: "#2f6bf0", bg: "#ddeafd",
+    { label: "الحاسوب", hint: "13 درسًا — قيد التجهيز", soon: true, c: "#2f6bf0", bg: "#ddeafd",
       icon: ico('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 20h19"/>' ) },
-    { label: "التربية الوطنية", hint: "قيد التجهيز", soon: true, c: "#c2452d", bg: "#fbe4dc",
+    { label: "التربية الوطنية", hint: "10 دروس — قيد التجهيز", soon: true, c: "#c2452d", bg: "#fbe4dc",
       icon: ico('<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>' ) },
-    { label: "القرآن الكريم", hint: "قيد التجهيز", soon: true, c: "#0f766e", bg: "#d7f0ec",
+    { label: "القرآن الكريم", hint: "القلم والملك — قيد التجهيز", soon: true, c: "#0f766e", bg: "#d7f0ec",
       icon: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13M8 9.5h1.5M14.5 9.5H16"/>' ) }
   ];
 
@@ -47,7 +47,7 @@
     b.className = "ds-subj" + (s.cur ? " cur" : "") + (s.soon ? " soon" : "");
     b.style.setProperty("--sc", s.c);
     b.style.setProperty("--sbg", s.bg);
-    if (s.soon) b.setAttribute("aria-disabled", "true");
+    /* «قيد التجهيز» قابلة للضغط: تفتح شاشتها داخل المختبر من grade8-native.js */
     b.innerHTML = '<span class="ds-subj-ic">' + s.icon + "</span><b>" + s.label + "</b><small>" + s.hint + "</small>";
     /* لا معالج ضغط هنا إطلاقًا: الرياضيات والعربي يفتحهما
        grade8-native.js أصليًا داخل المختبر، والعلوم تغلق لوحتهما

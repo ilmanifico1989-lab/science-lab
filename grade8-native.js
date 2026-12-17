@@ -62,6 +62,70 @@
     window.scrollTo(0, 0);
   }
 
+  /* باقي مواد الثامن (أمر عبدالله 2026-12-17 ليلًا: «باقي المواد حتى
+     هما مش هما زوز بس»): تفتح داخل المختبر نفسه بشاشة «قيد التجهيز»
+     بنفس تقسيم الفصلين وزر الرجوع، بلا أي انتقال خارجي وبلا محتوى
+     مخترع، حتى تُحضّر كل مادة وتدخل أصلية مثل الرياضيات والعربي. */
+  function openSoon(label, btn) {
+    closeNative();
+    document.documentElement.classList.add("g8-open");
+    state = { label: label, s: null, term: 0, door: null, lesson: null, tile: null, box: null, soon: true };
+    panel = el("section", "g8-panel");
+    panel.setAttribute("aria-label", label + " — الصف الثامن");
+    var c = btn ? getComputedStyle(btn).getPropertyValue("--sc").trim() : "";
+    panel.style.setProperty("--g8c", c || "#0e7c86");
+    var bar = el("div", "g8-bar");
+    var back = el("button", "g8-back", "رجوع للمختبر"); back.type = "button";
+    back.addEventListener("click", closeNative);
+    bar.appendChild(back); bar.appendChild(el("b", null, label + " — الصف الثامن"));
+    panel.appendChild(bar);
+    panel.appendChild(el("div", "g8-body"));
+    var strip = document.querySelector(".ds-strip");
+    if (strip) strip.insertAdjacentElement("afterend", panel);
+    else document.body.appendChild(panel);
+    var cols = panel.parentElement.querySelector(".lab-cols");
+    if (cols) { cols.style.display = "none"; hiddenCols = cols; }
+    document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("ds-active"); });
+    if (btn) btn.classList.add("ds-active");
+    renderSoon();
+    window.scrollTo(0, 0);
+  }
+
+  function renderSoon() {
+    var b = body(); b.innerHTML = "";
+    var terms = el("div", "g8-terms");
+    ["الفصل الأول", "الفصل الثاني"].forEach(function (t, i) {
+      var btn = el("button", i === state.term ? "on" : "", t); btn.type = "button";
+      btn.addEventListener("click", function () { state.term = i; renderSoon(); });
+      terms.appendChild(btn);
+    });
+    b.appendChild(terms);
+    /* هيكل الدرس نفسه جاهز في الإطار: بلاطات تتبدل في مكان واحد
+       وخانات أسفل الدرس، معطلة بحالة «قيد الإعداد» حتى تدخل المادة
+       بمحتواها فتنفتح للطلبة مباشرة دون تغيير الآلية. */
+    var tiles = el("div", "g8-tiles");
+    [["slides", "عرض الدرس"], ["video", "فيديو تعليمي"],
+     ["act", "نشاط تفاعلي"], ["ex", "مثال محلول"]].forEach(function (df) {
+      var t = el("button", "g8-tile"); t.type = "button"; t.disabled = true;
+      t.innerHTML = ICONS[df[0]];
+      t.appendChild(el("span", null, df[1]));
+      t.appendChild(el("small", null, "قيد الإعداد"));
+      tiles.appendChild(t);
+    });
+    b.appendChild(tiles);
+    var box = el("div", "g8-soon");
+    box.appendChild(el("h3", null, state.label + " قيد التجهيز"));
+    box.appendChild(el("p", null, "دروس " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني") +
+      " تُحضّر وتدخل هنا داخل المختبر نفسه بنفس آلية العلوم: أبواب زقزاق مرقمة وقائمة دروس وعرض وفيديو ونشاط وملخص وخريطة وأسئلة، وتنفتح للطلبة مباشرة عند اكتمال تجهيزها."));
+    b.appendChild(box);
+    var boxes = el("div", "g8-boxes");
+    ["ملخص الدرس", "خريطة المفاهيم", "أسئلة وبنك"].forEach(function (t) {
+      var btn = el("button", "g8-box", t); btn.type = "button"; btn.disabled = true;
+      boxes.appendChild(btn);
+    });
+    b.appendChild(boxes);
+  }
+
   function body() { return panel.querySelector(".g8-body"); }
 
   function render() {
@@ -274,6 +338,7 @@
     if (!btn) return;
     var label = (btn.querySelector("b") || {}).textContent || "";
     if (SUBJ[label]) { e.preventDefault(); e.stopPropagation(); openSubject(label, btn); }
-    else if (label === "العلوم" && panel) { closeNative(); }
+    else if (label === "العلوم") { if (panel) closeNative(); }
+    else if (label) { e.preventDefault(); e.stopPropagation(); openSoon(label, btn); }
   }, true);
 })();
