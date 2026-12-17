@@ -16,9 +16,9 @@
     "اللغة العربية": { c: "#177f7a", terms: function () { return [window.__AR8_TERM1, window.__AR8_TERM2]; },
       lc: function () { return window.__AR8_LC; }, x: function () { return window.__AR8_X; },
       lcKey: function (k) { return "m8|ar|" + k; }, media: false, videoDir: "arabic8-videos",
-      /* فيديوهات عبدالله للعربي: 33 درسًا مسندًا (الأبواب 1،2،3،5،6،7)؛
-         دروس الكتابة الستة في البابين 4 و8 بلا فيديو بعد */
-      hasVideo: function (door, lesson) { return [1, 2, 3, 5, 6, 7].indexOf(door) >= 0; } }
+      /* فيديوهات عبدالله للعربي: الدروس الـ39 كلها (الأبواب 1-8،
+         بما فيها دروس الكتابة الستة في البابين 4 و8) */
+      hasVideo: function (door, lesson) { return true; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
