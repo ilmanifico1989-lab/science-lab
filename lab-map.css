@@ -134,3 +134,10 @@ html body .hd-ch:first-child .ds-door-num{background:var(--mp-orange)!important;
 html body .hd-ch .top em{color:var(--mp-teal)!important;font-size:13px!important;font-weight:900!important}
 html body .hd-ch .bd b{color:var(--mp-ink)!important;font-size:17px!important;line-height:1.5!important}
 html body .hd-ch .bd small{color:var(--mp-mut)!important;font-size:13px!important;font-weight:700!important}
+/* زقزاق خفيف 2026-12-18 بملاحظة عبدالله: الدوائر في جهة واحدة متناسقة
+   مع إزاحة بسيطة متناوبة داخل نفس الجهة زي تطبيق المنهج (26px للزوجي)،
+   لا أقصى يمين/أقصى يسار ولا خط مستقيم متتالٍ، ومسار منقط نظيف مائل بخفة. */
+html body .hd-ch:nth-child(even){margin-inline-start:26px!important}
+html body .hd-ch::after{inset-inline-start:74px!important;transform:skewX(-14deg)!important;transform-origin:top center!important}
+html body .hd-ch:nth-child(even)::after{inset-inline-start:50px!important;transform:skewX(14deg)!important}
+html body .hd-ch:last-child::after{content:none!important}
