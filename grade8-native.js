@@ -185,13 +185,19 @@
     var actDone = ((rec.act || {})[k] || []).length;
     var bankDone = ((rec.bank || {})[k] || []).length;
     var measurable = actN > 0 && bankN > 0;
-    var complete = measurable && actDone >= actN && bankDone >= bankN;
-    if (complete) recMutate(function (r) {
+    /* معيار عبدالله: 80% صحيحة من نشاطات الدرس وأسئلته معًا،
+       وبشرط خوض النوعين، فيُؤشَّر مكتملًا ومؤهلًا للدرس التالي. */
+    var total = actN + bankN, correct = actDone + bankDone;
+    var pct = total ? Math.round(correct / total * 100) : 0;
+    var complete = measurable && actDone > 0 && bankDone > 0 && correct / total >= 0.8;
+    recMutate(function (r) {
       r.done = r.done || [];
-      if (r.done.indexOf(k) < 0) r.done.push(k);
+      var at = r.done.indexOf(k);
+      if (complete && at < 0) r.done.push(k);
+      if (!complete && at >= 0) r.done.splice(at, 1);
     });
     return { actN: actN, bankN: bankN, actDone: actDone, bankDone: bankDone,
-      measurable: measurable, complete: complete };
+      measurable: measurable, complete: complete, pct: pct };
   }
   function markItem(kind, idx, on) {
     recMutate(function (r) {
@@ -227,9 +233,9 @@
       var c = lessonDoneCheck(lc, x);
       box.textContent = !c.measurable ?
         "إكمال هذا الدرس لا يُقاس بعد: لا نشاطات ولا أسئلة تقويم فيه حتى الآن." :
-        c.complete ? "أحسنت، ما شاء الله — أكملت الدرس: نشاطاته وأسئلته." :
-        "لإكمال الدرس: نشاطات " + c.actDone + " من " + c.actN +
-        " • أسئلة " + c.bankDone + " من " + c.bankN + ".";
+        c.complete ? "أحسنت، ما شاء الله — أكملت الدرس بنسبة " + c.pct + "%، أنت مؤهل للانتقال إلى الدرس التالي." :
+        "لإكمال الدرس يلزم 80% صحيحة: نشاطات " + c.actDone + " من " + c.actN +
+        " • أسئلة " + c.bankDone + " من " + c.bankN + " • نسبتك الآن " + c.pct + "%.";
       box.classList.toggle("complete", c.complete);
     }
     paint();
