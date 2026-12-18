@@ -47,3 +47,43 @@ html body .g8-panel .g8-tree{position:relative;inset:auto;transform:none;width:1
 .g8-panel .lab-ls button{width:100%;cursor:pointer;font:inherit}
 
 html.g8-open body>.ui-treefab{display:none!important}
+
+/* ===== إصلاح شريط الأدوات 2026-12-18 ===== */
+.g8-panel{padding-bottom:190px}
+html.g8-open body .g8-fab{display:flex!important;position:fixed;z-index:65;
+  inset-inline-start:14px;bottom:104px;height:44px;padding:0 16px;border:2px solid #fff;
+  border-radius:99px;align-items:center;gap:6px;font:inherit;font-weight:900;font-size:13.5px;
+  color:#fff!important;background:linear-gradient(135deg,#0e7c86,#0a5a63)!important;
+  box-shadow:0 10px 24px rgba(10,90,99,.45);cursor:pointer}
+.g8-tree-wrap{z-index:200!important;background:rgba(10,30,61,.55)}
+html body .g8-tree{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;inset:auto!important;transform:none!important;
+  width:100%;max-width:640px;max-height:84dvh;overflow:auto;background:#fffdf9;
+  border-radius:28px 28px 0 0;margin:0;padding:18px;box-shadow:0 -12px 40px rgba(16,41,79,.35)}
+.g8-panel .lab-viewer-ctl{display:flex;flex-wrap:nowrap;gap:6px;align-items:center;
+  justify-content:center;padding:6px;border-radius:18px}
+.g8-panel .lab-viewer-ctl .lab-btn{padding:8px 12px;font-size:13.5px;white-space:nowrap}
+.g8-counter{font-weight:900;font-size:14px;color:#17365d;background:#fff;
+  border:1px solid #f0ddcb;border-radius:99px;padding:6px 12px;direction:ltr;white-space:nowrap}
+.g8-prog{height:14px;border-radius:99px;background:#f3e4d2;margin:8px 2px 2px;
+  cursor:pointer;position:relative;overflow:hidden}
+.g8-prog i{display:block;height:100%;background:linear-gradient(90deg,#ff7a45,#0e7c86);
+  border-radius:99px;transition:width .2s}
+.g8-panel .lab-zoom-stage{overflow:auto;touch-action:pan-x pan-y;cursor:grab}
+.g8-panel .lab-viewer.g8-fs{position:fixed;inset:0;z-index:300;background:#10294f;
+  padding:14px;display:flex;flex-direction:column;justify-content:center;overflow:auto}
+.g8-panel .lab-viewer.g8-fs .lab-zoom-stage{flex:1;display:flex;align-items:center}
+.g8-panel .lab-viewer.g8-fs img{max-height:calc(100dvh - 130px);object-fit:contain}
+.g8-toast{position:fixed;z-index:400;left:50%;bottom:170px;transform:translate(-50%,16px);
+  background:#17365d;color:#fff;font-weight:800;font-size:13.5px;padding:11px 18px;
+  border-radius:99px;box-shadow:0 12px 30px rgba(16,41,79,.4);opacity:0;transition:.25s;
+  max-width:calc(100vw - 32px);text-align:center;pointer-events:none}
+.g8-toast.show{opacity:1;transform:translate(-50%,0)}
+.g8-panel .lab-lesson,.g8-panel .g8-doors{scroll-margin-top:190px}
+html body .lab-cols{padding-bottom:170px!important}
+.g8-panel .g8-view,.g8-panel .lab-viewer{max-width:100%;overflow:hidden}
+.g8-panel .lab-zoom-stage{direction:ltr}
+
+.g8-panel .lab-viewer-ctl .lab-btn{padding:7px 9px;font-size:12.5px}
+.g8-counter{padding:5px 9px;font-size:13px}
+@media(max-width:420px){.g8-panel .lab-viewer-ctl{gap:4px;padding:5px}
+.g8-panel .lab-viewer-ctl .lab-btn{padding:7px 7px;font-size:12px}}

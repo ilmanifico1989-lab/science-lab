@@ -79,6 +79,8 @@
     document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("cur"); });
     if (btn) btn.classList.add("cur");
     render(); window.scrollTo(0, 0);
+    if (btn && btn.scrollIntoView) setTimeout(function(){
+      btn.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}); }, 60);
   }
   function hero() {
     var h = el("div", "lab-hero");
@@ -108,7 +110,9 @@
     if (state.soon) renderSoon();
     else if (!state.door) renderDoors();
     else renderLesson();
-    if (state.tree && !state.soon) panel.appendChild(renderTree());
+    document.querySelectorAll(".g8-tree-wrap").forEach(function (w) { w.remove(); });
+    if (state.tree && !state.soon) document.body.appendChild(renderTree());
+    syncNav();
   }
   function renderDoors() {
     panel.appendChild(el("h2", "hd-h", "أبواب " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني")));
@@ -135,6 +139,23 @@
   }
   function lessonKey() { return (state.term + 1) + ":" + state.door.n + "." + (state.lesson + 1); }
   function isTeacher() { try { return sessionStorage.getItem("lab-role.v1") === "teacher"; } catch (e) { return false; } }
+  function navLabel(b){return (b.innerText||"").trim().replace(/\s+/g," ");}
+  function syncNav(){
+    if(!state) return;
+    var want = state.view==="act" ? "الأنشطة" : state.view==="bank" ? "تدريب" :
+      state.door ? "الدروس" : "الرئيسية";
+    document.querySelectorAll(".lab-nav button:not(.ui-more)").forEach(function(b){
+      b.classList.toggle("on", navLabel(b)===want);});
+    var more=document.querySelector(".lab-nav .ui-more");
+    if(more && !document.body.classList.contains("ui-sheet-open")) more.classList.remove("on");
+  }
+  function toast(msg){
+    var t=document.querySelector(".g8-toast"); if(t)t.remove();
+    t=el("div","g8-toast",msg); t.setAttribute("role","status");
+    document.body.appendChild(t);
+    setTimeout(function(){t.classList.add("show");},10);
+    setTimeout(function(){t.remove();},3200);
+  }
   var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو تعليمي",
     summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات" };
   function renderLesson() {
@@ -204,7 +225,7 @@
     });
     lmain.appendChild(actions);
     panel.appendChild(sec);
-    var fab = el("button", "ui-treefab g8-fab", "قائمة الدروس"); fab.type = "button";
+    var fab = el("button", "ui-treefab g8-fab", "☰ قائمة الدروس"); fab.type = "button";
     fab.addEventListener("click", function () { state.tree = true; state.openDoor = d.n; render(); });
     panel.appendChild(fab);
   }
@@ -280,21 +301,45 @@
         var b = el("button", "lab-btn" + (primary ? " is-primary" : ""), label); b.type = "button";
         b.disabled = !!disabled; b.addEventListener("click", fn); ctl.appendChild(b); return b;
       }
-      ctlBtn("السابق", false, state.slide === 0, function () { state.slide--; render(); });
-      var dots = el("div", "lab-dots");
-      for (var i = 0; i < n; i++) (function (i) {
-        var db = el("button", i === state.slide ? "on" : ""); db.type = "button";
-        db.setAttribute("aria-label", "شريحة " + (i + 1));
-        db.addEventListener("click", function () { state.slide = i; render(); });
-        dots.appendChild(db);
-      })(i);
-      ctl.appendChild(dots);
-      ctlBtn("التالي", true, state.slide === n - 1, function () { state.slide++; render(); });
-      ctlBtn("ملء الشاشة", false, false, function () {
-        if (viewer.requestFullscreen) viewer.requestFullscreen().catch(function () {});
+      ctlBtn("‹ السابق", false, state.slide === 0, function () { state.slide--; state.zoom=1; render(); });
+      var counter = el("span", "g8-counter", (state.slide + 1) + " / " + n);
+      counter.setAttribute("aria-label", "الشريحة " + (state.slide + 1) + " من " + n);
+      ctl.appendChild(counter);
+      ctlBtn("التالي ›", true, state.slide === n - 1, function () { state.slide++; state.zoom=1; render(); });
+      ctlBtn("−", false, state.zoom <= 1, function () { state.zoom = Math.max(1, state.zoom - 0.5); render(); });
+      ctlBtn("+", false, state.zoom >= 3, function () { state.zoom = Math.min(3, state.zoom + 0.5); render(); });
+      var fsBtn = ctlBtn("⛶ ملء الشاشة", false, false, function () {
+        if (viewer.classList.contains("g8-fs")) { viewer.classList.remove("g8-fs"); fsBtn.textContent="⛶ ملء الشاشة"; return; }
+        var done=false;
+        function fallback(){ if(done) return; done=true;
+          viewer.classList.add("g8-fs"); fsBtn.textContent="إغلاق ملء الشاشة";
+          toast("ملء الشاشة داخل الصفحة — اضغط الزر نفسه للإغلاق"); }
+        try {
+          var r = viewer.requestFullscreen ? viewer.requestFullscreen() : null;
+          if (r && r.catch) r.catch(fallback);
+          else if (!viewer.requestFullscreen) fallback();
+          setTimeout(function(){ if(!document.fullscreenElement) fallback(); }, 600);
+        } catch(e){ fallback(); }
       });
-      ctlBtn("تصغير", false, state.zoom <= 1, function () { state.zoom = Math.max(1, state.zoom - 0.5); render(); });
-      ctlBtn("تكبير", false, state.zoom >= 3, function () { state.zoom = Math.min(3, state.zoom + 0.5); render(); });
+      var prog = el("div", "g8-prog");
+      prog.setAttribute("role","slider"); prog.setAttribute("aria-label","تقدم الشرائح");
+      prog.setAttribute("aria-valuemin","1"); prog.setAttribute("aria-valuemax",String(n));
+      prog.setAttribute("aria-valuenow",String(state.slide+1));
+      var fill = el("i"); fill.style.width = Math.round((state.slide+1)/n*100) + "%";
+      prog.appendChild(fill);
+      prog.addEventListener("click", function(e){
+        var r=prog.getBoundingClientRect();
+        var ratio=(r.right-e.clientX)/r.width; /* RTL: البداية يمين */
+        state.slide=Math.max(0,Math.min(n-1,Math.floor(ratio*n))); state.zoom=1; render();
+      });
+      viewer.appendChild(prog);
+      /* سحب للإزاحة عند التكبير */
+      var drag=null;
+      stage.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,l:stage.scrollLeft,t:stage.scrollTop};});
+      stage.addEventListener("pointermove",function(e){if(!drag)return;
+        stage.scrollLeft=drag.l-(e.clientX-drag.x); stage.scrollTop=drag.t-(e.clientY-drag.y);});
+      ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+        stage.addEventListener(ev,function(){drag=null;});});
       viewer.appendChild(ctl); st.appendChild(viewer);
     } else if (state.view === "video") {
       var vid = state.s.media ? x.id :
@@ -418,5 +463,39 @@
     if (SUBJ[label]) { e.preventDefault(); e.stopPropagation(); mount(label, btn, false); }
     else if (label === "العلوم") { if (panel) closeNative(); }
     else if (label) { e.preventDefault(); e.stopPropagation(); mount(label, btn, true); }
+  }, true);
+  /* الشريط السفلي داخل مواد ثامن: أفعال حقيقية في سياق المادة */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".lab-nav button");
+    if (!b || !panel || !state) return;
+    var label = navLabel(b);
+    if (b.classList.contains("ui-more")) {
+      setTimeout(syncNav, 50);
+      var iv = setInterval(function(){
+        if(!document.body.classList.contains("ui-sheet-open")){ clearInterval(iv); syncNav(); }
+      }, 300);
+      setTimeout(function(){clearInterval(iv);}, 30000);
+      return;
+    }
+    if (["الرئيسية","الدروس","الأنشطة","تدريب"].indexOf(label) < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    if (label === "الرئيسية") {
+      if (state.door || state.view) { state.door=null; state.lesson=null; state.view=null; state.tree=false; render(); }
+      window.scrollTo({top:0,behavior:"smooth"});
+    } else if (label === "الدروس") {
+      if (state.soon) { toast("دروس هذه المادة قيد التجهيز"); return; }
+      if (state.door) { state.tree=true; state.openDoor=state.door.n; render(); }
+      else { render(); var dw=panel.querySelector(".g8-doors");
+        if(dw) dw.scrollIntoView({behavior:"smooth",block:"start"}); }
+    } else if (label === "الأنشطة") {
+      if (state.soon || !state.door) { toast("اختر بابًا ودرسًا أولًا لفتح النشاط"); 
+        if(!state.soon){var dw2=panel.querySelector(".g8-doors"); if(dw2)dw2.scrollIntoView({behavior:"smooth"});} return; }
+      state.view="act"; render(); window.scrollTo({top:0,behavior:"smooth"});
+    } else if (label === "تدريب") {
+      if (state.soon || !state.door) { toast("اختر بابًا ودرسًا أولًا لفتح التدريب");
+        if(!state.soon){var dw3=panel.querySelector(".g8-doors"); if(dw3)dw3.scrollIntoView({behavior:"smooth"});} return; }
+      state.view="bank"; render(); window.scrollTo({top:0,behavior:"smooth"});
+    }
+    syncNav();
   }, true);
 })();
