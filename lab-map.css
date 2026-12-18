@@ -141,3 +141,13 @@ html body .hd-ch:nth-child(even){margin-inline-start:26px!important}
 html body .hd-ch::after{inset-inline-start:74px!important;transform:skewX(-14deg)!important;transform-origin:top center!important}
 html body .hd-ch:nth-child(even)::after{inset-inline-start:50px!important;transform:skewX(14deg)!important}
 html body .hd-ch:last-child::after{content:none!important}
+
+/* مستطيلات أبواب أضيق 2026-12-18 بملاحظة عبدالله: أعرض من اللازم
+   وفيه فراغ. عرض متوازن يترك هامش خريطة مقصودًا بلا فراغ ميت،
+   دائرة أصغر قليلًا، والزقزاق الخفيف في جهة واحدة باقٍ. */
+html body .hd-chs{max-width:560px;margin-inline:auto}
+html body .hd-ch{width:86%!important;max-width:330px!important;min-height:98px!important;
+ grid-template-columns:78px 1fr!important;padding:12px 14px!important}
+html body .hd-ch .ds-door-num{width:78px!important;height:78px!important;font-size:34px!important}
+html body .hd-ch::after{inset-inline-start:66px!important;top:calc(50% + 42px)!important}
+html body .hd-ch:nth-child(even)::after{inset-inline-start:42px!important}
