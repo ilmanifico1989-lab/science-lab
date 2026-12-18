@@ -159,3 +159,13 @@ html body .g8-sem button{background:#fffdf6!important;color:var(--mp-ink)!import
  border:2px solid var(--mp-teal)!important;border-radius:999px!important;min-height:48px;font-weight:900}
 html body .g8-sem button.on{background:var(--mp-ink)!important;color:var(--mp-gold-l)!important;
  border-color:var(--mp-ink)!important;box-shadow:0 3px 0 rgba(23,58,94,.25)}
+
+/* مستطيلات الأبواب على الطرف 2026-12-18 بملاحظة عبدالله: كانت على
+   الطرف وأصبحت في المنتصف بعد تصغير عرضها. محاذاة صريحة لجهة
+   الدوائر (inline-start = اليمين في RTL) لا تمركز، العرض الأضيق
+   باقٍ، الزقزاق الخفيف 26px للزوجي باقٍ، الفراغ على اليسار فارغ،
+   والعنوان الطويل يختصر بعلامة حذف. */
+html body .hd-chs{margin-inline:0!important}
+html body .hd-ch{justify-self:start!important;margin-inline-end:auto!important}
+html body .hd-ch .bd{min-width:0!important}
+html body .hd-ch .bd b{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden!important}
