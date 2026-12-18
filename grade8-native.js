@@ -341,6 +341,7 @@
     else if (!state.door) renderDoors();
     else renderLesson();
     document.querySelectorAll(".g8-tree-wrap").forEach(function (w) { w.remove(); });
+    document.body.classList.toggle("g8-tree-open", !!(state.tree && !state.soon));
     if (state.tree && !state.soon) document.body.appendChild(renderTree());
     syncNav();
   }
@@ -459,6 +460,24 @@
     var fab = el("button", "ui-treefab g8-fab", "☰ قائمة الدروس"); fab.type = "button";
     fab.addEventListener("click", function () { state.tree = true; state.openDoor = d.n; render(); });
     panel.appendChild(fab);
+  }
+  /* خاناتا الفصلين داخل قائمة الدروس (كانت مستدعاة بلا تعريف
+     فتنهار القائمة عند فتحها — سبب من أسباب موت الشريط الأسفل) */
+  function termsBar() {
+    var bar = el("div", "g8-sem g8-tree-terms");
+    bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "الفصل الدراسي");
+    ["الفصل الأول", "الفصل الثاني"].forEach(function (t2, i) {
+      var b = el("button", "hd-chip" + (i === state.term ? " on" : ""), t2); b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", i === state.term ? "true" : "false");
+      b.addEventListener("click", function () {
+        state.term = i; state.door = null; state.lesson = null; state.view = null;
+        state.openDoor = ((progInfo().next || {}).door || {}).n || null;
+        render();
+      });
+      bar.appendChild(b);
+    });
+    return bar;
   }
   function renderTree() {
     var wrap = el("div", "g8-tree-wrap");
@@ -647,6 +666,8 @@
     } else if (state.view === "act") {
       var a = x.activity || {};
       var bannerA = doneBanner(lc, x); st.appendChild(bannerA);
+      if (!(a.items || []).length)
+        st.appendChild(el("div", "g8-soon", "نشاط هذا الدرس قيد الإعداد"));
       if (a.title || a.kind) st.appendChild(el("h3", "g8-vtitle", a.title || a.kind));
       if (a.desc) st.appendChild(el("p", "g8-qtext", a.desc));
       (a.items || []).forEach(function (it, i) {
@@ -695,6 +716,8 @@
     } else if (state.view === "bank") {
       var open = lc.open || {};
       var bannerB = doneBanner(lc, x); st.appendChild(bannerB);
+      if (!bankCount(lc))
+        st.appendChild(el("div", "g8-soon", "أسئلة تدريب هذا الدرس قيد الإعداد"));
       var bi = 0;
       Object.keys(open).forEach(function (g) {
         (open[g] || []).forEach(function (it) {
@@ -749,6 +772,13 @@
     else if (label === "العلوم") { if (panel) closeNative(); }
     else if (label) { e.preventDefault(); e.stopPropagation(); mount(label, btn, true); }
   }, true);
+  /* لمس أي زر في الشريط الأسفل يغلق ورقة «المزيد» أولًا حتى لا
+     تحجب الشريط فيبان ميتًا (ملاحظة عبدالله 2026-12-18) */
+  document.addEventListener("click", function (e) {
+    var nb = e.target.closest && e.target.closest(".lab-nav button");
+    if (nb && !nb.classList.contains("ui-more"))
+      document.body.classList.remove("ui-sheet-open");
+  }, true);
   /* الشريط السفلي داخل مواد ثامن: أفعال حقيقية في سياق المادة */
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".lab-nav button");
@@ -765,21 +795,25 @@
     if (["الرئيسية","الدروس","الأنشطة","تدريب"].indexOf(label) < 0) return;
     e.preventDefault(); e.stopPropagation();
     if (label === "الرئيسية") {
-      if (state.door || state.view) { state.door=null; state.lesson=null; state.view=null; state.tree=false; render(); }
+      if (state.door || state.view || state.tree) { state.door=null; state.lesson=null; state.view=null; state.tree=false; render(); }
       window.scrollTo({top:0,behavior:"smooth"});
     } else if (label === "الدروس") {
       if (state.soon) { toast("دروس هذه المادة قيد التجهيز"); return; }
-      if (state.door) { state.tree=true; state.openDoor=state.door.n; render(); }
-      else { render(); var dw=panel.querySelector(".g8-doors");
-        if(dw) dw.scrollIntoView({behavior:"smooth",block:"start"}); }
-    } else if (label === "الأنشطة") {
-      if (state.soon || !state.door) { toast("اختر بابًا ودرسًا أولًا لفتح النشاط"); 
-        if(!state.soon){var dw2=panel.querySelector(".g8-doors"); if(dw2)dw2.scrollIntoView({behavior:"smooth"});} return; }
-      state.view="act"; render(); window.scrollTo({top:0,behavior:"smooth"});
-    } else if (label === "تدريب") {
-      if (state.soon || !state.door) { toast("اختر بابًا ودرسًا أولًا لفتح التدريب");
-        if(!state.soon){var dw3=panel.querySelector(".g8-doors"); if(dw3)dw3.scrollIntoView({behavior:"smooth"});} return; }
-      state.view="bank"; render(); window.scrollTo({top:0,behavior:"smooth"});
+      /* تفتح قائمة الدروس فعليًا من أي مكان، لا تمرير فقط */
+      state.tree=true;
+      state.openDoor = state.door ? state.door.n :
+        ((progInfo().next || {}).door || {}).n || null;
+      render();
+    } else if (label === "الأنشطة" || label === "تدريب") {
+      if (state.soon) { toast("هذه المادة قيد التجهيز"); return; }
+      /* من الرئيسية تفتح نشاط/تدريب درس الطالب التالي مباشرة */
+      if (!state.door) {
+        var nx = progInfo().next;
+        if (!nx) { toast("لا دروس في هذا الفصل بعد"); return; }
+        state.door = nx.door; state.lesson = nx.lesson; state.openDoor = nx.door.n;
+      }
+      state.view = label === "الأنشطة" ? "act" : "bank";
+      state.tree = false; render(); window.scrollTo({top:0,behavior:"smooth"});
     }
     syncNav();
   }, true);
