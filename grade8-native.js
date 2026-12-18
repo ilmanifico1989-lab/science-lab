@@ -112,6 +112,7 @@
   function hero() {
     var h = el("div", "lab-hero g8-hero");
     var t = el("div", "lab-hero-text");
+    t.appendChild(el("span", "g8-welcome", "مرحبًا بك في"));
     t.appendChild(el("h1", null, state.label));
     h.appendChild(t);
     var chips = el("div", "g8-hero-chips");
@@ -129,6 +130,19 @@
     });
     chips.appendChild(bar);
     h.appendChild(chips);
+    if (!state.soon && state.s && !state.door) {
+      var doors0 = state.s.terms()[state.term] || [];
+      if (doors0.length && doors0[0].lessons.length) {
+        var nx = el("div", "g8-next");
+        nx.appendChild(el("small", null, "الدرس التالي لك"));
+        nx.appendChild(el("b", null, "الدرس (1): " + doors0[0].lessons[0]));
+        var go = el("button", "g8-next-btn", "ابدأ الدرس"); go.type = "button";
+        go.addEventListener("click", function () {
+          state.door = doors0[0]; state.lesson = 0; state.view = null; state.openDoor = doors0[0].n; render(); window.scrollTo(0, 0);
+        });
+        nx.appendChild(go); h.appendChild(nx);
+      }
+    }
     return h;
   }
   function statsBar() {
@@ -139,20 +153,23 @@
         ["داخل المختبر", "بنفس هيكلة العلوم"]];
     } else {
       var doors = state.s.terms()[state.term] || [];
-      var lessons = 0, videos = 0, slides = 0;
+      var lessons = 0, videos = 0, slides = 0, acts = 0;
       doors.forEach(function (d) {
         d.lessons.forEach(function (l, li) {
           lessons++;
           var x = state.s.x()[((state.term + 1) + ":" + d.n + "." + (li + 1))] || {};
           if (state.s.media ? x.id : (state.s.hasVideo && state.s.hasVideo(d.n, li + 1))) videos++;
           if (state.s.slides(x, d.n, li + 1).n > 0) slides++;
+          if (x.activity && (x.activity.items || []).length) acts++;
         });
       });
-      items = [[lessons, "درسًا في هذا الفصل"], [doors.length, "أبواب في هذا الفصل"],
-        [videos, "فيديو تعليمي"], [slides, "عرض تقديمي"]];
+      items = [[lessons, "درسًا في هذا الفصل", "book"], [videos, "فيديو تعليمي", "video"],
+        [acts, "نشاط تفاعلي", "act"], ["0%", "تقدمك في الفصل", "bank"],
+        [doors.length, "أبواب في هذا الفصل", "map"], [slides, "عرض تقديمي", "slides"]];
     }
     items.forEach(function (it) {
       var st = el("div", "hd-stat");
+      if (it[2] && ICONS[it[2]]) { var ic = el("span", "g8-stat-ic"); ic.innerHTML = ICONS[it[2]]; st.appendChild(ic); }
       st.appendChild(el("b", null, String(it[0])));
       st.appendChild(el("span", null, it[1]));
       wrap.appendChild(st);
