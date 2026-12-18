@@ -106,31 +106,64 @@
     if (btn && btn.scrollIntoView) setTimeout(function(){
       btn.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}); }, 60);
   }
+  /* توحيد واجهة المواد على واجهة العلوم (ملاحظة عبدالله 2026-12-18):
+     خاناتا الفصلين فوق في البطل نفسه زي رقائق العلوم، وملخص أعداد
+     حقيقي تحت البطل: دروس وأبواب وفيديوهات وعروض هذا الفصل. */
   function hero() {
-    var h = el("div", "lab-hero");
+    var h = el("div", "lab-hero g8-hero");
     var t = el("div", "lab-hero-text");
     t.appendChild(el("h1", null, state.label));
-    t.appendChild(el("span", "lab-gold", "الصف الثامن"));
-    h.appendChild(t); return h;
-  }
-  function termsBar() {
+    h.appendChild(t);
+    var chips = el("div", "g8-hero-chips");
+    chips.appendChild(el("span", "hd-chip on g8-grade-chip", "الصف الثامن"));
     var bar = el("div", "lab-sem g8-sem");
     bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "الفصل الدراسي");
-    ["الفصل الدراسي الأول", "الفصل الدراسي الثاني"].forEach(function (t, i) {
-      var b = el("button", i === state.term ? "on" : "", t); b.type = "button";
+    ["الفصل الأول", "الفصل الثاني"].forEach(function (t2, i) {
+      var b = el("button", "hd-chip" + (i === state.term ? " on" : ""), t2); b.type = "button";
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === state.term ? "true" : "false");
+      b.setAttribute("aria-label", i === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
       b.addEventListener("click", function () {
         state.term = i; state.door = null; state.lesson = null; state.view = null; render();
       });
       bar.appendChild(b);
     });
-    return bar;
+    chips.appendChild(bar);
+    h.appendChild(chips);
+    return h;
+  }
+  function statsBar() {
+    var wrap = el("div", "hd-stats g8-stats");
+    var items;
+    if (state.soon || !state.s) {
+      items = [["قيد التجهيز", "دروس " + (state.term === 0 ? "الفصل الأول" : "الفصل الثاني")],
+        ["داخل المختبر", "بنفس هيكلة العلوم"]];
+    } else {
+      var doors = state.s.terms()[state.term] || [];
+      var lessons = 0, videos = 0, slides = 0;
+      doors.forEach(function (d) {
+        d.lessons.forEach(function (l, li) {
+          lessons++;
+          var x = state.s.x()[((state.term + 1) + ":" + d.n + "." + (li + 1))] || {};
+          if (state.s.media ? x.id : (state.s.hasVideo && state.s.hasVideo(d.n, li + 1))) videos++;
+          if (state.s.slides(x, d.n, li + 1).n > 0) slides++;
+        });
+      });
+      items = [[lessons, "درسًا في هذا الفصل"], [doors.length, "أبواب في هذا الفصل"],
+        [videos, "فيديو تعليمي"], [slides, "عرض تقديمي"]];
+    }
+    items.forEach(function (it) {
+      var st = el("div", "hd-stat");
+      st.appendChild(el("b", null, String(it[0])));
+      st.appendChild(el("span", null, it[1]));
+      wrap.appendChild(st);
+    });
+    return wrap;
   }
   function render() {
     document.documentElement.classList.toggle("g8-tool", !!state.view);
     panel.innerHTML = "";
     panel.appendChild(hero());
-    panel.appendChild(termsBar());
+    if (!state.door) panel.appendChild(statsBar());
     if (state.soon) renderSoon();
     else if (!state.door) renderDoors();
     else renderLesson();
