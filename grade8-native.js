@@ -49,7 +49,13 @@
       lcKey: function (k) { return k; }, media: false, videoDir: "english8-videos",
       slidesDir: "english8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
-      hasVideo: function () { return true; } }
+      hasVideo: function () { return true; } },
+    "التربية الإسلامية": { c: "#1d9e6c", terms: function () { return [window.__IS8_TERM1, window.__IS8_TERM2]; },
+      lc: function () { return window.__IS8_LC; }, x: function () { return window.__IS8_X; },
+      lcKey: function (k) { return "m8|is|" + k; }, media: false, videoDir: "islamic8-videos",
+      slidesDir: "islamic8-slides",
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      hasVideo: function (door) { return door !== 1 && door !== 7; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
