@@ -112,3 +112,25 @@ html body .g8-tree,html body .lab-tree{background:var(--mp-paper)!important;colo
 html body .g8-toast{background:var(--mp-ink)!important;color:var(--mp-paper)!important}
 html body .ui-sheet{background:var(--mp-paper)!important;color:var(--mp-ink)}
 @media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
+/* إصلاح الدوائر 2026-12-18 بأمر عبدالله: زي دوائر تطبيق المنهج v28.
+   جهة واحدة متناسقة لا زقزاق يمين/يسار، مسار عمودي نظيف، بطاقة مرتبة. */
+html body .hd-chs{gap:12px!important}
+html body .hd-ch,html body .hd-ch:nth-child(even){
+ grid-template-columns:92px 1fr!important;grid-template-areas:"num top" "num bd"!important;
+ text-align:start!important;min-height:112px!important;padding:14px 16px!important;
+ background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;
+ border-radius:22px!important;box-shadow:0 3px 0 rgba(23,58,94,.08)!important;overflow:visible!important}
+html body .hd-ch::after,html body .hd-ch:nth-child(even)::after{
+ content:""!important;position:absolute!important;inset-inline-start:61px!important;inset-inline-end:auto!important;
+ top:calc(50% + 48px)!important;bottom:-16px!important;width:0!important;height:auto!important;
+ border:0!important;border-inline-start:4px dotted var(--mp-gold)!important;
+ transform:none!important;z-index:0!important;pointer-events:none!important}
+html body .hd-ch:last-child::after{content:none!important}
+html body .hd-ch .ds-door-num{width:92px!important;height:92px!important;border-radius:50%!important;
+ background:var(--mp-teal)!important;color:#fff!important;font-size:38px!important;font-weight:900!important;
+ border:0!important;box-shadow:0 6px 0 #0d554c!important;display:grid!important;place-items:center!important;
+ position:relative!important;z-index:1!important}
+html body .hd-ch:first-child .ds-door-num{background:var(--mp-orange)!important;box-shadow:0 6px 0 #a83f20!important}
+html body .hd-ch .top em{color:var(--mp-teal)!important;font-size:13px!important;font-weight:900!important}
+html body .hd-ch .bd b{color:var(--mp-ink)!important;font-size:17px!important;line-height:1.5!important}
+html body .hd-ch .bd small{color:var(--mp-mut)!important;font-size:13px!important;font-weight:700!important}
