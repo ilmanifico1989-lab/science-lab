@@ -151,3 +151,11 @@ html body .hd-ch{width:86%!important;max-width:330px!important;min-height:98px!i
 html body .hd-ch .ds-door-num{width:78px!important;height:78px!important;font-size:34px!important}
 html body .hd-ch::after{inset-inline-start:66px!important;top:calc(50% + 42px)!important}
 html body .hd-ch:nth-child(even)::after{inset-inline-start:42px!important}
+
+/* خاناتا الفصلين في مواد الثامن: واضختان مميزتان (ملاحظة عبدالله 2026-12-18)
+   غير المختارة كتابة كحلية داكنة على أبيض، والمختارة كحلي بكتابة ذهبية. */
+html body .g8-sem{background:#eadfc2!important;border:2px solid var(--mp-line);border-radius:999px;padding:4px;gap:4px}
+html body .g8-sem button{background:#fffdf6!important;color:var(--mp-ink)!important;
+ border:2px solid var(--mp-teal)!important;border-radius:999px!important;min-height:48px;font-weight:900}
+html body .g8-sem button.on{background:var(--mp-ink)!important;color:var(--mp-gold-l)!important;
+ border-color:var(--mp-ink)!important;box-shadow:0 3px 0 rgba(23,58,94,.25)}
