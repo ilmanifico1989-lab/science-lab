@@ -299,3 +299,11 @@ html body .g8-hero .hd-resume{flex:1 1 56%;min-width:0;margin:0!important;
 html body .g8-hero .hd-resume .hd-go{margin-top:auto}
 html body .g8-hero .hd-resume .hd-go{white-space:nowrap;padding:8px 10px;
  font-size:14px;width:100%}
+
+/* تثبيت مكان البطاقة يسارًا 2026-12-18 بلقطة عبدالله: البطاقة
+   كانت يمينًا تحت الرقائق واليسار فارغًا على هاتفه، فالاتجاه
+   والترتيب صريحان حتى لا ينعكسا: العنوان والرقائق يمينًا
+   والبطاقة البيضاء يسارًا في نفس الصف العلوي. */
+html body .g8-panel section.hd-hero.g8-hero{direction:rtl!important}
+html body .g8-hero>div:first-child{order:1!important}
+html body .g8-hero .hd-resume{order:2!important;align-self:stretch}
