@@ -35,7 +35,7 @@
   var SUBJ = {
     "الرياضيات": { c: "#12808a", terms: function () { return [window.__MATH8_TERM1, window.__MATH8_TERM2]; },
       lc: function () { return window.__MATH8_LC; }, x: function () { return window.__MATH8_X; },
-      lcKey: function (k) { return "m8|math|" + k; }, media: true, videoDir: "math8-videos",
+      lcKey: function (k) { return "m8|math|" + k; }, media: true, videoDir: "math8-videos", videoDir2: "math8-videos-book",
       slidesDir: "math8-slides", slides: function (x) { return { id: x.id, n: SLIDES[x.id] || 0 }; } },
     "اللغة العربية": { c: "#177f7a", terms: function () { return [window.__AR8_TERM1, window.__AR8_TERM2]; },
       lc: function () { return window.__AR8_LC; }, x: function () { return window.__AR8_X; },
@@ -387,7 +387,7 @@
     setTimeout(function(){t.classList.add("show");},10);
     setTimeout(function(){t.remove();},3200);
   }
-  var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو تعليمي",
+  var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو المفهوم العام", video2: "شرح الكتاب خطوة خطوة",
     summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات" };
   function renderLesson() {
     markStarted();
@@ -430,17 +430,20 @@
       var back = el("button", "lab-btn", "العودة للدرس"); back.type = "button";
       back.addEventListener("click", function () { state.view = null; render(); });
       head.appendChild(back);
-      head.appendChild(el("h3", null, VIEWS[state.view]));
+      head.appendChild(el("h3", null, state.s.videoDir2 ? VIEWS[state.view] :
+        (state.view === "video" ? "فيديو تعليمي" : VIEWS[state.view])));
       lmain.appendChild(head);
       lmain.appendChild(renderView(lc, x));
     }
     sec.appendChild(body);
     var media = el("div", "lab-media");
-    [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]].forEach(function (df) {
+    (state.s.videoDir2 ?
+      [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو المفهوم العام"], ["video2", "شرح الكتاب خطوة خطوة"]] :
+      [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]]).forEach(function (df) {
       var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.appendChild(el("span", "lab-mlabel", df[1]));
-      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0]));
-      th.innerHTML = thumb(df[0]);
+      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0] === "video2" ? "video" : df[0]));
+      th.innerHTML = thumb(df[0] === "video2" ? "video" : df[0]);
       t.appendChild(th);
       t.addEventListener("click", function () { state.view = df[0]; state.slide = 0; state.zoom = 1; render(); });
       media.appendChild(t);
@@ -635,7 +638,7 @@
       ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
         stage.addEventListener(ev,function(){drag=null;});});
       viewer.appendChild(ctl); st.appendChild(viewer);
-    } else if (state.view === "video") {
+    } else if (state.view === "video" || state.view === "video2") {
       var vid = state.s.media ? x.id :
         (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
           state.door.n + "-" + (state.lesson + 1) : null);
@@ -645,7 +648,7 @@
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
       lockVideo(v);
       v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
-      v.src = MEDIA_BASE + "grade8/" + state.s.videoDir + "/" + vid + ".mp4";
+      v.src = MEDIA_BASE + "grade8/" + (state.view === "video2" ? state.s.videoDir2 : state.s.videoDir) + "/" + vid + ".mp4";
       viewer2.appendChild(v); st.appendChild(viewer2);
     } else if (state.view === "ex") {
       var ex = x.example || {};
