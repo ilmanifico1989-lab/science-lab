@@ -6,6 +6,24 @@
    2026-12-17) حتى لا يتجاوز المختبر حد الحجم. */
 (function () {
   "use strict";
+  /* إغلاق تنزيل الفيديو الظاهر للطالب في مشغلات المختبر كلها
+     (علوم ومواد ثامن): بلا زر تنزيل، بلا صورة داخل صورة،
+     وبلا قائمة زر أيمن/ضغط مطول على الفيديو */
+  function lockVideo(v) {
+    if (!v || v.dataset.g8Locked) return;
+    v.dataset.g8Locked = "1";
+    try { v.setAttribute("controlsList", "nodownload"); } catch (e) {}
+    try { v.disablePictureInPicture = true; } catch (e) {}
+    v.setAttribute("disablepictureinpicture", "");
+    v.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+  function lockAllVideos(root) {
+    (root || document).querySelectorAll("video").forEach(lockVideo);
+  }
+  if (document.readyState !== "loading") lockAllVideos();
+  document.addEventListener("DOMContentLoaded", function () { lockAllVideos(); });
+  new MutationObserver(function () { lockAllVideos(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
   var MEDIA_BASE = (window.GRADE8_MEDIA_BASE ||
     "https://ilmanifico1989-lab.github.io/science-lab-grade8-media/").replace(/\/?$/, "/");
   var SLIDES = {"1-1":10,"1-2":15,"1-3":15,"1-4":15,"1-5":14,"2-1":11,"2-2":10,"2-3":15,"2-4":14,"2-5":11,"2-6":13,"2-7":14,"2-8":10,"2-9":12,"2-10":12,"2-11":12,"2-12":14,"2-13":13,"2-14":12,"3-1":11,"3-2":13,"4-1":14,"4-2":11,"4-3":10,"4-4":14,"4-5":12,"4-6":15,"4-7":15,"4-8":12,"5-1":11,"5-2":14,"5-3":15,"5-4":14,"5-5":11,"6-1":14,"6-2":15,"6-3":15,"6-4":13,"6-5":14,"7-1":15,"7-2":15,"7-3":14,"7-4":14,"7-5":14,"7-6":14,"7-7":15,"7-8":14};
@@ -301,37 +319,81 @@
         var b = el("button", "lab-btn" + (primary ? " is-primary" : ""), label); b.type = "button";
         b.disabled = !!disabled; b.addEventListener("click", fn); ctl.appendChild(b); return b;
       }
-      ctlBtn("‹ السابق", false, state.slide === 0, function () { state.slide--; state.zoom=1; render(); });
-      var counter = el("span", "g8-counter", (state.slide + 1) + " / " + n);
-      counter.setAttribute("aria-label", "الشريحة " + (state.slide + 1) + " من " + n);
+      /* تحديث الشريحة في مكانها دون إعادة رسم العارض، حتى لا يُستبدل
+         عنصر ملء الشاشة فيخرج المتصفح منها عند التنقل */
+      var prevBtn, nextBtn, minusBtn, plusBtn, prog, fill, counter;
+      function slideSrc() {
+        return MEDIA_BASE + "grade8/" + state.s.slidesDir + "/" + sl.id + "/" +
+          (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".jpg";
+      }
+      function update() {
+        img.src = slideSrc();
+        img.alt = "شريحة " + (state.slide + 1);
+        inner.style.width = Math.round(state.zoom * 100) + "%";
+        counter.textContent = (state.slide + 1) + " / " + n;
+        counter.setAttribute("aria-label", "الشريحة " + (state.slide + 1) + " من " + n);
+        prevBtn.disabled = state.slide === 0;
+        nextBtn.disabled = state.slide === n - 1;
+        minusBtn.disabled = state.zoom <= 1;
+        plusBtn.disabled = state.zoom >= 3;
+        fill.style.width = Math.round((state.slide + 1) / n * 100) + "%";
+        prog.setAttribute("aria-valuenow", String(state.slide + 1));
+      }
+      prevBtn = ctlBtn("‹ السابق", false, state.slide === 0, function () {
+        if (state.slide > 0) { state.slide--; state.zoom = 1; update(); } });
+      counter = el("span", "g8-counter", (state.slide + 1) + " / " + n);
       ctl.appendChild(counter);
-      ctlBtn("التالي ›", true, state.slide === n - 1, function () { state.slide++; state.zoom=1; render(); });
-      ctlBtn("−", false, state.zoom <= 1, function () { state.zoom = Math.max(1, state.zoom - 0.5); render(); });
-      ctlBtn("+", false, state.zoom >= 3, function () { state.zoom = Math.min(3, state.zoom + 0.5); render(); });
+      nextBtn = ctlBtn("التالي ›", true, state.slide === n - 1, function () {
+        if (state.slide < n - 1) { state.slide++; state.zoom = 1; update(); } });
+      minusBtn = ctlBtn("−", false, state.zoom <= 1, function () {
+        state.zoom = Math.max(1, state.zoom - 0.5); update(); });
+      plusBtn = ctlBtn("+", false, state.zoom >= 3, function () {
+        state.zoom = Math.min(3, state.zoom + 0.5); update(); });
+      var closeFs = el("button", "g8-fs-close", "✕"); closeFs.type = "button";
+      closeFs.setAttribute("aria-label", "إغلاق ملء الشاشة");
+      closeFs.addEventListener("click", function () { exitFs(); });
+      viewer.appendChild(closeFs);
+      function exitFs() {
+        if (document.fullscreenElement === viewer && document.exitFullscreen)
+          document.exitFullscreen();
+        viewer.classList.remove("g8-fs");
+        fsBtn.textContent = "⛶ ملء الشاشة";
+      }
       var fsBtn = ctlBtn("⛶ ملء الشاشة", false, false, function () {
-        if (viewer.classList.contains("g8-fs")) { viewer.classList.remove("g8-fs"); fsBtn.textContent="⛶ ملء الشاشة"; return; }
-        var done=false;
-        function fallback(){ if(done) return; done=true;
-          viewer.classList.add("g8-fs"); fsBtn.textContent="إغلاق ملء الشاشة";
-          toast("ملء الشاشة داخل الصفحة — اضغط الزر نفسه للإغلاق"); }
+        if (viewer.classList.contains("g8-fs") || document.fullscreenElement === viewer) {
+          exitFs(); return; }
+        var done = false;
+        function fallback() { if (done) return; done = true;
+          viewer.classList.add("g8-fs"); fsBtn.textContent = "إغلاق ملء الشاشة";
+          toast("ملء الشاشة داخل الصفحة — اضغط ✕ للإغلاق"); }
         try {
           var r = viewer.requestFullscreen ? viewer.requestFullscreen() : null;
           if (r && r.catch) r.catch(fallback);
           else if (!viewer.requestFullscreen) fallback();
-          setTimeout(function(){ if(!document.fullscreenElement) fallback(); }, 600);
-        } catch(e){ fallback(); }
+          setTimeout(function () { if (!document.fullscreenElement) fallback(); }, 600);
+        } catch (e) { fallback(); }
       });
-      var prog = el("div", "g8-prog");
+      document.addEventListener("fullscreenchange", function () {
+        if (document.fullscreenElement === viewer)
+          fsBtn.textContent = "إغلاق ملء الشاشة";
+        else if (!viewer.classList.contains("g8-fs"))
+          fsBtn.textContent = "⛶ ملء الشاشة";
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && viewer.classList.contains("g8-fs")) exitFs();
+      });
+      prog = el("div", "g8-prog");
       prog.setAttribute("role","slider"); prog.setAttribute("aria-label","تقدم الشرائح");
       prog.setAttribute("aria-valuemin","1"); prog.setAttribute("aria-valuemax",String(n));
       prog.setAttribute("aria-valuenow",String(state.slide+1));
-      var fill = el("i"); fill.style.width = Math.round((state.slide+1)/n*100) + "%";
+      fill = el("i"); fill.style.width = Math.round((state.slide+1)/n*100) + "%";
       prog.appendChild(fill);
       prog.addEventListener("click", function(e){
         var r=prog.getBoundingClientRect();
         var ratio=(r.right-e.clientX)/r.width; /* RTL: البداية يمين */
-        state.slide=Math.max(0,Math.min(n-1,Math.floor(ratio*n))); state.zoom=1; render();
+        state.slide=Math.max(0,Math.min(n-1,Math.floor(ratio*n))); state.zoom=1; update();
       });
+      update();
       viewer.appendChild(prog);
       /* سحب للإزاحة عند التكبير */
       var drag=null;
@@ -349,6 +411,7 @@
       var viewer2 = el("div", "lab-viewer");
       var v = document.createElement("video");
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
+      lockVideo(v);
       v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
       v.src = MEDIA_BASE + "grade8/" + state.s.videoDir + "/" + vid + ".mp4";
       viewer2.appendChild(v); st.appendChild(viewer2);

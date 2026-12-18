@@ -87,3 +87,13 @@ html body .lab-cols{padding-bottom:170px!important}
 .g8-counter{padding:5px 9px;font-size:13px}
 @media(max-width:420px){.g8-panel .lab-viewer-ctl{gap:4px;padding:5px}
 .g8-panel .lab-viewer-ctl .lab-btn{padding:7px 7px;font-size:12px}}
+.g8-panel .lab-viewer{position:relative}
+.g8-fs-close{display:none;position:absolute;top:10px;inset-inline-end:10px;z-index:5;
+  width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:rgba(16,41,79,.85);
+  color:#fff;font-size:19px;font-weight:900;cursor:pointer;line-height:1}
+.g8-panel .lab-viewer.g8-fs .g8-fs-close,
+.g8-panel .lab-viewer:fullscreen .g8-fs-close{display:block}
+.g8-panel .lab-viewer:fullscreen{background:#10294f;padding:14px;display:flex;
+  flex-direction:column;justify-content:center;overflow:auto}
+.g8-panel .lab-viewer:fullscreen .lab-zoom-stage{flex:1;display:flex;align-items:center}
+.g8-panel .lab-viewer:fullscreen img{max-height:calc(100dvh - 130px);object-fit:contain}
