@@ -274,3 +274,16 @@ html body .g8-panel .g8-hero .g8-sem{display:contents!important}
 html body .g8-panel .g8-hero .g8-sem button{flex:0 0 auto!important}
 html body .g8-panel .g8-hero .g8-sem button,html body .g8-panel .g8-hero .g8-grade-chip{
  padding:10px 15px!important;font-size:16.5px!important;min-height:52px!important}
+
+/* مطابقة بطاقة العلوم حرفيًا 2026-12-18 بملاحظة عبدالله «الإضافة
+   مش نفس العلوم، غيرت الشكل»: إلغاء كل تجاوزات بطل مواد الثامن
+   حتى يرث hd-hero وhd-resume وhd-bar وhd-go أنماط العلوم نفسها. */
+html body .g8-panel .g8-hero{padding:20px!important;min-height:0!important}
+html body .g8-hero>div>small{display:block;color:#fff;font-size:13px;font-weight:400}
+html body .g8-hero h1{color:#fff!important;font-size:28px!important;font-weight:900;
+ line-height:1.25!important;margin:4px 0 12px!important}
+html body .g8-hero .hd-chips{display:flex;flex-wrap:wrap;gap:8px}
+html body .g8-hero .g8-sem{display:contents!important}
+html body .g8-panel .g8-hero .hd-chip,html body .g8-panel .g8-hero .g8-sem button{
+ min-height:44px!important;padding:0 16px!important;font-size:14px!important;font-weight:800}
+html body .g8-hero .hd-resume small{color:rgb(97,114,138)}

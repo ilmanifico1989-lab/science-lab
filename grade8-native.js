@@ -243,23 +243,19 @@
     return box;
   }
   function hero() {
-    var h = el("div", "lab-hero g8-hero");
-    var t = el("div", "lab-hero-text");
+    /* نفس بنية بطل العلوم حرفيًا (ملاحظة عبدالله 2026-12-18:
+       الإضافة مش نفس العلوم، غيرت الشكل): section.hd-hero فيه
+       div(ترحيب واسم ورقائق) وبطاقة div.hd-resume، بلا أيقونات
+       ولا نصوص زائدة. */
+    var h = el("section", "hd-hero g8-hero");
     var info0 = progInfo();
-    t.appendChild(el("span", "g8-welcome", "مرحبًا بك في"));
-    var h1 = el("h1", null, state.label);
-    if (info0.started.length) {
-      var rem = el("span", "g8-remind");
-      rem.innerHTML = ICONS.target;
-      rem.title = "أكمل من وين وقفت: " + (info0.last ? info0.last.title : "");
-      rem.setAttribute("aria-label", rem.title);
-      h1.appendChild(rem);
-    }
-    t.appendChild(h1);
-    h.appendChild(t);
-    var chips = el("div", "g8-hero-chips");
-    chips.appendChild(el("span", "hd-chip on g8-grade-chip", "الصف الثامن"));
-    var bar = el("div", "lab-sem g8-sem");
+    var t = el("div");
+    t.appendChild(el("small", null, "مرحبًا بك في"));
+    t.appendChild(el("h1", null, state.label));
+    var chips = el("div", "hd-chips");
+    var grade = el("button", "hd-chip on", "الصف الثامن"); grade.type = "button";
+    chips.appendChild(grade);
+    var bar = el("div", "g8-sem");
     bar.setAttribute("role", "tablist"); bar.setAttribute("aria-label", "الفصل الدراسي");
     ["الفصل الأول", "الفصل الثاني"].forEach(function (t2, i) {
       var b = el("button", "hd-chip" + (i === state.term ? " on" : ""), t2); b.type = "button";
@@ -271,22 +267,23 @@
       bar.appendChild(b);
     });
     chips.appendChild(bar);
-    h.appendChild(chips);
+    t.appendChild(chips);
+    h.appendChild(t);
     if (!state.soon && state.s && !state.door && info0.next) {
-      var nx = el("div", "g8-next");
-      var resumed = !!info0.last && info0.done.indexOf(info0.last.key) < 0;
-      nx.appendChild(el("small", null, resumed ? "أكمل من وين وقفت" : "الدرس التالي لك"));
+      var nx = el("div", "hd-resume");
+      nx.appendChild(el("small", null, "الدرس التالي لك"));
       nx.appendChild(el("b", null, "الدرس (" + (info0.next.lesson + 1) + "): " + info0.next.title));
-      var track = el("div", "g8-bar g8-bar-light");
+      var track = el("div", "hd-bar");
       track.setAttribute("role", "progressbar");
       track.setAttribute("aria-valuenow", String(info0.pct));
       track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", "100");
       track.setAttribute("aria-label", "تقدمك في الفصل " + info0.pct + " بالمئة");
       var fill = el("i"); fill.style.width = info0.pct + "%";
       track.appendChild(fill); nx.appendChild(track);
-      nx.appendChild(el("span", "g8-next-prog",
-        "أنجزت " + info0.done.length + " من " + info0.lessons.length + " دروس • بدأت " + info0.started.length + " • تقدمك " + info0.pct + "%"));
-      var go = el("button", "g8-next-btn", resumed ? "أكمل الدرس" : "ابدأ الدرس"); go.type = "button";
+      nx.appendChild(el("small", null,
+        "أنجزت " + info0.done.length + " من " + info0.lessons.length + " دروس"));
+      var fresh = !info0.started.length && !info0.done.length;
+      var go = el("button", "hd-go", fresh ? "ابدأ الدرس الأول" : "ابدأ الدرس"); go.type = "button";
       go.addEventListener("click", function () {
         state.door = info0.next.door; state.lesson = info0.next.lesson;
         state.view = null; state.openDoor = info0.next.door.n; render(); window.scrollTo(0, 0);
