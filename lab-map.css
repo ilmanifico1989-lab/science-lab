@@ -287,3 +287,15 @@ html body .g8-hero .g8-sem{display:contents!important}
 html body .g8-panel .g8-hero .hd-chip,html body .g8-panel .g8-hero .g8-sem button{
  min-height:44px!important;padding:0 16px!important;font-size:14px!important;font-weight:800}
 html body .g8-hero .hd-resume small{color:rgb(97,114,138)}
+
+/* تخطيط جنبًا إلى جنب زي صورة العلوم الأصلية عند عبدالله
+   2026-12-18: العنوان والرقائق يمينًا والبطاقة البيضاء يسارًا
+   في نفس الصف، لا بطاقة بعرض كامل تحت العنوان. */
+html body .g8-panel section.hd-hero.g8-hero{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:stretch;gap:12px}
+html body .g8-hero>div:first-child{flex:1 1 44%;min-width:0}
+html body .g8-hero .hd-resume{flex:1 1 56%;min-width:0;margin:0!important;
+ display:flex;flex-direction:column}
+html body .g8-hero .hd-resume .hd-go{margin-top:auto}
+html body .g8-hero .hd-resume .hd-go{white-space:nowrap;padding:8px 10px;
+ font-size:14px;width:100%}
