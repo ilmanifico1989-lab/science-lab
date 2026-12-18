@@ -1,0 +1,114 @@
+/* رحلة الخريطة — مختبر العلوم: طبقة مظهر فقط فوق الحالي، لا محتوى ولا منطق.
+   ورق رملي، بحر فيروزي، مسار منقط ذهبي، حبر كحلي، برتقالي واحد للفعل الرئيسي.
+   رسوم غير حية فقط (خطوط كنتور ومسار)، عربي RTL، تباين واضح، أهداف لمس واسعة. */
+:root{--mp-paper:#f7efdb;--mp-paper2:#f3e8cf;--mp-ink:#173a5e;--mp-ink2:#25507c;
+--mp-sea:#cfe8df;--mp-teal:#177a6e;--mp-gold:#c99a3c;--mp-gold-l:#f0c75e;
+--mp-orange:#d95d39;--mp-mut:#5b6b7a;--mp-line:#e4d5ae;--mp-card:#fffdf6}
+html body{background:#e9dfc9!important;color:var(--mp-ink)}
+html body .lab,html body .lg{background:
+ radial-gradient(circle at 88% 6%,transparent 58px,rgba(23,122,110,.16) 59px,transparent 61px),
+ radial-gradient(circle at 88% 6%,transparent 94px,rgba(23,122,110,.11) 95px,transparent 97px),
+ radial-gradient(circle at 4% 82%,transparent 70px,rgba(184,134,47,.18) 71px,transparent 73px),
+ radial-gradient(circle at 4% 82%,transparent 110px,rgba(184,134,47,.11) 111px,transparent 113px),
+ linear-gradient(var(--mp-paper),var(--mp-paper2))!important;
+ background-attachment:fixed!important;color:var(--mp-ink)}
+html body button:focus-visible,html body input:focus-visible{outline:3px solid var(--mp-gold-l);outline-offset:2px}
+/* الدخول */
+html body .lg-wrap{background:transparent!important}
+html body .lg-wrap::before{background:radial-gradient(circle,var(--mp-gold) 3px,transparent 3.5px) 0 50%/26px 8px repeat-x!important;height:8px}
+html body .lg-top,html body .lg-hero h1,html body .lg-hero h2{color:var(--mp-ink)!important}
+html body .lg-hero h1 .c,html body .lg-hero .c{background:none!important;-webkit-background-clip:initial;background-clip:initial;color:var(--mp-teal)!important}
+html body .lg-logo{border:3px solid var(--mp-gold);border-radius:50%;background:var(--mp-ink);padding:6px}
+html body .lg-chips .ui-chip,html body .lg-chips span{background:var(--mp-sea)!important;color:var(--mp-ink)!important;border:2px solid #fff!important;border-radius:999px!important;font-weight:800}
+html body .lg-card{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;border-radius:24px!important;box-shadow:0 6px 0 rgba(23,58,94,.10)!important}
+html body .lg-tabs{background:#eadfc2!important;border-radius:16px!important}
+html body .lg-tabs button{color:var(--mp-mut)!important;min-height:48px;font-weight:800}
+html body .lg-tabs button.on{background:var(--mp-ink)!important;color:var(--mp-paper)!important;box-shadow:none!important}
+html body .lg-card input{background:#fff!important;border:2px solid var(--mp-line)!important;border-radius:14px!important;color:var(--mp-ink);min-height:52px}
+html body .lg-card input:focus{border-color:var(--mp-teal)!important;box-shadow:0 0 0 4px rgba(23,122,110,.18)!important}
+html body .lg-btn{background:var(--mp-orange)!important;color:#fff!important;border:0!important;border-radius:16px!important;box-shadow:0 4px 0 rgba(23,58,94,.22)!important;min-height:52px;font-weight:800}
+html body .lg-btn:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(23,58,94,.22)!important}
+/* الترويسة وشريط المواد: جزر على الخريطة */
+html body .lab-top{background:rgba(247,239,219,.96)!important;box-shadow:none!important;border-bottom:2px dashed var(--mp-gold)}
+html body .lab-top::after{display:none!important}
+html body .lab-brand{color:var(--mp-ink)!important}
+html body .ds-strip{background:rgba(247,239,219,.96)!important;backdrop-filter:none;border-bottom:2px dashed var(--mp-gold);box-shadow:none}
+html body .ds-strip-head{color:var(--mp-ink)}
+html body .ds-strip-head::after{background:radial-gradient(circle,var(--mp-gold) 2.5px,transparent 3px) 0 50%/20px 6px repeat-x;height:6px}
+html body .ds-subj{background:var(--mp-sea)!important;color:var(--mp-ink)!important;border:3px solid #fff!important;
+ border-radius:46% 54% 52% 48%/54% 46% 54% 46%!important;box-shadow:0 4px 0 rgba(23,58,94,.15)!important;min-height:74px}
+html body .ds-subj:nth-child(2n){background:#f6e3c8!important}
+html body .ds-subj:nth-child(3n){background:#f3d9d2!important}
+html body .ds-subj.cur{background:var(--mp-ink)!important;color:var(--mp-gold-l)!important;border-color:var(--mp-gold)!important}
+html body .ds-subj-ic{background:#fff!important;color:var(--mp-teal)!important;box-shadow:none!important;border-radius:50%!important}
+html body .ds-subj.cur .ds-subj-ic{background:rgba(247,239,219,.16)!important;color:var(--mp-gold-l)!important}
+html body .ds-subj small{color:inherit;opacity:.85}
+/* الرئيسية: بطل كحلي ومسار ذهبي */
+html body .hd-hero,html body .lab-hero{background:var(--mp-ink)!important;border-radius:26px!important;
+ box-shadow:0 6px 0 rgba(23,58,94,.18)!important;position:relative;overflow:hidden}
+html body .hd-hero::after,html body .lab-hero::after{content:"";position:absolute;inset:auto -20px 14px -20px;height:26px;pointer-events:none;
+ background:radial-gradient(circle,var(--mp-gold-l) 3px,transparent 3.5px) 0 50%/26px 8px repeat-x;opacity:.85}
+html body .lab-hero .lab-gold{background:var(--mp-gold-l)!important;color:var(--mp-ink)!important}
+html body .hd-chip,html body .lab-sem button,html body .g8-sem button{background:rgba(247,239,219,.16)!important;color:var(--mp-paper)!important;
+ border:1.5px solid rgba(240,199,94,.65)!important;border-radius:999px!important;min-height:44px;font-weight:800}
+html body .hd-chip.on,html body .lab-sem button.on,html body .g8-sem button.on{background:var(--mp-gold-l)!important;color:var(--mp-ink)!important;border-color:var(--mp-gold-l)!important}
+html body .hd-stat,html body .lab-card{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;
+ border-radius:20px!important;color:var(--mp-ink)!important;box-shadow:0 3px 0 rgba(23,58,94,.08)!important}
+html body .lab-progress,html body .ds-head-prog,html body .ds-sum-prog{background:#eadfc2!important;border-radius:99px}
+html body .lab-progress i,html body .ds-head-prog i,html body .ds-sum-prog i{background:var(--mp-teal)!important}
+/* الأبواب: طريق بمحطات مرقمة */
+html body .hd-ch,html body .lab-ch{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;
+ border-radius:22px!important;box-shadow:0 3px 0 rgba(23,58,94,.08)!important;color:var(--mp-ink)!important}
+html body .hd-ch .ds-door-num{background:var(--mp-teal)!important;color:#fff!important;
+ border:4px solid var(--mp-gold-l);box-shadow:0 4px 0 rgba(23,58,94,.25)!important}
+html body .hd-ch:first-child .ds-door-num{background:var(--mp-orange)!important}
+html body .lab-ch-ico{background:var(--mp-sea)!important;color:var(--mp-teal)!important;border-radius:50%!important;box-shadow:none!important}
+html body .lab-chip-ch{background:var(--mp-gold-l)!important;color:var(--mp-ink)!important;box-shadow:none!important}
+html body .lab-ch.cur{background:#fdf3d8!important;border-color:var(--mp-gold)!important}
+/* الدرس وبلاطاته */
+html body .lab-lesson,html body .lab-hub{color:var(--mp-ink)}
+html body .lab-mcard,html body .lab-act-btn{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;
+ border-radius:20px!important;color:var(--mp-ink)!important;box-shadow:0 3px 0 rgba(23,58,94,.08)!important;min-height:64px}
+html body .lab-mcard.on,html body .lab-act-btn.on{border-color:var(--mp-orange)!important;
+ box-shadow:0 0 0 3px #fff,0 0 0 5px var(--mp-orange)!important}
+html body .lab-act-btn svg.ui-ic,html body .lab-mcard svg.ui-ic{background:var(--mp-sea)!important;color:var(--mp-teal)!important;
+ border-radius:50%!important;box-shadow:none!important}
+html body .lab-mlabel{color:var(--mp-ink)!important;font-weight:800}
+html body .lab-hub-list li{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;border-radius:20px!important;box-shadow:0 3px 0 rgba(23,58,94,.08)!important}
+html body .lab-hub-list li::before{background:var(--mp-gold)!important}
+html body .lab-formula{background:#fdf3d8!important;border:2px dashed var(--mp-gold)!important;color:var(--mp-ink)!important;border-radius:16px!important}
+/* العارض والفيديو والأنشطة */
+html body .lab-viewer,html body .lab-game,html body .lab-sort,html body .lab-quiz,
+html body .lab-map,html body ul.lab-summary,html body .lab-oq{
+ background:var(--mp-card)!important;border:2px solid var(--mp-ink)!important;border-radius:22px!important;
+ box-shadow:0 5px 0 rgba(23,58,94,.15)!important;color:var(--mp-ink)}
+html body .lab-viewer-ctl{background:#eadfc2!important;border-radius:16px!important}
+html body .lab-viewer-ctl .lab-btn{background:#fff!important;color:var(--mp-ink)!important;border:1.5px solid var(--mp-line)!important;border-radius:12px!important;min-height:44px;font-weight:800}
+html body .lab-viewer-ctl .lab-btn.is-primary{background:var(--mp-orange)!important;color:#fff!important;border-color:var(--mp-orange)!important;box-shadow:none!important}
+html body .g8-counter{border-color:var(--mp-line)!important;color:var(--mp-ink)!important}
+html body .g8-prog{background:#eadfc2!important}
+html body .g8-prog i{background:var(--mp-teal)!important}
+html body .lab-dots button{background:#d8c3ab!important}
+html body .lab-dots button.on{background:var(--mp-orange)!important}
+html body .lab-opt,html body .g8-opt{background:#fff!important;border:1.5px solid var(--mp-line)!important;border-radius:14px!important;color:var(--mp-ink)!important;min-height:48px}
+html body .g8-q,html body .g8-step{background:var(--mp-card)!important;border:2px solid var(--mp-line)!important;border-radius:18px!important;color:var(--mp-ink)}
+html body .g8-soon{background:var(--mp-card)!important;border:2px dashed var(--mp-gold)!important;border-radius:22px!important;color:var(--mp-ink)}
+html body .g8-prep{background:#fdf3d8!important;border:1.5px dashed var(--mp-gold)!important;color:var(--mp-ink)}
+/* الملخص وخريطة المفاهيم */
+html body .lab-summary li,html body .ds-sum-item{background:#fff!important;border:2px solid var(--mp-line)!important;
+ border-inline-start:5px solid var(--mp-teal)!important;border-radius:16px!important;color:var(--mp-ink)!important}
+html body .ds-sum-num{background:var(--mp-teal)!important;color:#fff!important;border:2px solid var(--mp-gold-l)}
+html body .ds-sum-item.done{border-color:var(--mp-teal)!important;background:#eef7f1!important}
+html body .lab-map-b{background:#fff!important;border:2px solid var(--mp-line)!important;border-radius:16px!important;color:var(--mp-ink)}
+html body .lab-map-root{color:var(--mp-ink)}
+/* الشريط السفلي والأدوات وقائمة الدروس */
+html body .lab-nav{background:var(--mp-ink)!important;border:2px solid var(--mp-gold)!important;border-radius:24px!important;
+ box-shadow:0 6px 0 rgba(23,58,94,.25)!important}
+html body .lab-nav button{color:#cfe0ef!important;border-radius:18px!important;min-height:52px}
+html body .lab-nav button.on{background:rgba(240,199,94,.18)!important;color:var(--mp-gold-l)!important;box-shadow:none!important}
+html body .lab-nav button.on svg.ui-ic{color:var(--mp-gold-l)!important}
+html body .g8-fab{background:var(--mp-orange)!important;border-color:#fff!important;box-shadow:0 5px 0 rgba(23,58,94,.3)!important}
+html body .g8-tree,html body .lab-tree{background:var(--mp-paper)!important;color:var(--mp-ink);border-top:3px dashed var(--mp-gold)}
+html body .g8-toast{background:var(--mp-ink)!important;color:var(--mp-paper)!important}
+html body .ui-sheet{background:var(--mp-paper)!important;color:var(--mp-ink)}
+@media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
