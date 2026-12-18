@@ -43,6 +43,12 @@
       slidesDir: "arabic8-slides",
       slides: function (x, door, lesson) { var id = door + "-" + lesson;
         var counts = window.__AR8_SLIDES || AR_SLIDES; return { id: id, n: counts[id] || 0 }; },
+      hasVideo: function () { return true; } },
+    "اللغة الإنجليزية": { c: "#1d8a80", terms: function () { return [window.__EN8_TERM1, window.__EN8_TERM2]; },
+      lc: function () { return window.__EN8_LC; }, x: function () { return window.__EN8_X; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "english8-videos",
+      slidesDir: "english8-slides",
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
       hasVideo: function () { return true; } }
   };
   var panel = null, hiddenCols = null, state = null;
