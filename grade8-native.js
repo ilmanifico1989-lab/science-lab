@@ -73,7 +73,25 @@
       slidesDir: "computer8-slides",
       slides: function (x, door, lesson) { var id = door + "-" + lesson;
         return { id: id, n: (window.__C8_SLIDES || {})[id] || 0 }; },
-      hasVideo: function () { return false; } }
+      hasVideo: function () { return false; } },
+    /* الجغرافيا: 26 درسًا في 8 أبواب، فيديو لكل درس وبطاقة إجابات
+       أسئلة الباب تحت آخر درس فيه (lc.answers)، شرح التحضير تحت
+       كل درس، وشرائح صفر حتى تصل العروض فيظهر «قيد الإعداد». */
+    "الجغرافيا": { c: "#3d8b37", terms: function () { return [window.__GE8_TERM1, window.__GE8_TERM2]; },
+      lc: function () { return window.__GE8_LC; }, x: function () { return window.__GE8_X || {}; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "geography8-videos",
+      slidesDir: "geography8-slides",
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      hasVideo: function () { return true; } },
+    /* التاريخ: 27 درسًا في 7 أبواب شاملًا الباب الخامس «أهم الدول
+       الإسلامية» في موضعه بين الرابع والسادس بقرار عبدالله، يُخفى
+       لو ثبت إلغاؤه. فيديو لكل درس وبطاقة إجابات الباب تحت آخر درس. */
+    "التاريخ": { c: "#a86a2c", terms: function () { return [window.__HI8_TERM1, window.__HI8_TERM2]; },
+      lc: function () { return window.__HI8_LC; }, x: function () { return window.__HI8_X || {}; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "history8-videos",
+      slidesDir: "history8-slides",
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      hasVideo: function () { return true; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -465,20 +483,24 @@
       var back = el("button", "lab-btn", "العودة للدرس"); back.type = "button";
       back.addEventListener("click", function () { state.view = null; render(); });
       head.appendChild(back);
-      head.appendChild(el("h3", null, state.s.videoDir2 ? VIEWS[state.view] :
+      head.appendChild(el("h3", null, state.view.indexOf("answers") === 0 ?
+        ((lc.answers || [])[+state.view.slice(7)] || {}).label || "إجابات أسئلة الباب" :
+        state.s.videoDir2 ? VIEWS[state.view] :
         (state.view === "video" ? "فيديو تعليمي" : VIEWS[state.view])));
       lmain.appendChild(head);
       lmain.appendChild(renderView(lc, x));
     }
     sec.appendChild(body);
     var media = el("div", "lab-media");
-    (state.s.videoDir2 ?
+    var cards = state.s.videoDir2 ?
       [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو المفهوم العام"], ["video2", "شرح الكتاب خطوة خطوة"]] :
-      [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]]).forEach(function (df) {
+      [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]];
+    (lc.answers || []).forEach(function (a, ai) { cards.push(["answers" + ai, a.label]); });
+    cards.forEach(function (df) {
       var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.appendChild(el("span", "lab-mlabel", df[1]));
-      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0] === "video2" ? "video" : df[0]));
-      th.innerHTML = thumb(df[0] === "video2" ? "video" : df[0]);
+      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]));
+      th.innerHTML = thumb(df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]);
       t.appendChild(th);
       t.addEventListener("click", function () { state.view = df[0]; state.slide = 0; state.zoom = 1; render(); });
       media.appendChild(t);
@@ -673,8 +695,10 @@
       ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
         stage.addEventListener(ev,function(){drag=null;});});
       viewer.appendChild(ctl); st.appendChild(viewer);
-    } else if (state.view === "video" || state.view === "video2") {
-      var vid = state.s.media ? x.id :
+    } else if (state.view === "video" || state.view === "video2" || state.view.indexOf("answers") === 0) {
+      var vid = state.view.indexOf("answers") === 0 ?
+        (((lc.answers || [])[+state.view.slice(7)] || {}).file || null) :
+        state.s.media ? x.id :
         (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
           (state.s.videoId ? state.s.videoId(state.door.n, state.lesson + 1)
             : state.door.n + "-" + (state.lesson + 1)) : null);
