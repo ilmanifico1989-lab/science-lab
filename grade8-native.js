@@ -55,7 +55,13 @@
       lcKey: function (k) { return "m8|is|" + k; }, media: false, videoDir: "islamic8-videos",
       slidesDir: "islamic8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
-      hasVideo: function (door) { return door !== 1 && door !== 7; } }
+      hasVideo: function () { return true; } },
+    "القرآن الكريم": { c: "#0f766e", terms: function () { return [window.__QR8_TERM1, window.__QR8_TERM2]; },
+      lc: function () { return window.__QR8_LC; }, x: function () { return window.__QR8_X; },
+      lcKey: function (k) { return "m8|qr|" + k; }, media: false, videoDir: "quran8-videos",
+      slidesDir: "quran8-slides",
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      hasVideo: function () { return false; } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
