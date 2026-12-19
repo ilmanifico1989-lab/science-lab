@@ -51,14 +51,15 @@
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
       hasVideo: function () { return true; } },
     "التربية الإسلامية": { c: "#1d9e6c", terms: function () { return [window.__IS8_TERM1, window.__IS8_TERM2]; },
-      lc: function () { return window.__IS8_LC; }, x: function () { return window.__IS8_X; },
-      lcKey: function (k) { return "m8|is|" + k; }, media: false, videoDir: "islamic8-videos",
+      lc: function () { return window.__IS8_LC; }, x: function () { return window.__IS8_X || {}; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "islamic8-videos",
       slidesDir: "islamic8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
-      hasVideo: function () { return true; } },
+      hasVideo: function () { return true; },
+      videoId: function (door, lesson) { return (door + 1 + (door > 5 ? 1 : 0)) + "-" + lesson; } },
     "القرآن الكريم": { c: "#0f766e", terms: function () { return [window.__QR8_TERM1, window.__QR8_TERM2]; },
-      lc: function () { return window.__QR8_LC; }, x: function () { return window.__QR8_X; },
-      lcKey: function (k) { return "m8|qr|" + k; }, media: false, videoDir: "quran8-videos",
+      lc: function () { return window.__QR8_LC; }, x: function () { return window.__QR8_X || {}; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "quran8-videos",
       slidesDir: "quran8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
       hasVideo: function () { return false; } }
@@ -653,7 +654,8 @@
     } else if (state.view === "video" || state.view === "video2") {
       var vid = state.s.media ? x.id :
         (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
-          state.door.n + "-" + (state.lesson + 1) : null);
+          (state.s.videoId ? state.s.videoId(state.door.n, state.lesson + 1)
+            : state.door.n + "-" + (state.lesson + 1)) : null);
       if (!vid) { st.appendChild(el("div", "g8-soon", "الفيديو قيد الإعداد")); return st; }
       var viewer2 = el("div", "lab-viewer");
       var v = document.createElement("video");
