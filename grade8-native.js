@@ -62,6 +62,17 @@
       lcKey: function (k) { return k; }, media: false, videoDir: "quran8-videos",
       slidesDir: "quran8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      hasVideo: function () { return false; } },
+    /* الحاسوب: 16 درسًا بقرار عبدالله (15 درس التقسيم + الأمن
+       السيبراني): 7 فصلًا أول و9 ثانيًا، والأمن السيبراني باب خامس
+       تنظيمي. لا فيديوهات معروفة بعد وشرائح صفر حتى تصل العروض،
+       فيظهر «قيد الإعداد» بصدق. نشاط كل درس محاكاته العملية في act. */
+    "الحاسوب": { c: "#2f6bf0", terms: function () { return [window.__C8_TERM1, window.__C8_TERM2]; },
+      lc: function () { return window.__C8_LC; }, x: function () { return window.__C8_X || {}; },
+      lcKey: function (k) { return k; }, media: false, videoDir: "computer8-videos",
+      slidesDir: "computer8-slides",
+      slides: function (x, door, lesson) { var id = door + "-" + lesson;
+        return { id: id, n: (window.__C8_SLIDES || {})[id] || 0 }; },
       hasVideo: function () { return false; } }
   };
   var panel = null, hiddenCols = null, state = null;
@@ -245,7 +256,9 @@
     function paint() {
       var c = lessonDoneCheck(lc, x);
       box.textContent = !c.measurable ?
-        "إكمال هذا الدرس لا يُقاس بعد: لا نشاطات ولا أسئلة تقويم فيه حتى الآن." :
+        (c.actN > 0 ? "إكمال هذا الدرس لا يُقاس بعد: لا أسئلة تقويم فيه حتى الآن." :
+          c.bankN > 0 ? "إكمال هذا الدرس لا يُقاس بعد: لا نشاطات فيه حتى الآن." :
+          "إكمال هذا الدرس لا يُقاس بعد: لا نشاطات ولا أسئلة تقويم فيه حتى الآن.") :
         c.complete ? "أحسنت، ما شاء الله — أكملت الدرس بنسبة " + c.pct + "%، أنت مؤهل للانتقال إلى الدرس التالي." :
         "لإكمال الدرس يلزم 80% صحيحة: نشاطات " + c.actDone + " من " + c.actN +
         " • أسئلة " + c.bankDone + " من " + c.bankN + " • نسبتك الآن " + c.pct + "%.";
@@ -427,7 +440,16 @@
         lmain.appendChild(prep);
       }
       var secs = el("div", "lab-sections");
-      (lc.sections || []).forEach(function (s, i) {
+      /* شرح التحضير يُحقن لاحقًا في lc.prep.sections بلا إعادة بناء؛
+         قبل وصوله يظهر تنبيه صادق ولا يُخترع شرح. */
+      var lessonSections = (lc.prep && (lc.prep.sections || []).length) ?
+        lc.prep.sections : (lc.sections || []);
+      if (!lessonSections.length) {
+        var prepSoon = el("div", "g8-soon",
+          lc.sourceNote || "شرح تحضير هذا الدرس قيد الإعداد.");
+        secs.appendChild(prepSoon);
+      }
+      lessonSections.forEach(function (s, i) {
         var art = el("article", "lab-sec");
         var h4 = el("h4");
         h4.appendChild(el("span", null, String(i + 1)));
@@ -666,6 +688,10 @@
       viewer2.appendChild(v); st.appendChild(viewer2);
     } else if (state.view === "ex") {
       var ex = x.example || {};
+      if (!ex.q && !(ex.steps || []).length) {
+        st.appendChild(el("div", "g8-soon", "المثال المحلول لهذا الدرس قيد الإعداد"));
+        return st;
+      }
       st.appendChild(el("p", "g8-qtext", ex.q || ""));
       var steps = (ex.steps || []).map(function (s, i) {
         var d = el("div", "g8-step");
@@ -687,6 +713,28 @@
         st.appendChild(el("div", "g8-soon", "نشاط هذا الدرس قيد الإعداد"));
       if (a.title || a.kind) st.appendChild(el("h3", "g8-vtitle", a.title || a.kind));
       if (a.desc) st.appendChild(el("p", "g8-qtext", a.desc));
+      if (a.simId) {
+        /* نشاط الحاسوب محاكاة عملية لا اختيار من متعدد. إتمامها
+           بند نشاط واحد في حساب 80% القائم، فلا يكمل الدرس وحده
+           دون أسئلة البنك. */
+        var simBox = el("div", "g8-sim-box");
+        st.appendChild(simBox);
+        if (window.Computer8Sim && window.Computer8Sim.mount) {
+          window.Computer8Sim.mount(simBox, a.simId, {
+            backLabel: "الدرس",
+            listLabel: "عودة للدرس",
+            onBack: function () { state.view = null; render(); window.scrollTo(0, 0); },
+            onComplete: function () {
+              markItem("act", 0, true);
+              bannerA._paint();
+              toast("حُسب إتمام المحاكاة في تقدم الدرس");
+            }
+          });
+        } else {
+          simBox.appendChild(el("div", "g8-soon", "محاكاة هذا الدرس قيد الإعداد"));
+        }
+        return st;
+      }
       (a.items || []).forEach(function (it, i) {
         var q = el("div", "g8-q");
         q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
@@ -715,11 +763,21 @@
         st.appendChild(q);
       });
     } else if (state.view === "summary") {
+      if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
+      if (!(lc.summary || []).length) {
+        st.appendChild(el("div", "g8-soon", "ملخص هذا الدرس قيد الإعداد"));
+        return st;
+      }
       var ul = el("ul", "lab-summary");
       (lc.summary || []).forEach(function (s) { ul.appendChild(el("li", null, s)); });
       st.appendChild(ul);
     } else if (state.view === "map") {
       var map = lc.map || {};
+      if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
+      if (!(map.branches || []).length) {
+        st.appendChild(el("div", "g8-soon", "خريطة مفاهيم هذا الدرس قيد الإعداد"));
+        return st;
+      }
       var mapBox = el("div", "lab-map");
       if (map.root) mapBox.appendChild(el("p", "g8-map-root", map.root));
       (map.branches || []).forEach(function (br) {
@@ -733,6 +791,7 @@
     } else if (state.view === "bank") {
       var open = lc.open || {};
       var bannerB = doneBanner(lc, x); st.appendChild(bannerB);
+      if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
       if (!bankCount(lc))
         st.appendChild(el("div", "g8-soon", "أسئلة تدريب هذا الدرس قيد الإعداد"));
       var bi = 0;

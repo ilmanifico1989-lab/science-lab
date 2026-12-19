@@ -22,7 +22,7 @@
       icon: ico('<path d="M4 21h16M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M3 12l9-7 9 7z"/>' ) },
     { label: "الجغرافيا", hint: "29 درسًا — قيد التجهيز", soon: true, c: "#3d8b37", bg: "#e2f3dc",
       icon: ico('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>' ) },
-    { label: "الحاسوب", hint: "13 درسًا — قيد التجهيز", soon: true, c: "#2f6bf0", bg: "#ddeafd",
+    { label: "الحاسوب", hint: "16 درسًا", native: true, c: "#2f6bf0", bg: "#ddeafd",
       icon: ico('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 20h19"/>' ) },
     { label: "التربية الوطنية", hint: "10 دروس — قيد التجهيز", soon: true, c: "#c2452d", bg: "#fbe4dc",
       icon: ico('<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/>' ) },

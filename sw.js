@@ -1,6 +1,6 @@
-const CACHE = 'science-lab-v109';
+const CACHE = 'science-lab-v110';
 const FILES = ['./', './index.html', './1-1-4-31-main.js', './main.css', './ui-pro.css', './ui-pro.js', './ui-icons.js', './manifest.webmanifest',
-'./design-sample.css?v=7', './grade8-native.css?v=5', './lab-map.css?v=12', './design-sample.js?v=14', './grade8-native.js?v=22',
+'./design-sample.css?v=7', './grade8-native.css?v=5', './lab-map.css?v=12', './design-sample.js?v=15', './grade8-native.js?v=23', './grade8/computer8-sim.css?v=1', './grade8/computer8-data.js?v=1', './grade8/computer8-sim.js?v=1',
 './grade8/islamic8-data.js?v=4', './grade8/quran8-data.js?v=2',
 './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
