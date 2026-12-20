@@ -26,6 +26,10 @@
     .observe(document.documentElement, { childList: true, subtree: true });
   var MEDIA_BASE = (window.GRADE8_MEDIA_BASE ||
     "https://ilmanifico1989-lab.github.io/science-lab-grade8-media/").replace(/\/?$/, "/");
+  /* فيديوهات التاريخ المعدلة 2026-12-20 في حزمة ثانية خاصة بها
+     (الحزمة العامة ممتلئة)؛ غير المعدلة تبقى من الحزمة العامة. */
+  var HISTORY_MEDIA_BASE = "https://ilmanifico1989-lab.github.io/science-lab-history8-media/history8/";
+  var HISTORY_REVISED = {"1-1":1,"1-2":1,"1-3":1,"1-4":1,"2-1":1,"2-2":1,"2-3":1,"2-4":1,"2-5":1,"2-6":1,"3-1":1,"3-2":1,"3-3":1,"3-4":1,"3-5":1,"4-1":1,"4-1b":1,"4-2":1,"4-2b":1,"4-3":1,"4-3b":1,"5-1":1,"5-2":1,"5-3":1,"5-4":1,"6-1":1,"6-2":1,"answers-door1-a":1,"answers-door1-b":1,"answers-door2-a":1,"answers-door2-b":1,"answers-door3-a":1,"answers-door3-b":1,"answers-door4":1};
   var SLIDES = {"1-1":10,"1-2":15,"1-3":15,"1-4":15,"1-5":14,"2-1":11,"2-2":10,"2-3":15,"2-4":14,"2-5":11,"2-6":13,"2-7":14,"2-8":10,"2-9":12,"2-10":12,"2-11":12,"2-12":14,"2-13":13,"2-14":12,"3-1":11,"3-2":13,"4-1":14,"4-2":11,"4-3":10,"4-4":14,"4-5":12,"4-6":15,"4-7":15,"4-8":12,"5-1":11,"5-2":14,"5-3":15,"5-4":14,"5-5":11,"6-1":14,"6-2":15,"6-3":15,"6-4":13,"6-5":14,"7-1":15,"7-2":15,"7-3":14,"7-4":14,"7-5":14,"7-6":14,"7-7":15,"7-8":14};
   /* شرائح عربي ثامن: تُملأ عند دمج عروض NotebookLM (باب-درس: عدد الشرائح)،
      والملفات في grade8/arabic8-slides/باب-درس/NN.jpg بمستودع الوسائط.
@@ -91,7 +95,19 @@
       lcKey: function (k) { return k; }, media: false, videoDir: "history8-videos",
       slidesDir: "history8-slides",
       slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
-      hasVideo: function () { return true; } }
+      hasVideo: function () { return true; },
+      /* دروس الباب الرابع 16-18 المعدلة جزآن لكل درس: بطاقة لكل جزء
+         تحت الدرس نفسه (كبطاقات العلوم المتعددة وبطاقات إجابات
+         الباب)، والجزء الأول في مسار الدرس الأصلي 4-N.mp4 والثاني
+         إضافة 4-Nb.mp4. باقي الدروس بطاقة فيديو واحدة كما هي. */
+      videoParts: {
+        "4-1": [{ file: "4-1", label: "فيديو تعليمي (الجزء الأول)" },
+                { file: "4-1b", label: "فيديو تعليمي (الجزء الثاني)" }],
+        "4-2": [{ file: "4-2", label: "فيديو تعليمي (الجزء الأول)" },
+                { file: "4-2b", label: "فيديو تعليمي (الجزء الثاني)" }],
+        "4-3": [{ file: "4-3", label: "فيديو تعليمي (الجزء الأول)" },
+                { file: "4-3b", label: "فيديو تعليمي (الجزء الثاني)" }]
+      } }
   };
   var panel = null, hiddenCols = null, state = null;
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -487,14 +503,21 @@
       head.appendChild(el("h3", null, state.view.indexOf("answers") === 0 ?
         ((lc.answers || [])[+state.view.slice(7)] || {}).label || "إجابات أسئلة الباب" :
         state.s.videoDir2 ? VIEWS[state.view] :
-        (state.view === "video" ? "فيديو تعليمي" : VIEWS[state.view])));
+        (/^video\d+$/.test(state.view) ?
+          (((state.s.videoParts || {})[state.door.n + "-" + (state.lesson + 1)] || [])
+            [+state.view.slice(5)] || {}).label || "فيديو تعليمي" :
+        (state.view === "video" ? "فيديو تعليمي" : VIEWS[state.view]))));
       lmain.appendChild(head);
       lmain.appendChild(renderView(lc, x));
     }
     sec.appendChild(body);
     var media = el("div", "lab-media");
+    var parts = (state.s.videoParts || {})[state.door.n + "-" + (state.lesson + 1)];
     var cards = state.s.videoDir2 ?
       [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو المفهوم العام"], ["video2", "شرح الكتاب خطوة خطوة"]] :
+      parts ?
+      [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"]].concat(
+        parts.map(function (p, pi) { return ["video" + pi, p.label]; })) :
       [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]];
     (lc.answers || []).forEach(function (a, ai) { cards.push(["answers" + ai, a.label]); });
     /* مادة القرآن: تلقين وتسميع داخل الدرس نفسه بآلية عامة
@@ -707,9 +730,13 @@
       ["pointerup","pointercancel","pointerleave"].forEach(function(ev){
         stage.addEventListener(ev,function(){drag=null;});});
       viewer.appendChild(ctl); st.appendChild(viewer);
-    } else if (state.view === "video" || state.view === "video2" || state.view.indexOf("answers") === 0) {
+    } else if (state.view === "video" || state.view === "video2" ||
+               /^video\d+$/.test(state.view) || state.view.indexOf("answers") === 0) {
       var vid = state.view.indexOf("answers") === 0 ?
         (((lc.answers || [])[+state.view.slice(7)] || {}).file || null) :
+        /^video\d+$/.test(state.view) ?
+        ((((state.s.videoParts || {})[state.door.n + "-" + (state.lesson + 1)] || [])
+          [+state.view.slice(5)] || {}).file || null) :
         state.s.media ? x.id :
         (state.s.hasVideo && state.s.hasVideo(state.door.n, state.lesson + 1) ?
           (state.s.videoId ? state.s.videoId(state.door.n, state.lesson + 1)
@@ -720,7 +747,9 @@
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
       lockVideo(v);
       v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
-      v.src = MEDIA_BASE + "grade8/" + (state.view === "video2" ? state.s.videoDir2 : state.s.videoDir) + "/" + vid + ".mp4";
+      v.src = (state.s.videoDir === "history8-videos" && HISTORY_REVISED[vid]) ?
+        HISTORY_MEDIA_BASE + vid + ".mp4" :
+        MEDIA_BASE + "grade8/" + (state.view === "video2" ? state.s.videoDir2 : state.s.videoDir) + "/" + vid + ".mp4";
       viewer2.appendChild(v); st.appendChild(viewer2);
     } else if (state.view === "ex") {
       var ex = x.example || {};
