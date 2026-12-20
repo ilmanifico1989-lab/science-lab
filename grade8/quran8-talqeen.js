@@ -34,9 +34,21 @@
   function wordsOf(verses) {
     var out = [];
     verses.forEach(function (v) {
-      v.t.split(/\s+/).filter(Boolean).forEach(function (w, i, arr) {
-        out.push({ w: w, n: v.n, last: i === arr.length - 1 });
+      var ayah = [], leading = [];
+      v.t.split(/\s+/).filter(Boolean).forEach(function (w) {
+        var expected = normFull(w);
+        if (expected) {
+          ayah.push({ w: leading.concat(w).join(" "), expected: expected, n: v.n });
+          leading = [];
+        } else if (ayah.length) {
+          // Keep standalone stop marks in the displayed text, not in the speech comparison.
+          ayah[ayah.length - 1].w += " " + w;
+        } else {
+          leading.push(w);
+        }
       });
+      if (ayah.length) ayah[ayah.length - 1].last = true;
+      ayah.forEach(function (word) { out.push(word); });
     });
     return out;
   }
@@ -189,7 +201,7 @@
 
   function mountTasmia(box, data) {
     var words = wordsOf(data.verses || []);
-    var exp = words.map(function (it) { return normFull(it.w); });
+    var exp = words.map(function (it) { return it.expected; });
     var pos = 0, hintSet = {}, rec = null, listening = false, want = false;
     var sessStart = 0, segs = [], langIdx = 0, fails = 0, timer = null, watch = null;
     var langs = ["ar-SA", "ar", "ar-EG"];
