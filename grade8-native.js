@@ -48,8 +48,7 @@
       lc: function () { return window.__EN8_LC; }, x: function () { return window.__EN8_X; },
       lcKey: function (k) { return k; }, media: false, videoDir: "english8-videos",
       slidesDir: "english8-slides",
-      slides: function (x, door, lesson) { var id = door + "-" + lesson;
-        return { id: id, n: (window.__EN8_SLIDES || {})[id] || 0 }; },
+      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
       hasVideo: function () { return true; } },
     "التربية الإسلامية": { c: "#1d9e6c", terms: function () { return [window.__IS8_TERM1, window.__IS8_TERM2]; },
       lc: function () { return window.__IS8_LC; }, x: function () { return window.__IS8_X || {}; },
@@ -82,7 +81,7 @@
       lc: function () { return window.__GE8_LC; }, x: function () { return window.__GE8_X || {}; },
       lcKey: function (k) { return k; }, media: false, videoDir: "geography8-videos",
       slidesDir: "geography8-slides",
-      slides: function (x, door, lesson) { return { id: door + "-" + lesson, n: 0 }; },
+      slides: function (x, door, lesson) { var id = door + "-" + lesson; return { id: id, n: (window.__GE8_SLIDES || {})[id] || 0 }; },
       hasVideo: function () { return true; } },
     /* التاريخ: 27 درسًا في 7 أبواب شاملًا الباب الخامس «أهم الدول
        الإسلامية» في موضعه بين الرابع والسادس بقرار عبدالله، يُخفى
