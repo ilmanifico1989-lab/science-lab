@@ -432,7 +432,8 @@
     setTimeout(function(){t.remove();},3200);
   }
   var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو المفهوم العام", video2: "شرح الكتاب خطوة خطوة",
-    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات" };
+    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات",
+    talqeen: "تلقين القرآن", tasmia: "تسميع القرآن" };
   function renderLesson() {
     markStarted();
     var d = state.door, key = lessonKey();
@@ -496,11 +497,16 @@
       [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو المفهوم العام"], ["video2", "شرح الكتاب خطوة خطوة"]] :
       [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]];
     (lc.answers || []).forEach(function (a, ai) { cards.push(["answers" + ai, a.label]); });
+    /* مادة القرآن: تلقين وتسميع داخل الدرس نفسه بآلية عامة
+       (grade8/quran8-talqeen.js) تعمل على آيات أي درس تُدخل لاحقًا */
+    if (state.label === "القرآن الكريم" && (window.__QR8_VERSES || {})[key])
+      cards = [["talqeen", "تلقين القرآن"], ["tasmia", "تسميع القرآن"]].concat(cards);
     cards.forEach(function (df) {
       var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.appendChild(el("span", "lab-mlabel", df[1]));
       var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]));
-      th.innerHTML = thumb(df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]);
+      th.innerHTML = thumb(df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" :
+        df[0] === "talqeen" ? "video" : df[0] === "tasmia" ? "act" : df[0]);
       t.appendChild(th);
       t.addEventListener("click", function () { state.view = df[0]; state.slide = 0; state.zoom = 1; render(); });
       media.appendChild(t);
@@ -593,6 +599,12 @@
   }
   function renderView(lc, x) {
     var st = el("div", "g8-view");
+    if (state.view === "talqeen" || state.view === "tasmia") {
+      var qdata = (window.__QR8_VERSES || {})[lessonKey()];
+      if (window.QuranTalqeen && qdata) window.QuranTalqeen.mount(st, qdata, state.view);
+      else st.appendChild(el("div", "g8-soon", "التلقين والتسميع قيد الإعداد"));
+      return st;
+    }
     if (state.view === "slides") {
       var sl = state.s.slides(x, state.door.n, state.lesson + 1);
       var n = sl.n;
