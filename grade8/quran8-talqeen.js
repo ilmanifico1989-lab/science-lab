@@ -268,8 +268,34 @@
       if (watch) clearTimeout(watch);
       timer = watch = null;
     }
+    var exitObserver = null;
+    function unwatchExit() {
+      if (exitObserver) exitObserver.disconnect();
+      exitObserver = null;
+      window.removeEventListener("pagehide", stopOnExit);
+    }
+    function stopOnExit() {
+      want = false; listening = false; clearTimers(); unwatchExit();
+      if (rec) {
+        rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
+        try { rec.abort(); } catch (e) {}
+        rec = null;
+      }
+      if (box.isConnected && micBtn) {
+        micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
+        paint();
+      }
+    }
+    function watchExit() {
+      if (exitObserver) return;
+      exitObserver = new MutationObserver(function () {
+        if (!box.isConnected) stopOnExit();
+      });
+      exitObserver.observe(document.documentElement, { childList: true, subtree: true });
+      window.addEventListener("pagehide", stopOnExit);
+    }
     function stopAll() {
-      want = false; clearTimers();
+      want = false; clearTimers(); unwatchExit();
       try { rec && rec.stop(); } catch (e) {}
       listening = false;
       if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
@@ -277,10 +303,11 @@
     }
     function startSession() {
       if (!want) return;
+      if (!box.isConnected) { stopOnExit(); return; }
       sessStart = pos; segs = [];
       try { rec = new SR(); } catch (e) {
         status.textContent = "المايك ما اشتغلش في هذا المتصفح؛ جرّب الإظهار اليدوي أو متصفح Chrome";
-        want = false; return;
+        want = false; unwatchExit(); return;
       }
       rec.lang = langs[langIdx];
       rec.continuous = true; rec.interimResults = true;
@@ -341,13 +368,15 @@
         listening = false;
         if (want && pos < words.length)
           timer = setTimeout(startSession, 350);
-        else if (micBtn)
-          micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
+        else {
+          unwatchExit();
+          if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
+        }
       };
       try { rec.start(); } catch (e) {
         fails++;
         if (want && fails < 4) timer = setTimeout(startSession, 600);
-        else { want = false; status.textContent = "المايك ما اشتغلش؛ اضغط الزر وجرّب مرة ثانية"; }
+        else { want = false; unwatchExit(); status.textContent = "المايك ما اشتغلش؛ اضغط الزر وجرّب مرة ثانية"; }
         return;
       }
       watch = setTimeout(function () {
@@ -362,6 +391,7 @@
       micBtn = btn("ابدأ التسميع بالمايك", true, function () {
         if (want) { stopAll(); return; }
         langIdx = 0; fails = 0; want = true;
+        watchExit();
         heard.textContent = "";
         status.textContent = "نجهّز المايك… لو طلب الإذن اضغط «سماح»";
         startSession();
