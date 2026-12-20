@@ -1,4 +1,4 @@
-const CACHE = 'science-lab-v114';
+const CACHE = 'science-lab-v115';
 const FILES = ['./', './index.html', './1-1-4-31-main.js', './main.css', './ui-pro.css', './ui-pro.js', './ui-icons.js', './manifest.webmanifest',
 './design-sample.css?v=7', './grade8-native.css?v=5', './lab-map.css?v=12', './design-sample.js?v=16', './grade8-native.js?v=24', './grade8/geography8-data.js?v=1', './grade8/history8-data.js?v=1', './grade8/computer8-sim.css?v=1', './grade8/computer8-data.js?v=2', './grade8/computer8-sim.js?v=1',
 './grade8/islamic8-data.js?v=4', './grade8/quran8-data.js?v=2',
