@@ -422,6 +422,88 @@
     ["qa", "الأسئلة والأجوبة", "الأسئلة الرسمية وأجوبتها (للأستاذ فقط)."],
     ["exams", "الاختبارات", "تحضير الاختبارات وطباعتها."]
   ];
+
+  /* خانة تحضير المعلم داخل كل درس (قرار عبدالله 2026-12-21):
+     أربع خانات منفصلة — أهداف / تمهيد / عرض (ما يكتبه الطالب في
+     الكراسة) / تقويم — كل خانة تُعدَّل وحدها ويُحفظ تعديلها في
+     جهاز المعلم (localStorage) مع زر استعادة الأصل، والأصل نفسه
+     من بيانات الدرس لا يُمس. نفس الآلية لعلوم ثامن أسفل الملف. */
+  var PREP_BOXES = [["goals", "أهداف الدرس"], ["intro", "مقدمة / تمهيد"],
+    ["show", "عرض الدرس (ما يكتبه الطالب في الكراسة)"], ["eval", "التقويم"]];
+  function prepEdits() {
+    try { return JSON.parse(localStorage.getItem("g8-prep-edit.v1") || "{}") || {}; }
+    catch (e) { return {}; }
+  }
+  function prepGet(label, key, box) {
+    var v = prepEdits()[label + "|" + key + "|" + box];
+    return typeof v === "string" ? v : null;
+  }
+  function prepSet(label, key, box, text) {
+    try {
+      var all = prepEdits(), k = label + "|" + key + "|" + box;
+      if (text == null) delete all[k]; else all[k] = text;
+      localStorage.setItem("g8-prep-edit.v1", JSON.stringify(all));
+    } catch (e) {}
+  }
+  function prepSections(lc) {
+    return (lc.prep && (lc.prep.sections || []).length) ?
+      lc.prep.sections : (lc.sections || []);
+  }
+  function prepEvalQs(lc, label, term, door, lesson) {
+    var qs = (lc.evalQs || []).slice();
+    Object.keys(lc.open || {}).forEach(function (g) {
+      (lc.open[g] || []).forEach(function (it) { if (it && it.q) qs.push(it.q); });
+    });
+    if (!qs.length) {
+      try {
+        if (window.__QB8_UI && QBKEY[label])
+          qs = window.__QB8_UI.bank(QBKEY[label]).filter(function (it) {
+            return it._term === term + 1 && it._doorNum === door &&
+              it._lessonNum === lesson + 1;
+          }).slice(0, 8).map(function (it) { return it.q; });
+      } catch (e) {}
+    }
+    return qs;
+  }
+  function prepOrig(lc, box, evalQs) {
+    if (box === "goals") return (lc.goals || []).join("\n");
+    if (box === "intro")
+      return Array.isArray(lc.intro) ? lc.intro.join("\n") : (lc.intro || "");
+    if (box === "show")
+      return prepSections(lc).map(function (sec) {
+        return (sec.h || "") + ((sec.b || []).length ?
+          "\n" + sec.b.map(function (b) { return "- " + b; }).join("\n") : "");
+      }).join("\n\n");
+    return (evalQs || []).map(function (q, i) { return (i + 1) + ". " + q; }).join("\n");
+  }
+  function prepLines(text) {
+    return String(text || "").split("\n").map(function (x) { return x.trim(); })
+      .filter(function (x) { return x; });
+  }
+  /* نص معدَّل يُعرض كما كتبه المعلم: سطر يبدأ بـ«- » نقطة، وغيره فقرة
+     (وفي العرض عنوان قسم) */
+  function prepTextEl(text, box) {
+    var wrap = el("div"), ul = null;
+    prepLines(text).forEach(function (line) {
+      if (line.indexOf("- ") === 0) {
+        if (!ul) {
+          ul = el("ul");
+          ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.9";
+          wrap.appendChild(ul);
+        }
+        ul.appendChild(el("li", null, line.slice(2)));
+      } else {
+        ul = null;
+        var t = el(box === "show" ? "h4" : "p", null, line);
+        t.style.cssText = box === "show" ?
+          "margin:10px 0 4px;color:#1a2b45;font-size:15px" :
+          "margin:4px 0;line-height:1.9";
+        wrap.appendChild(t);
+      }
+    });
+    if (!wrap.childNodes.length) wrap.appendChild(el("p", null, "فارغة."));
+    return wrap;
+  }
   function allLessons(termIdx) {
     var out = [];
     (state.s.terms()[termIdx] || []).forEach(function (d) {
@@ -452,23 +534,38 @@
       .replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
   function downloadPlan(les, lc) {
-    var secs = (lc.prep && (lc.prep.sections || []).length) ?
-      lc.prep.sections : (lc.sections || []);
+    /* ملف التحضير من الخانات الأربع كما هي عند المعلم: تعديله
+       المحفوظ إن وُجد، وإلا أصل الدرس — زي علوم ثامن */
+    var term = state.tools ? state.tools.term : state.term;
+    var key = (term + 1) + ":" + les.door.n + "." + (les.lesson + 1);
+    var evalQs = prepEvalQs(lc, state.label, term, les.door.n, les.lesson);
+    function boxHtml(box, title) {
+      var text = prepGet(state.label, key, box);
+      if (text == null) text = prepOrig(lc, box, evalQs);
+      var out = "<h2>" + escHtml(title) + "</h2>", inUl = false;
+      prepLines(text).forEach(function (line) {
+        if (line.indexOf("- ") === 0) {
+          if (!inUl) { out += "<ul>"; inUl = true; }
+          out += "<li>" + escHtml(line.slice(2)) + "</li>";
+        } else {
+          if (inUl) { out += "</ul>"; inUl = false; }
+          out += (box === "show" ? "<h3>" + escHtml(line) + "</h3>"
+            : "<p>" + escHtml(line) + "</p>");
+        }
+      });
+      if (inUl) out += "</ul>";
+      if (!prepLines(text).length) out += "<p>لم تُعد بعد.</p>";
+      return out;
+    }
     var h = "<html dir=\"rtl\" lang=\"ar\"><head><meta charset=\"utf-8\">" +
       "<title>تحضير درس</title></head><body style=\"font-family:sans-serif\">" +
       "<h1>تحضير درس: " + escHtml(les.title) + "</h1>" +
       "<p>" + escHtml(state.label) + " — الصف الثامن — الباب " +
       escHtml(ORD[les.door.n - 1] || les.door.n) + ": " + escHtml(les.door.t) + "</p>" +
-      "<h2>أهداف الدرس</h2><ul>" +
-      (lc.goals || []).map(function (g) { return "<li>" + escHtml(g) + "</li>"; }).join("") +
-      "</ul><h2>مقدمة / تمهيد</h2>" +
-      (Array.isArray(lc.intro) ? "<ul>" + lc.intro.map(function (g) {
-        return "<li>" + escHtml(g) + "</li>"; }).join("") + "</ul>"
-        : "<p>" + escHtml(lc.intro || "لم تُعد بعد.") + "</p>") +
-      "<h2>عرض الدرس</h2>" + secs.map(function (s) {
-        return "<h3>" + escHtml(s.h || "") + "</h3><ul>" +
-          (s.b || []).map(function (b) { return "<li>" + escHtml(b) + "</li>"; }).join("") +
-          "</ul>"; }).join("") +
+      boxHtml("goals", "أهداف الدرس") +
+      boxHtml("intro", "مقدمة / تمهيد") +
+      boxHtml("show", "عرض الدرس (ما يكتبه الطالب في الكراسة)") +
+      boxHtml("eval", "التقويم") +
       "<h2>ملخص الدرس</h2><ul>" +
       (lc.summary || []).map(function (g) { return "<li>" + escHtml(g) + "</li>"; }).join("") +
       "</ul></body></html>";
@@ -551,15 +648,22 @@
     if (t.tab === "goals" || t.tab === "intro") {
       card.appendChild(lessonPicker());
       var lc = les ? toolLc(les.key) : {};
-      card.appendChild(list(t.tab === "goals" ? (lc.goals || []) :
+      var editedTab = les ? prepGet(state.label, les.key, t.tab) : null;
+      card.appendChild(list(editedTab != null ? prepLines(editedTab) :
+        t.tab === "goals" ? (lc.goals || []) :
         (Array.isArray(lc.intro) ? lc.intro :
           (lc.intro ? [lc.intro] : []))));
+      if (editedTab != null) {
+        var en2 = el("p", null, "هذه نسختك المعدَّلة المحفوظة في جهازك؛ الأصل يرجع من خانة التحضير داخل الدرس.");
+        en2.style.cssText = "color:#8a5a00";
+        card.appendChild(en2);
+      }
       var dl = el("button", "lab-btn is-primary", "تنزيل تحضير الدرس (Word)");
       dl.type = "button"; dl.style.marginTop = "14px";
       dl.addEventListener("click", function () { if (les) downloadPlan(les, lc); });
       card.appendChild(dl);
       var note = el("p", null,
-        "يتضمن الملف الأهداف والتمهيد ومحتوى الدرس والملخص من بيانات الدرس الفعلية.");
+        "يتضمن الملف الخانات الأربع: الأهداف والتمهيد والعرض (ما يكتبه الطالب في الكراسة) والتقويم، بتعديلاتك المحفوظة إن وُجدت، ثم الملخص.");
       note.style.cssText = "color:#4a5b73";
       card.appendChild(note);
     } else if (t.tab === "plan" || t.tab === "split") {
@@ -576,6 +680,17 @@
         });
         card.appendChild(ul);
       });
+      var nk = "g8-tools-note." + state.label + "." + t.tab;
+      var nta = document.createElement("textarea");
+      nta.style.cssText = "width:100%;min-height:120px;font:inherit;padding:10px;" +
+        "border-radius:10px;border:1px solid #cfd8e6;box-sizing:border-box;margin-top:12px";
+      nta.placeholder = "ملاحظاتك على " + cur[1] + " (تُحفظ في جهازك تلقائيًا)";
+      nta.setAttribute("aria-label", "ملاحظات " + cur[1]);
+      try { nta.value = localStorage.getItem(nk) || ""; } catch (e) {}
+      nta.addEventListener("input", function () {
+        try { localStorage.setItem(nk, nta.value); } catch (e) {}
+      });
+      card.appendChild(nta);
     } else if (t.tab === "grades") {
       var gk = "g8-tools-grades." + state.label;
       var ta = document.createElement("textarea");
@@ -726,22 +841,7 @@
          مقدمة وتمهيد / عرض الدرس / التقويم، من بيانات الدرس
          الفعلية دون اختراع؛ ما لا بيانات له يظهر «لم تُعد بعد». */
       if (isTeacher()) {
-        var prepSecs = (lc.prep && (lc.prep.sections || []).length) ?
-          lc.prep.sections : (lc.sections || []);
-        var evalQs = (lc.evalQs || []).slice();
-        Object.keys(lc.open || {}).forEach(function (g) {
-          (lc.open[g] || []).forEach(function (it) { if (it && it.q) evalQs.push(it.q); });
-        });
-        if (!evalQs.length) {
-          try {
-            if (window.__QB8_UI && QBKEY[state.label])
-              evalQs = window.__QB8_UI.bank(QBKEY[state.label])
-                .filter(function (it) {
-                  return it._term === state.term + 1 &&
-                    it._doorNum === d.n && it._lessonNum === state.lesson + 1;
-                }).slice(0, 8).map(function (it) { return it.q; });
-          } catch (e) {}
-        }
+        var evalQs = prepEvalQs(lc, state.label, state.term, d.n, state.lesson);
         function prepList(items, ordered) {
           if (!items.length) return el("p", null, "لم تُعد بعد.");
           var ul = el(ordered ? "ol" : "ul");
@@ -749,20 +849,33 @@
           items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
           return ul;
         }
-        var prepItems = [
-          ["أهداف الدرس", prepList(lc.goals || [])],
-          ["مقدمة / تمهيد", lc.intro ?
+        function prepOrigEl(box) {
+          if (box === "goals") return prepList(lc.goals || []);
+          if (box === "intro") return lc.intro ?
             (Array.isArray(lc.intro) ? prepList(lc.intro) : el("p", null, lc.intro)) :
-            el("p", null, "لم تُعد بعد.")],
-          ["عرض الدرس", prepList(prepSecs.map(function (s) {
-            return (s.h || "") + ((s.b || []).length ? " — " + s.b.join(" ") : "");
-          }))],
-          ["التقويم", evalQs.length ? prepList(evalQs, true) :
-            el("p", null, "لا أسئلة تقويم لهذا الدرس بعد.")]
-        ];
+            el("p", null, "لم يُعدّ بعد.");
+          if (box === "show") {
+            var secs2 = prepSections(lc);
+            if (!secs2.length) return el("p", null, "لم يُعدّ بعد.");
+            var wrap2 = el("div");
+            secs2.forEach(function (sec) {
+              var h4 = el("h4", null, sec.h || "");
+              h4.style.cssText = "margin:10px 0 4px;color:#1a2b45;font-size:15px";
+              wrap2.appendChild(h4);
+              wrap2.appendChild(prepList(sec.b || []));
+            });
+            return wrap2;
+          }
+          return evalQs.length ? prepList(evalQs, true) :
+            el("p", null, "لا أسئلة تقويم لهذا الدرس بعد.");
+        }
+        var prepId = state.label + "|" + key;
+        if (state.prepFor !== prepId) {
+          state.prepFor = prepId; state.prepOpen = false; state.prepBox = "goals";
+        }
         var prep = el("section", "g8-prep");
         prep.setAttribute("aria-label", "أدوات تحضير الدرس");
-        var ph = el("button", null, "أدوات تحضير الدرس (للأستاذ فقط) ◀");
+        var ph = el("button", null, "");
         ph.type = "button";
         ph.style.cssText = "display:block;width:100%;text-align:right;background:none;border:0;" +
           "margin:0 0 8px;padding:6px 0;font:inherit;font-size:17px;font-weight:800;color:#1a2b45;" +
@@ -774,45 +887,117 @@
         toolsBtn.style.cssText = "display:block;margin:0 0 10px";
         toolsBtn.addEventListener("click", function () { openTools("goals"); });
         prep.appendChild(toolsBtn);
-        var pgrid = el("div"); pgrid.style.cssText = "display:none;gap:8px";
+        var pgrid = el("div");
+        pgrid.style.cssText = "display:" + (state.prepOpen ? "grid" : "none") + ";gap:8px";
+        function paintPh() {
+          ph.textContent = "أدوات تحضير الدرس (للأستاذ فقط) " +
+            (state.prepOpen ? "▼" : "◀");
+        }
+        paintPh();
         ph.addEventListener("click", function () {
-          var hidden = pgrid.style.display === "none";
-          pgrid.style.display = hidden ? "grid" : "none";
-          ph.textContent = "أدوات تحضير الدرس (للأستاذ فقط) " + (hidden ? "▼" : "◀");
+          state.prepOpen = !state.prepOpen;
+          pgrid.style.display = state.prepOpen ? "grid" : "none";
+          paintPh();
         });
-        prepItems.forEach(function (it) {
+        var boxPainters = [];
+        PREP_BOXES.forEach(function (pb) {
+          var box = pb[0], orig = prepOrig(lc, box, evalQs);
+          var edited = prepGet(state.label, key, box);
           var wrap = el("div");
           var btn = el("button"); btn.type = "button";
-          btn.setAttribute("aria-expanded", "false");
-          btn.style.cssText = "display:flex;width:100%;align-items:center;gap:8;" +
+          btn.style.cssText = "display:flex;width:100%;align-items:center;gap:8px;" +
             "background:#eef3fb;border:1px solid #cfd8e6;border-radius:10px;" +
             "padding:10px 12px;font:inherit;font-weight:800;color:#1a2b45;" +
             "cursor:pointer;text-align:right;touch-action:manipulation;position:relative;z-index:2";
-          var lab = el("span", null, it[0]); lab.style.flex = "1";
+          var lab = el("span", null, pb[1] + (edited != null ? " (معدَّلة)" : ""));
+          lab.style.flex = "1";
           var arrow = el("span", null, "▼");
           btn.appendChild(lab); btn.appendChild(arrow);
-          var body = el("div"); body.style.cssText = "padding:10px 6px;display:none";
-          body.appendChild(it[1]);
-          btn.addEventListener("click", function () {
-            var open = body.style.display !== "none";
-            pgrid.querySelectorAll(".g8-prep-body").forEach(function (b) { b.style.display = "none"; });
-            pgrid.querySelectorAll("button").forEach(function (b) {
-              b.setAttribute("aria-expanded", "false");
-              b.lastChild.textContent = "▼";
-            });
-            if (!open) {
-              body.style.display = "";
-              btn.setAttribute("aria-expanded", "true");
-              arrow.textContent = "▲";
-            }
+          var body = el("div", "g8-prep-body");
+          body.style.cssText = "padding:10px 6px";
+          if (edited != null) {
+            var badge = el("p", null, "نسختك المعدَّلة — محفوظة في جهازك.");
+            badge.style.cssText = "margin:0 0 6px;color:#8a5a00;font-size:13px;font-weight:700";
+            body.appendChild(badge);
+            body.appendChild(prepTextEl(edited, box));
+          } else {
+            body.appendChild(prepOrigEl(box));
+          }
+          var row = el("div");
+          row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+          var editBtn = el("button", "lab-btn", "تعديل هذه الخانة");
+          editBtn.type = "button";
+          var restoreBtn = el("button", "lab-btn", "استعادة الأصل");
+          restoreBtn.type = "button";
+          restoreBtn.disabled = edited == null;
+          if (edited == null) restoreBtn.style.opacity = ".55";
+          row.appendChild(editBtn); row.appendChild(restoreBtn);
+          body.appendChild(row);
+          var editDiv = el("div");
+          editDiv.style.display = "none";
+          var hint = el("p", null, box === "show" ?
+            "عدّل ما يكتبه الطالب في الكراسة: عنوان القسم في سطر، وكل نقطة في سطر يبدأ بـ«- »." :
+            "كل نقطة أو سؤال في سطر وحده. الحفظ في جهازك فقط، والأصل يرجع بزر استعادة الأصل.");
+          hint.style.cssText = "color:#4a5b73;font-size:13px;margin:10px 0 6px";
+          editDiv.appendChild(hint);
+          var ta = document.createElement("textarea");
+          ta.setAttribute("aria-label", "تعديل " + pb[1]);
+          ta.style.cssText = "width:100%;min-height:180px;font:inherit;padding:10px;" +
+            "border-radius:10px;border:1px solid #cfd8e6;box-sizing:border-box;line-height:1.9";
+          editDiv.appendChild(ta);
+          var erow = el("div");
+          erow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+          var saveBtn = el("button", "lab-btn is-primary", "حفظ التعديل");
+          saveBtn.type = "button";
+          var cancelBtn = el("button", "lab-btn", "إلغاء");
+          cancelBtn.type = "button";
+          erow.appendChild(saveBtn); erow.appendChild(cancelBtn);
+          editDiv.appendChild(erow);
+          body.appendChild(editDiv);
+          editBtn.addEventListener("click", function () {
+            ta.value = edited != null ? edited : orig;
+            editDiv.style.display = "";
+            editBtn.style.display = "none";
+            ta.focus();
           });
-          body.className = "g8-prep-body";
+          cancelBtn.addEventListener("click", function () {
+            editDiv.style.display = "none";
+            editBtn.style.display = "";
+          });
+          saveBtn.addEventListener("click", function () {
+            var text = ta.value.trim();
+            if (!text || text === orig.trim()) {
+              prepSet(state.label, key, box, null);
+              toast("رجعت الخانة إلى الأصل");
+            } else {
+              prepSet(state.label, key, box, text);
+              toast("حُفظ تعديلك في جهازك");
+            }
+            state.prepOpen = true; state.prepBox = box;
+            render();
+          });
+          restoreBtn.addEventListener("click", function () {
+            prepSet(state.label, key, box, null);
+            toast("استُعيد أصل الخانة");
+            state.prepOpen = true; state.prepBox = box;
+            render();
+          });
+          function paintBox() {
+            var open = state.prepBox === box;
+            body.style.display = open ? "" : "none";
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+            arrow.textContent = open ? "▲" : "▼";
+          }
+          boxPainters.push(paintBox);
+          btn.addEventListener("click", function () {
+            state.prepBox = state.prepBox === box ? "" : box;
+            boxPainters.forEach(function (f) { f(); });
+          });
+          paintBox();
           wrap.appendChild(btn); wrap.appendChild(body);
           pgrid.appendChild(wrap);
         });
         prep.appendChild(pgrid);
-        var firstBtn = pgrid.querySelector("button");
-        if (firstBtn) firstBtn.click();
         lmain.appendChild(prep);
       }
       var secs = el("div", "lab-sections");
@@ -1702,4 +1887,141 @@
     }
     syncNav();
   }, true);
+
+  /* علوم ثامن نفسها: خانات تحضيرها الأربع داخل الدرس (أهداف/تمهيد/
+     عرض/تقويم من تطبيق العلوم) تأخذ نفس خاصية التعديل والحفظ
+     المحلي واستعادة الأصل، دون لمس كود العلوم نفسه. */
+  var sciOrig = {};
+  function sciTitle(sec) {
+    var root = sec.closest(".lab-lesson") || sec.parentElement, hops = 0;
+    while (root && hops < 6) {
+      var h = root.querySelector(".lab-lt h2, .lab-lesson h2");
+      if (h && h.textContent.trim()) return h.textContent.trim();
+      root = root.parentElement; hops++;
+    }
+    return "علوم";
+  }
+  function enhanceSciencePrep() {
+    if (panel) return;
+    document.querySelectorAll(
+      'section[aria-label="أدوات تحضير الدرس"]:not(.g8-prep)'
+    ).forEach(function (sec) {
+      var title = sciTitle(sec);
+      var grid = sec.querySelector(":scope > div");
+      if (!grid) return;
+      Array.prototype.forEach.call(grid.children, function (wrap, idx) {
+        var pb = PREP_BOXES[idx];
+        if (!pb || !wrap.querySelector) return;
+        var headBtn = wrap.querySelector(":scope > button");
+        if (!headBtn) return;
+        var box = pb[0];
+        var body = null;
+        Array.prototype.forEach.call(wrap.children, function (c) {
+          if (c !== headBtn && !c.classList.contains("g8-sci-edit")) body = c;
+        });
+        if (body && !sciOrig[title + "|" + box])
+          sciOrig[title + "|" + box] = (body.innerText || "").trim();
+        var edited = prepGet("العلوم", title, box);
+        var panelEl = wrap.querySelector(":scope > .g8-sci-edit");
+        if (!panelEl) {
+          panelEl = el("div", "g8-sci-edit");
+          panelEl.style.cssText = "padding:0 6px 10px";
+          var badge = el("p", "g8-sci-badge", "نسختك المعدَّلة — محفوظة في جهازك.");
+          badge.style.cssText = "margin:0 0 6px;color:#8a5a00;font-size:13px;font-weight:700";
+          panelEl.appendChild(badge);
+          var view = el("div", "g8-sci-view");
+          view.style.cssText = "white-space:pre-line;line-height:1.9";
+          panelEl.appendChild(view);
+          var row = el("div");
+          row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+          var editBtn = el("button", "lab-btn g8-sci-editbtn", "تعديل هذه الخانة");
+          editBtn.type = "button";
+          var restoreBtn = el("button", "lab-btn g8-sci-restore", "استعادة الأصل");
+          restoreBtn.type = "button";
+          row.appendChild(editBtn); row.appendChild(restoreBtn);
+          panelEl.appendChild(row);
+          var editDiv = el("div", "g8-sci-editdiv");
+          editDiv.style.display = "none";
+          var hint = el("p", null,
+            "كل نقطة أو سؤال في سطر وحده. الحفظ في جهازك فقط، والأصل يرجع بزر استعادة الأصل.");
+          hint.style.cssText = "color:#4a5b73;font-size:13px;margin:10px 0 6px";
+          editDiv.appendChild(hint);
+          var ta = document.createElement("textarea");
+          ta.setAttribute("aria-label", "تعديل " + pb[1]);
+          ta.style.cssText = "width:100%;min-height:180px;font:inherit;padding:10px;" +
+            "border-radius:10px;border:1px solid #cfd8e6;box-sizing:border-box;line-height:1.9";
+          editDiv.appendChild(ta);
+          var erow = el("div");
+          erow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+          var saveBtn = el("button", "lab-btn is-primary", "حفظ التعديل");
+          saveBtn.type = "button";
+          var cancelBtn = el("button", "lab-btn", "إلغاء");
+          cancelBtn.type = "button";
+          erow.appendChild(saveBtn); erow.appendChild(cancelBtn);
+          editDiv.appendChild(erow);
+          panelEl.appendChild(editDiv);
+          editBtn.addEventListener("click", function () {
+            var t2 = panelEl.dataset.title, b2 = panelEl.dataset.box;
+            ta.value = prepGet("العلوم", t2, b2) != null ?
+              prepGet("العلوم", t2, b2) : (sciOrig[t2 + "|" + b2] || "");
+            editDiv.style.display = "";
+            editBtn.style.display = "none";
+            ta.focus();
+          });
+          cancelBtn.addEventListener("click", function () {
+            editDiv.style.display = "none";
+            editBtn.style.display = "";
+          });
+          saveBtn.addEventListener("click", function () {
+            var t2 = panelEl.dataset.title, b2 = panelEl.dataset.box;
+            var text = ta.value.trim();
+            var orig = (sciOrig[t2 + "|" + b2] || "").trim();
+            if (!text || text === orig) {
+              prepSet("العلوم", t2, b2, null);
+              toast("رجعت الخانة إلى الأصل");
+            } else {
+              prepSet("العلوم", t2, b2, text);
+              toast("حُفظ تعديلك في جهازك");
+            }
+            editDiv.style.display = "none";
+            editBtn.style.display = "";
+            enhanceSciencePrep();
+          });
+          restoreBtn.addEventListener("click", function () {
+            prepSet("العلوم", panelEl.dataset.title, panelEl.dataset.box, null);
+            toast("استُعيد أصل الخانة");
+            enhanceSciencePrep();
+          });
+          wrap.appendChild(panelEl);
+        }
+        panelEl.dataset.title = title;
+        panelEl.dataset.box = box;
+        var open = !!body;
+        var wantDisplay = open ? "" : "none";
+        if (panelEl.style.display !== wantDisplay)
+          panelEl.style.display = wantDisplay;
+        if (body) {
+          var wantBody = edited != null ? "none" : "";
+          if (body.style.display !== wantBody) body.style.display = wantBody;
+        }
+        var badgeEl = panelEl.querySelector(".g8-sci-badge");
+        var wantBadge = edited != null ? "" : "none";
+        if (badgeEl.style.display !== wantBadge) badgeEl.style.display = wantBadge;
+        var viewEl = panelEl.querySelector(".g8-sci-view");
+        var wantView = edited != null ? edited : "";
+        if (viewEl.textContent !== wantView) viewEl.textContent = wantView;
+        if (viewEl.style.display !== wantBadge) viewEl.style.display = wantBadge;
+        var restoreEl = panelEl.querySelector(".g8-sci-restore");
+        if (restoreEl.disabled !== (edited == null)) {
+          restoreEl.disabled = edited == null;
+          restoreEl.style.opacity = edited == null ? ".55" : "";
+        }
+        var labEl = headBtn.querySelector("span");
+        /* عنوان الخانة يبقى كما في العلوم؛ علامة التعديل في الشارة */
+        void labEl;
+      });
+    });
+  }
+  new MutationObserver(function () { enhanceSciencePrep(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
 })();
