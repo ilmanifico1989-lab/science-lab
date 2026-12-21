@@ -43,8 +43,8 @@
       v.t.split(/\s+/).filter(Boolean).forEach(function (w) {
         var expected = normFull(w);
         if (expected) {
-          ayah.push({ w: leading.concat(w).join(" "), expected: expected,
-            alts: altsFor(w, expected), n: v.n });
+          ayah.push({ w: leading.concat(w).join(" "), raw: w,
+            expected: expected, alts: [], n: v.n });
           leading = [];
         } else if (ayah.length) {
           // Keep standalone stop marks in the displayed text, not in the speech comparison.
@@ -55,6 +55,13 @@
       });
       if (ayah.length) ayah[ayah.length - 1].last = true;
       ayah.forEach(function (word) { out.push(word); });
+    });
+    /* وجه الوصل يتوقف على الكلمة التالية (نون ساكنة وتنوين قبل
+       حرف الإدغام أو الإقلاب مثلًا)، فنحسب البدائل بعد جمع
+       الكلمات كلها، وبين الآيتين أيضًا لمن وصل ولم يقف. */
+    out.forEach(function (word, i) {
+      word.alts = altsFor(word.raw, word.expected,
+        i + 1 < out.length ? out[i + 1].raw : null, !!word.last);
     });
     return out;
   }
@@ -318,22 +325,151 @@
     if (x === "ق") return "قاف";
     return x;
   }
-  /* صور إملائية أخرى يكتب بها التعرف النطق الصحيح نفسه */
-  function altsFor(raw, exp) {
+  /* صور إملائية أخرى يكتب بها التعرف النطق الصحيح نفسه، بوجهي
+     الوصل والوقف في كل موضع كما يقرؤها الشيخ في التلقين:
+     وصلًا تُنطق حركة آخر الكلمة (البصرَ هل ترى) فيكتبها التعرف
+     أحيانًا حرفًا (البصره)، وتُنطق التاء المربوطة تاءً (الحياةَ)
+     والنون الساكنة والتنوين مدغمين أو مقلوبين، وتسقط همزة الوصل
+     واللام الشمسية، وتوصل هاء الضمير وميم الجمع. ووقفًا تسكن
+     الحركة وتعود التاء هاءً ويبدل تنوين الفتح ألفًا وتسقط الهمزة.
+     كل وجه من الوجهين مقبول، وما عداهما خطأ يوقف التسميع. */
+  function bareOf(raw) {
+    return (raw || "").replace(/[ً-ٰٟۖ-ۭـ]/g, "");
+  }
+  function initialOf(raw) {
+    var b = bareOf(raw);
+    /* حرف الحكم بعد همزة الوصل ولام التعريف هو الحرف الذي بعدهما */
+    if (/^ٱل/.test(b) || /^ال/.test(b)) return b.charAt(2) || "";
+    return b.charAt(0) || "";
+  }
+  function altsFor(raw, exp, nextRaw, isLast) {
     var alts = [];
-    var bare = (raw || "").replace(/[ً-ٰٟۖ-ۭـ]/g, "");
+    function add(x) { if (x && x !== exp && alts.indexOf(x) < 0) alts.push(x); }
+    var bare = bareOf(raw);
+    var tail = (raw || "").replace(/[ۖ-ۭـ\s]+$/g, "");
+    var nextInit = nextRaw ? initialOf(nextRaw) : "";
     /* آخر الكلمة ألف مقصورة تُنطق ألفًا وقد يكتبها التعرف ألفًا:
-       على/علا، بلى/بلا، أهدى/اهدا، متى/متا، نادى/نادا */
-    if (/ى$/.test(bare) && exp.slice(-1) === "ي" && exp !== "الي")
-      alts.push(exp.slice(0, -1) + "ا");
-    if (exp === "انا" && raw.indexOf("إِنَّا") === 0) alts.push("اننا");
-    if (exp === "ياتكم") alts.push("ياتيكم"); /* ألم يأتكم نذير */
-    if (exp === "ماوكم") alts.push("ماءكم"); /* ماؤكم */
-    if (exp === "شيء") { alts.push("شيي"); alts.push("شي"); }
+       على/علا، بلى/بلا، أهدى/اهدا، متى/متا، نادى/نادا. أما ى
+       رسم المصحف للياء المدية (الذي، في، يمشي، كيدي) فتنطق ياء */
+    if (/ى$/.test(bare) &&
+        /^(لعلي|تتلي|علي|عسي|نادي|تري|القي|بلي|اهدي|متي)$/.test(exp))
+      add(exp.slice(0, -1) + "ا");
+    if (exp === "انا" && raw.indexOf("إِنَّا") === 0) add("اننا");
+    if (exp === "ياتكم") add("ياتيكم"); /* ألم يأتكم نذير */
+    if (exp === "ماوكم") add("ماءكم"); /* ماؤكم */
+    if (exp === "شيء") { add("شيي"); add("شي"); }
     /* همزة آخر الكلمة عند الوقف قد يكتبها التعرف بلا همزة:
        السماء/السما، بماء/بما، شركاء/شركا */
-    if (/ء$/.test(exp)) alts.push(exp.slice(0, -1));
+    if (/ء$/.test(exp)) add(exp.slice(0, -1));
+    /* حركة آخر الكلمة وصلًا يكتبها التعرف حرفًا أحيانًا:
+       البصرَ/البصره، الملكُ/الملكو، القلمِ/القلمي، بيدهِ/بيدهي */
+    if (/َ$/.test(tail) && !/[هاى]$/.test(exp)) add(exp + "ه");
+    if (/ُ$/.test(tail) && !/و$/.test(exp)) add(exp + "و");
+    if (/ِ$/.test(tail) && !/ي$/.test(exp)) add(exp + "ي");
+    /* التاء المربوطة: وصلًا تاء (الحياةَ/الحيات، بنعمةِ/بنعمت،
+       مغفرةٌ/مغفرت، خاشعةً/خاشعتا) ووقفًا هاء كما هي في exp */
+    if (/ة$/.test(bare)) {
+      var taForm = exp.slice(0, -1) + "ت";
+      add(taForm);
+      if (/َ$/.test(tail)) add(taForm + "ه"); /* الحياةَ/الحياته */
+      if (/ُ$/.test(tail) || /ٌ$/.test(tail)) add(taForm + "و");
+      if (/ِ$/.test(tail) || /ٍ$/.test(tail)) add(taForm + "ي");
+      if (/ًا$/.test(tail) || /ً$/.test(tail)) add(exp.slice(0, -1) + "تا");
+    }
+    /* التنوين وصلًا نون منطوقة يكتبها التعرف نونًا (أجرن، قديرن،
+       عملن)، ووقفًا: تنوين الفتح ألف كما في exp والباقي يسقط */
+    var tanween = /[ًٌٍ]$/.test(tail) || /ًا$/.test(tail);
+    if (tanween) {
+      add(exp.replace(/ء$/, "ي") + "ن");
+      if (/ا$/.test(exp)) add(exp.slice(0, -1) + "ن");
+      /* إقلاب التنوين قبل الباء ميمًا: عليمٌ بذات/عليمم، شيءٍ بصير */
+      if (nextInit === "ب") { add(exp + "م"); add(exp.replace(/ء$/, "ي") + "م"); }
+      /* إدغام التنوين في يرملون: صورته المدمجة في pairForms */
+    }
+    /* النون الساكنة آخر الكلمة قبل حرف الحكم */
+    var nunSakin = /نْ$/.test(tail) || /نۢ$/.test(tail) ||
+      bare === "من" || bare === "عن" ||
+      /^(فمن|ومن|أفمن)$/.test(bare) ||
+      ((bare === "إن" || bare === "أن") && raw.indexOf("نّ") < 0);
+    if (nunSakin && nextInit) {
+      if (nextInit === "ب") add(exp.slice(0, -1) + "م"); /* من بعد/مم */
+      if ("يرملون".indexOf(nextInit) >= 0)
+        add(exp.slice(0, -1)); /* من يقول/م، أن لا/ا، فمن يجير/فم */
+    }
+    /* همزة الوصل تسقط وصلًا واللام الشمسية تدغم:
+       البصر/لبصر، الشمس/اشمس، الذي/لذي أو ذي، للشياطين/لشياطين،
+       والحياة/ولحياه، كالمجرمين/كلمجرمين، فارجعِ البصر مدمجة بعد */
+    var SHAMSI = "تثدذرزسشصضطظلن";
+    var m = bare.match(/^([وفبكل])?(ٱل|ال)(.+)$/);
+    if (m && bare !== "الله" && !/^الله/.test(bare)) {
+      var pre = m[1] || "";
+      /* بقية الكلمة من رسمها المشكول حتى لا تسقط الألف الخنجرية:
+         الشياطين لا الشيطين، الصالحين، والحياة لا ولحيوه */
+      var rawRest = raw.replace(/^([وفبكل][ً-ٟ]*)?(ٱلْ?|ٱل|الْ?|ال)/, "");
+      var rest = normFull(rawRest);
+      var waslForms = [pre + "ل" + rest];
+      if (SHAMSI.indexOf(m[3].charAt(0)) >= 0) {
+        waslForms.push(pre + "ا" + rest);
+        waslForms.push(pre + rest);
+      }
+      waslForms.forEach(function (f) {
+        add(f);
+        /* مع حركة آخر الكلمة وصلًا: لبصرَ/لبصره، لملكُ/لملكو */
+        if (/َ$/.test(tail) && !/[هاى]$/.test(f)) add(f + "ه");
+        if (/ُ$/.test(tail) && !/و$/.test(f)) add(f + "و");
+        if (/ِ$/.test(tail) && !/ي$/.test(f)) add(f + "ي");
+      });
+    }
+    if (/^لل/.test(bare) && SHAMSI.indexOf(bare.charAt(2)) >= 0)
+      add("ل" + normFull(raw.replace(/^[ً-ٟ]*ل[ً-ٟ]*ل[ً-ٟ]*/, "")));
+    /* صلة هاء الضمير كما في قراءة الشيخ: بهۦ/بهي، إنهۥ/انهو،
+       رزقهۥ/رزقهو، وجههۦ/وجههي، وبلا صلة وقفًا كما هي */
+    if (raw.indexOf("ۦ") >= 0) add(exp + "ي");
+    if (raw.indexOf("ۥ") >= 0) add(exp + "و");
+    /* صلة ميم الجمع بواو: لهمْ/لهمو، عليكمْ/عليكمو، كنتمْ/كنتمو،
+       وبلا صلة وقفًا كما هي (أم حرف لا صلة فيه) */
+    if (/(هم|كم|تم)$/.test(bare) && bare !== "أم") add(exp + "و");
+    /* ألف أنا۠ تسقط وصلًا قبل غير الهمزة: أنا نذير/أن نذير */
+    if (raw.indexOf("۠") >= 0 && exp === "انا") add("ان");
+    /* الألف الفارقة بعد واو الجماعة لا تنطق: كفروا/كفرو، قالوا/قالو */
+    if (/وا$/.test(bare) && bare.length > 3) add(exp.slice(0, -1));
+    /* ياء زائدة محذوفة رسمًا تنطق وصلًا ووقفًا: نذيرِ/نذيري، نكيرِ */
+    if ((exp === "نذير" || exp === "نكير") && /رِ$/.test(tail))
+      add(exp + "ي");
     return alts;
+  }
+  /* صورة كلمتين متتاليتين كما تنطقان وصلًا مدمجتين في كلمة
+     واحدة عند التعرف: فارجعلبصر، فيلأرض، ميقول، ممبعد،
+     نذيرمبين، مغفرتواجر، بلجوا، جعلكم، لهمغفرة، قجاءنا */
+  function pairForms(a, b) {
+    var forms = [];
+    function add(x) { if (x && forms.indexOf(x) < 0) forms.push(x); }
+    var aForms = [expNorm(a)].concat(a.alts || []);
+    var bForms = [expNorm(b)].concat(b.alts || []);
+    aForms.forEach(function (x) {
+      bForms.forEach(function (y) { add(x + y); });
+    });
+    var ea = expNorm(a), eb = expNorm(b);
+    var aBare = a.raw ? bareOf(a.raw) : "", bInit = b.raw ? initialOf(b.raw) : "";
+    /* إدغام المتماثلين والمتقاربين عند الحد: بل لجوا، جعل لكم،
+       لهم مغفرة، ألم أقل لكم */
+    if (ea.slice(-1) === eb.charAt(0)) add(ea.slice(0, -1) + eb);
+    /* دال قد وذال إذ تدغمان في حروفهما: قد جاءنا، لقد زينا، لقد كذب */
+    if (/(قد|إذ|اذ)$/.test(aBare) && "تثجدذزسشصضطظ".indexOf(bInit) >= 0)
+      add(ea.slice(0, -1) + eb);
+    /* لام هل وبل تدغم في الراء واللام */
+    if (/(هل|بل)$/.test(aBare) && "رل".indexOf(bInit) >= 0)
+      add(ea.slice(0, -1) + eb);
+    /* حرف المد يسقط قبل همزة الوصل والهمزة: في الأرض/فلأرض بصورها،
+       قالوا إنا/قالونا، ما أنت/مانت */
+    if (/[اوي]$/.test(ea) && (/^ال/.test(eb) || /^[اأإآء]/.test(bBareFirst(b))))
+      add(ea.slice(0, -1) + eb);
+    return forms;
+  }
+  function bBareFirst(b) { return b.raw ? bareOf(b.raw) : expNorm(b); }
+  function pairMatch(rec, a, b) {
+    if (!a || !b) return false;
+    return pairForms(a, b).indexOf(rec) >= 0;
   }
   function expNorm(e) { return typeof e === "string" ? e : e.expected; }
   /* مطابقة صارمة على النطق: لا تقارب حرفي ولا حذف «ال» ولا تجاوز.
@@ -360,7 +496,7 @@
         if (k === rec.length || wordMatch(rec[k], exp[start]) ||
             (k + 1 < rec.length && wordMatch(rec[k] + rec[k + 1], exp[start])) ||
             (start + 1 < exp.length &&
-             rec[k] === expNorm(exp[start]) + expNorm(exp[start + 1]))) {
+             pairMatch(rec[k], exp[start], exp[start + 1]))) {
           i = k; break;
         }
       }
@@ -374,7 +510,7 @@
       if (i + 1 < rec.length && wordMatch(r + rec[i + 1], exp[pos])) { pos++; i++; continue; }
       if (i + 1 < rec.length &&
           wordMatch((r + rec[i + 1]).replace(/(.)\1/g, "$1"), exp[pos])) { pos++; i++; continue; }
-      if (pos + 1 < exp.length && r === expNorm(exp[pos]) + expNorm(exp[pos + 1])) { pos += 2; continue; }
+      if (pos + 1 < exp.length && pairMatch(r, exp[pos], exp[pos + 1])) { pos += 2; continue; }
       if (wordMatch(r, exp[pos])) { pos++; continue; }
       return { pos: pos, error: { at: pos, heard: r } };
     }
@@ -662,6 +798,7 @@
       else mountTalqeen(box, data);
       return box;
     },
-    _norm: normFull, _advance: advance, _wordMatch: wordMatch, _wordsOf: wordsOf
+    _norm: normFull, _advance: advance, _wordMatch: wordMatch, _wordsOf: wordsOf,
+    _pairForms: pairForms
   };
 })();
