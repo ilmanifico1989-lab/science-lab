@@ -427,6 +427,9 @@
       }
       waslForms.forEach(function (f) {
         add(f);
+        /* همزة آخر الكلمة قد يسقطها النموذج/التعرف في صور الوصل
+           أيضًا: السماء تُسمع اسما أو لسما أو سما بلا همزة */
+        if (/ء$/.test(f)) { add(f.slice(0, -1)); add(f.slice(0, -1) + "ه"); }
         /* مع حركة آخر الكلمة وصلًا: لبصرَ/لبصره، لملكُ/لملكو */
         if (/َ$/.test(tail) && !/[هاى]$/.test(f)) add(f + "ه");
         if (/ُ$/.test(tail) && !/و$/.test(f)) add(f + "و");
@@ -511,6 +514,12 @@
   var FILLER = { "يعني": 1, "اه": 1, "امم": 1, "طيب": 1, "باهي": 1 };
   function advance(exp, start, rec) {
     var pos = start, i = 0;
+    /* البسملة قبل التسميع ليست خطأ: مقطع الشيخ يبدأ بها والطالب
+       قد يقولها، فنتجاوزها إن لم تكن من آيات الدرس */
+    if (start === 0 && rec.length >= 4 &&
+        rec[0] === "بسم" && rec[1] === "الله" &&
+        rec[2] === "الرحمن" && rec[3] === "الرحيم" &&
+        expNorm(exp[0]) !== "بسم") i = 4;
     /* مقطع التعرف النهائي الجديد قد يبدأ بإعادة آخر كلمات قيلت
        صحيحة (تداخل المقاطع، مثل «وهو» ثم «وهو على…»): نتجاوز في
        أول المقطع فقط ما يطابق تمامًا ما قبل موضعنا ويتبعه المطلوب. */
@@ -834,6 +843,57 @@
         .catch(function (e) { asrLoading = null; throw e; });
       return asrLoading;
     }
+    /* النموذج يشتغل في عامل خلفي (Worker) لا في واجهة التطبيق،
+       فلا يجمّد التطبيق ولا يبطّئه أثناء التنزيل أو السماع؛
+       والواجهة تبقى تتحرك وتُظهر نسبة التنزيل. */
+    var asrWorker = null, asrSeq = 0, asrPending = {};
+    function modelWorker() {
+      if (asrWorker) return asrWorker;
+      var code = [
+        "let pipe=null,loading=null;",
+        "async function load(onProg){if(pipe)return pipe;if(loading)return loading;",
+        "loading=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2').then(async T=>{",
+        "T.env.allowLocalModels=false;T.env.useBrowserCache=true;",
+        "try{T.env.backends.onnx.wasm.numThreads=1;}catch(e){}",
+        "pipe=await T.pipeline('automatic-speech-recognition','yaltaieh/whisper-base-ar-quran-onnx',{dtype:'q8',device:'wasm',progress_callback:onProg});",
+        "return pipe;}).catch(e=>{loading=null;throw e;});return loading;}",
+        "self.onmessage=async e=>{const{id,audio}=e.data;",
+        "try{const asr=await load(p=>{if(p&&p.status==='progress'&&p.file&&/\\.onnx$/.test(p.file))self.postMessage({id:id,type:'progress',progress:p.progress||0});});",
+        "self.postMessage({id:id,type:'listening'});",
+        "const out=await asr(audio,{chunk_length_s:30,stride_length_s:5});",
+        "self.postMessage({id:id,type:'done',text:(out&&out.text||'').trim()});",
+        "}catch(err){self.postMessage({id:id,type:'error',message:String(err&&err.message||err)});}};"
+      ].join("\n");
+      asrWorker = new Worker(
+        URL.createObjectURL(new Blob([code], { type: "text/javascript" })),
+        { type: "module" });
+      asrWorker.onmessage = function (e) {
+        var d = e.data, p = asrPending[d.id]; if (!p) return;
+        if (d.type === "progress") p.onProg(d.progress);
+        else if (d.type === "listening") p.onListen();
+        else {
+          delete asrPending[d.id];
+          if (d.type === "done") p.resolve(d.text);
+          else p.reject(new Error(d.message));
+        }
+      };
+      asrWorker.onerror = function () {
+        Object.keys(asrPending).forEach(function (k) {
+          asrPending[k].reject(new Error("worker")); delete asrPending[k];
+        });
+        asrWorker = null;
+      };
+      return asrWorker;
+    }
+    function runModelWorker(audio, onProg, onListen) {
+      return new Promise(function (resolve, reject) {
+        var id = ++asrSeq;
+        asrPending[id] = { resolve: resolve, reject: reject,
+          onProg: onProg, onListen: onListen };
+        var copy = new Float32Array(audio);
+        modelWorker().postMessage({ id: id, audio: copy }, [copy.buffer]);
+      });
+    }
     function decode16k(buf) {
       var AC = window.AudioContext || window.webkitAudioContext;
       var ctx = new AC();
@@ -845,17 +905,42 @@
       }).then(function (r) { try { ctx.close(); } catch (e) {}
         return r.getChannelData(0); });
     }
+    var modelBusy = false;
     function runModel(audio, label) {
+      if (modelBusy) return;
+      modelBusy = true;
       var t0 = Date.now();
-      status.textContent = "النموذج القرآني يجهّز… أول مرة ينزّل نحو 76MB ويُحفظ على الجهاز";
-      return loadModel(function (p) {
-        if (p && p.status === "progress" && p.file && /\.onnx$/.test(p.file))
-          status.textContent = "ينزّل النموذج القرآني: " + Math.round(p.progress || 0) + "%";
-      }).then(function (asr) {
-        status.textContent = "النموذج يسمع " + label + " ويقارن بالآية…";
-        return asr(audio);
-      }).then(function (out) {
-        var text = (out && out.text || "").trim();
+      status.textContent = "النموذج القرآني يجهّز في الخلفية… أول مرة فقط ينزّل نحو 73MB ويُحفظ على الجهاز، والتطبيق يبقى يتحرك";
+      var onProg = function (pct) {
+        status.textContent = "ينزّل النموذج القرآني أول مرة: " +
+          Math.round(pct || 0) + "% — يُحفظ على الجهاز فلا يتكرر التنزيل";
+      };
+      var onListen = function () {
+        status.textContent = "النموذج يسمع " + label +
+          " في الخلفية ويقارن بالآية… التطبيق ما وقفش";
+      };
+      /* التسجيل فوق 30 ثانية يُقسّم مقاطع متداخلة ويُسمع كله،
+         فلا تُقص الكلمات الأخيرة (زي السماء في الآية الخامسة) */
+      var work = (window.Worker && window.Blob && window.URL)
+        ? runModelWorker(audio, onProg, onListen).catch(function (e) {
+            if (e && /worker/i.test(e.message || ""))
+              return loadModel(function (p) {
+                if (p && p.status === "progress" && p.file && /\.onnx$/.test(p.file))
+                  onProg(p.progress);
+              }).then(function (asr) {
+                onListen();
+                return asr(audio, { chunk_length_s: 30, stride_length_s: 5 });
+              }).then(function (out) { return (out && out.text || "").trim(); });
+            throw e;
+          })
+        : loadModel(function (p) {
+            if (p && p.status === "progress" && p.file && /\.onnx$/.test(p.file))
+              onProg(p.progress);
+          }).then(function (asr) {
+            onListen();
+            return asr(audio, { chunk_length_s: 30, stride_length_s: 5 });
+          }).then(function (out) { return (out && out.text || "").trim(); });
+      return work.then(function (text) {
         var secs = Math.round((Date.now() - t0) / 100) / 10;
         heard.textContent = "النموذج سمع: " + text;
         var before = pos;
@@ -868,7 +953,7 @@
       }).catch(function (e) {
         status.textContent = "النموذج ما اشتغلش على هذا الجهاز (" +
           (e && e.message || e) + ")؛ تأكد من الإنترنت أول مرة، أو كمّل بالمايك العادي";
-      });
+      }).then(function () { modelBusy = false; });
     }
     var modelRec = null, modelChunks = [], modelStream = null;
     var modelBtn = btn("سمّع بالنموذج القرآني", true, function () {
@@ -898,6 +983,11 @@
         status.textContent = "المايك مرفوض؛ اسمح للمتصفح باستعماله ثم عاود";
       });
     });
+    var modelNote = el("div", "qr-note",
+      "شن هو النموذج القرآني؟ محرك يسمع تلاوتك نفسها ويقارنها بالآية. " +
+      "أول ضغطة فقط ينزّل نحو 73MB ويُحفظ على جهازك، وبعدها يشتغل بلا تنزيل وبلا إنترنت. " +
+      "يشتغل في الخلفية فالتطبيق ما يوقفش، وسجّل الآية كاملة ولو طالت يقسمها ويكملها كلها.");
+    box.appendChild(modelNote);
     ctl.appendChild(modelBtn);
     /* مقارنة فورية داخل التطبيق على صوت الشيخ نفسه: يمرر مقطع
        الآية التالية من تلقين وليد النائحي على النموذج ويقارنه
