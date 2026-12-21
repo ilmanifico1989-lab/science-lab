@@ -376,6 +376,9 @@
   /* التدريب: عدّاد الدروس المختارة بنفس رأس التقدم */
   function training() {
     document.querySelectorAll('.lab-center section[style*="max-width: 900px"]:not([data-ds-tr])').forEach(function (sec) {
+      /* أدوات تحضير الدرس ليست تدريبًا: لا بطاقة «اختيارك للتدريب» فوقها */
+      var h2 = sec.querySelector(":scope > h2");
+      if (h2 && h2.textContent.indexOf("أدوات تحضير الدرس") >= 0) return;
       var btns = sec.querySelectorAll("button[aria-pressed]");
       if (btns.length < 3) return;
       sec.setAttribute("data-ds-tr", "1");

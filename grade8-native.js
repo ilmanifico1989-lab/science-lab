@@ -3138,7 +3138,7 @@
         var dv2 = card.querySelector(".g8-sci-division");
         if (dv2 && dv2.querySelector("ol")) dv2.remove();
         if (!card.querySelector(".g8-sci-division")) {
-          var th = el("h4", null, "الجدول الزمني الدراسي — الأبواب والدروس");
+          var th = el("h4", "g8-sci-planhead", "الجدول الزمني الدراسي — الأبواب والدروس");
           th.style.cssText = "color:#1a2b45;margin:16px 0 6px";
           card.appendChild(th);
           card.appendChild(scienceDivision(false));
@@ -3155,18 +3155,36 @@
             "border-radius:10px;padding:12px;margin-top:14px";
           picker.appendChild(el("b", null, "تنزيل تحضير دروس مختارة من هذا الفصل"));
           var note = el("p", null,
-            "اختر دروسًا أو حدّد الكل؛ يُنزَّل تحضير كل درس (أهداف وتمهيد وعرض زبدة الكراسة وتقويم) بنموذج المدرسة أعلاه.");
+            "اختر أبوابًا ودروسًا أو حدّد الكل؛ يُنزَّل تحضير كل درس (أهداف وتمهيد وعرض زبدة الكراسة وتقويم) بنموذج المدرسة أعلاه.");
           note.style.cssText = "color:#4a5b73;font-size:13px;margin:6px 0";
           picker.appendChild(note);
-          var boxes = [];
+          var boxes = [], doorBoxes = {}, lastDoor = "";
           Array.prototype.forEach.call(sel.options, function (o) {
+            var doorTitle = String(o.textContent).split(" / الدرس")[0];
+            if (doorTitle !== lastDoor) {
+              lastDoor = doorTitle;
+              var dh = el("label");
+              dh.style.cssText = "display:flex;gap:6px;align-items:center;" +
+                "font-weight:800;color:#1a2b45;margin:10px 0 4px;line-height:1.7";
+              var dc = document.createElement("input"); dc.type = "checkbox";
+              dh.appendChild(dc);
+              dh.appendChild(el("span", null, doorTitle));
+              picker.appendChild(dh);
+              doorBoxes[doorTitle] = [];
+              dc.addEventListener("change", function () {
+                doorBoxes[doorTitle].forEach(function (cb) {
+                  cb.checked = dc.checked;
+                });
+              });
+            }
             var lab = el("label");
-            lab.style.cssText = "display:flex;gap:6px;align-items:center;margin:3px 0;line-height:1.7";
+            lab.style.cssText = "display:flex;gap:6px;align-items:center;margin:3px 18px 3px 0;line-height:1.7";
             var cb = document.createElement("input"); cb.type = "checkbox";
             cb.value = o.value; cb.checked = o.value === sel.value;
             lab.appendChild(cb);
             lab.appendChild(el("span", null, o.textContent));
             picker.appendChild(lab); boxes.push(cb);
+            doorBoxes[doorTitle].push(cb);
           });
           var row = el("div");
           row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
