@@ -759,8 +759,78 @@
     });
     return { names: names, groups: groups };
   }
+
+  /* نموذج مدرسة بعناوين فقط بلا عناصر {{...}} (كنموذج الدرر
+     البهية الفارغ): تُحقن العناصر في مواضعها من العناوين حتى
+     يُعبَّأ النموذج نفسه بدل تنزيل ورقة فارغة */
+  function docxLabelize(doc, values) {
+    var ps = wAll(doc, "p");
+    function txt(p) { return wText(p).replace(/[\u200e\u200f]/g, "").trim(); }
+    function setP(p, text) {
+      var ts = wAll(p, "t");
+      if (!ts.length) {
+        var r = doc.createElementNS(WNS, "w:r");
+        var t = doc.createElementNS(WNS, "w:t");
+        r.appendChild(t); p.appendChild(r); ts = [t];
+      }
+      ts[0].textContent = text;
+      ts[0].setAttribute("xml:space", "preserve");
+      for (var i = 1; i < ts.length; i++) ts[i].textContent = "";
+    }
+    function has(name) {
+      return ps.some(function (p) { return txt(p).indexOf("{{" + name + "}}") >= 0; });
+    }
+    function afterLabel(re, name) {
+      if (has(name)) return;
+      for (var i = 0; i < ps.length; i++) {
+        var m = re.exec(txt(ps[i]));
+        if (m) { setP(ps[i], m[1] + " {{" + name + "}}"); return; }
+      }
+    }
+    function underHeading(re, name) {
+      if (has(name)) return;
+      for (var i = 0; i < ps.length; i++) {
+        if (!re.test(txt(ps[i]))) continue;
+        for (var j = i + 1; j < Math.min(i + 4, ps.length); j++) {
+          var t = txt(ps[j]);
+          if (!t || t === "•") { setP(ps[j], "{{" + name + "}}"); return; }
+          if (/^(محتوى الدرس|التقويم|التمهيد)/.test(t)) break;
+        }
+        var c = ps[i].cloneNode(true);
+        setP(c, "{{" + name + "}}");
+        ps[i].parentNode.insertBefore(c, ps[i].nextSibling);
+        ps = wAll(doc, "p");
+        return;
+      }
+    }
+    if (values && values["المدرسة"] && !has("المدرسة")) {
+      for (var i = 0; i < ps.length; i++) {
+        if (/^مدرسة\s/.test(txt(ps[i]))) { setP(ps[i], "{{المدرسة}}"); break; }
+      }
+    }
+    afterLabel(/^(التاريخ\s*:)/, "التاريخ");
+    afterLabel(/^(الفصل\s*:)/, "الفصل");
+    afterLabel(/^(عنوان الدرس\s*:)/, "العنوان");
+    ps.forEach(function (p) {
+      var m = /^(\d+)\s*-\s*$/.exec(txt(p));
+      if (m && !has("الهدف" + m[1])) setP(p, m[1] + "- {{الهدف" + m[1] + "}}");
+    });
+    underHeading(/^التمهيد\s*:?\s*$/, "التمهيد");
+    underHeading(/^محتوى الدرس/, "المحتوى");
+    underHeading(/^التقويم\s*:?\s*$/, "التقويم");
+    /* فقرات نقاط فارغة باقية تحت التقويم تُحذف حتى لا تبقى ورقة فارغة */
+    var seenEval = false;
+    wAll(doc, "p").forEach(function (p) {
+      var t = txt(p);
+      if (t.indexOf("{{التقويم}}") >= 0) { seenEval = true; return; }
+      if (seenEval && (t === "•" || t === "")) {
+        if (p.parentNode) p.parentNode.removeChild(p);
+      }
+    });
+  }
   function docxFillXml(xml, values, ticks, appendLines) {
     var doc = docxParse(xml);
+    docxLabelize(doc, values);
     var used = {};
     wAll(doc, "t").forEach(function (t) {
       if (t.textContent.indexOf("{{") < 0) return;
@@ -839,8 +909,11 @@
         var xml = new TextDecoder().decode(d);
         var out = docxFillXml(xml, values, ticks,
           e.name === "word/document.xml" ? appendLines : null);
-        return { name: e.name, data: new TextEncoder().encode(
-          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out) };
+        /* serializeToString يضيف إعلان XML أصلًا؛ إعلان ثانٍ
+           يفسد الملف فيفتح ورقة فارغة في Word */
+        var xmlOut = out.indexOf("<?xml") === 0 ? out :
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out;
+        return { name: e.name, data: new TextEncoder().encode(xmlOut) };
       });
     })).then(writeZip);
   }
@@ -1005,6 +1078,68 @@
       "border:1px solid #cfd8e6;flex:1;min-width:180px";
     return inp;
   }
+
+  /* طباعة/معاينة من بنية نموذج المدرسة نفسه بعد تعبئته،
+     لا ورقة عامة فارغة */
+  function fillDocxXml(buf, values, ticks) {
+    var entries = readZip(buf);
+    var docE = entries.filter(function (e) {
+      return e.name === "word/document.xml";
+    })[0];
+    if (!docE) return Promise.reject(new Error("ملف Word غير صالح"));
+    return inflateEntry(docE).then(function (d) {
+      return docxFillXml(new TextDecoder().decode(d), values, ticks, null);
+    });
+  }
+  function docxHtml(xml) {
+    var doc = docxParse(xml);
+    function kids(node, name) {
+      var out = [];
+      for (var c = node.firstChild; c; c = c.nextSibling)
+        if (c.nodeType === 1 && c.localName === name) out.push(c);
+      return out;
+    }
+    function para(p) {
+      var out = "";
+      (function walk(n) {
+        for (var c = n.firstChild; c; c = c.nextSibling) {
+          if (c.nodeType !== 1) continue;
+          if (c.localName === "t") out += escHtml(c.textContent);
+          else if (c.localName === "br") out += "<br>";
+          else if (c.localName === "tab") out += " ";
+          else if (c.localName !== "pPr" && c.localName !== "rPr") walk(c);
+        }
+      })(p);
+      return "<p style=\"margin:2px 0\">" + (out || "&nbsp;") + "</p>";
+    }
+    function block(node) {
+      var out = "";
+      for (var c = node.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType !== 1) continue;
+        if (c.localName === "p") out += para(c);
+        else if (c.localName === "tbl") {
+          out += "<table style=\"border-collapse:collapse;width:100%;margin:4px 0\">";
+          kids(c, "tr").forEach(function (tr) {
+            out += "<tr>";
+            kids(tr, "tc").forEach(function (tc) {
+              out += "<td style=\"border:1px solid #888;padding:4px 6px;vertical-align:top\">" +
+                block(tc) + "</td>";
+            });
+            out += "</tr>";
+          });
+          out += "</table>";
+        }
+      }
+      return out;
+    }
+    var body = wAll(doc, "body")[0];
+    return body ? block(body) : "";
+  }
+  function templateHtml(b64, les, lc, term) {
+    var ticksAll = storeGet("lab-plan.ticks", {});
+    return fillDocxXml(bufOfB64(b64), prepValues(les, lc, term),
+      ticksAll[state.label + "|" + les.key] || {}).then(docxHtml);
+  }
   function prepTemplatePanel(les, lc, term) {
     var panelEl = el("div");
     panelEl.style.cssText = "background:#f4f8fc;border:1px solid #dbe4f0;" +
@@ -1070,15 +1205,32 @@
           var page = el("div");
           page.style.cssText = "background:#fff;border:1px solid #cfd8e6;" +
             "border-radius:8px;padding:18px;margin-top:12px;line-height:1.9";
-          page.innerHTML = prepHtml(les, lc, term);
           previewDiv.appendChild(page);
-          var n = el("p", null,
-            "معاينة المحتوى الذي سيملأ النموذج؛ تنسيق النموذج نفسه يظهر في ملف Word المنزَّل.");
+          var n = el("p", null, b64 ?
+            "معاينة نموذج المدرسة نفسه معبّأً بالبيانات والمحتوى." :
+            "معاينة المحتوى؛ ارفع نموذج المدرسة ليُعبَّأ ويُطبع بشكله.");
           n.style.cssText = "color:#4a5b73;font-size:13px";
           previewDiv.appendChild(n);
+          if (!b64) { page.innerHTML = prepHtml(les, lc, term); return; }
+          page.textContent = "جارٍ تجهيز المعاينة...";
+          templateHtml(b64, les, lc, term).then(function (h) {
+            page.innerHTML = h;
+          }).catch(function (e) {
+            page.textContent = "تعذر تجهيز المعاينة: " + e.message;
+          });
         });
         addBtn("طباعة", "is-primary", function () {
-          printHtml("تحضير درس: " + les.title, prepHtml(les, lc, term));
+          if (!b64) {
+            printHtml("تحضير درس: " + les.title, prepHtml(les, lc, term));
+            return;
+          }
+          msg.textContent = "جارٍ تجهيز طباعة النموذج معبّأً...";
+          templateHtml(b64, les, lc, term).then(function (h) {
+            printHtml("تحضير درس: " + les.title, h);
+            msg.textContent = "";
+          }).catch(function (e) {
+            msg.textContent = "تعذر تجهيز الطباعة: " + e.message;
+          });
         });
         addBtn("تنزيل Word", "", function () {
           if (!b64) { downloadPlan(les, lc); return; }
