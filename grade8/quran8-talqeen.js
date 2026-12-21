@@ -811,6 +811,114 @@
       status.classList.remove("qr-err"); heard.textContent = "";
       paint();
     }));
+
+    /* النموذج القرآني المتخصص داخل التطبيق: Whisper مضبوط على
+       التلاوة (tarteel-ai/whisper-base-ar-quran، نسخة ONNX مكممة)
+       يشتغل على جهاز الطالب نفسه بمكتبة Transformers.js، فالصوت
+       ما يطلعش من الجهاز. الطالب يسجل الآية، النموذج يرد النص،
+       والمقارنة هنا داخل التطبيق بنفس مطابقة الوصل والوقف،
+       والوقف عند أول خطأ باقٍ. أول استعمال ينزّل النموذج نحو
+       76MB مرة واحدة ويُحفظ في متصفح الجهاز. */
+    var asrPipe = null, asrLoading = null;
+    function loadModel(onProg) {
+      if (asrPipe) return Promise.resolve(asrPipe);
+      if (asrLoading) return asrLoading;
+      asrLoading = import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2")
+        .then(function (T) {
+          T.env.allowLocalModels = false; T.env.useBrowserCache = true;
+          try { T.env.backends.onnx.wasm.numThreads = 1; } catch (e) {}
+          return T.pipeline("automatic-speech-recognition",
+            "yaltaieh/whisper-base-ar-quran-onnx",
+            { dtype: "q8", device: "wasm", progress_callback: onProg });
+        }).then(function (p) { asrPipe = p; return p; })
+        .catch(function (e) { asrLoading = null; throw e; });
+      return asrLoading;
+    }
+    function decode16k(buf) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AC();
+      return ctx.decodeAudioData(buf).then(function (ab) {
+        var off = new OfflineAudioContext(1, Math.ceil(ab.duration * 16000), 16000);
+        var src = off.createBufferSource(); src.buffer = ab;
+        src.connect(off.destination); src.start();
+        return off.startRendering();
+      }).then(function (r) { try { ctx.close(); } catch (e) {}
+        return r.getChannelData(0); });
+    }
+    function runModel(audio, label) {
+      var t0 = Date.now();
+      status.textContent = "النموذج القرآني يجهّز… أول مرة ينزّل نحو 76MB ويُحفظ على الجهاز";
+      return loadModel(function (p) {
+        if (p && p.status === "progress" && p.file && /\.onnx$/.test(p.file))
+          status.textContent = "ينزّل النموذج القرآني: " + Math.round(p.progress || 0) + "%";
+      }).then(function (asr) {
+        status.textContent = "النموذج يسمع " + label + " ويقارن بالآية…";
+        return asr(audio);
+      }).then(function (out) {
+        var text = (out && out.text || "").trim();
+        var secs = Math.round((Date.now() - t0) / 100) / 10;
+        heard.textContent = "النموذج سمع: " + text;
+        var before = pos;
+        applyFinal([text]);
+        if (!status.classList.contains("qr-err"))
+          status.textContent = "النموذج القرآني: ظهرت " + (pos - before) +
+            " كلمة صح في مواضعها (" + secs + " ثانية على هذا الجهاز) — " +
+            (pos >= words.length ? "أكملت التسميع، أحسنت ما شاء الله"
+             : "أكمل من الكلمة التالية بنفس الزر");
+      }).catch(function (e) {
+        status.textContent = "النموذج ما اشتغلش على هذا الجهاز (" +
+          (e && e.message || e) + ")؛ تأكد من الإنترنت أول مرة، أو كمّل بالمايك العادي";
+      });
+    }
+    var modelRec = null, modelChunks = [], modelStream = null;
+    var modelBtn = btn("سمّع بالنموذج القرآني", true, function () {
+      if (modelRec && modelRec.state === "recording") { modelRec.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) {
+        status.textContent = "هذا المتصفح ما يدعمش التسجيل؛ جرّب Chrome";
+        return;
+      }
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+        modelStream = st; modelChunks = [];
+        modelRec = new MediaRecorder(st);
+        modelRec.ondataavailable = function (e) { if (e.data.size) modelChunks.push(e.data); };
+        modelRec.onstop = function () {
+          modelBtn.textContent = "سمّع بالنموذج القرآني";
+          st.getTracks().forEach(function (t) { t.stop(); });
+          var blob = new Blob(modelChunks, { type: modelRec.mimeType });
+          blob.arrayBuffer().then(decode16k).then(function (a) {
+            runModel(a, "تسميعك");
+          }).catch(function () {
+            status.textContent = "ما قدرناش نقرأ التسجيل؛ عاود مرة ثانية";
+          });
+        };
+        modelRec.start();
+        modelBtn.textContent = "أوقف التسجيل وقارن";
+        status.textContent = "يسجل توا… سمّع الآية ثم اضغط «أوقف التسجيل وقارن»";
+      }).catch(function () {
+        status.textContent = "المايك مرفوض؛ اسمح للمتصفح باستعماله ثم عاود";
+      });
+    });
+    ctl.appendChild(modelBtn);
+    /* مقارنة فورية داخل التطبيق على صوت الشيخ نفسه: يمرر مقطع
+       الآية التالية من تلقين وليد النائحي على النموذج ويقارنه
+       بمواضعها، حتى يشوف الطالب والأستاذ نتيجة النموذج بعينهم. */
+    ctl.appendChild(btn("جرّب النموذج على صوت الشيخ", false, function () {
+      var verse = null;
+      (data.verses || []).forEach(function (v) {
+        var upto = 0;
+        words.forEach(function (w, i) { if (w.n === v.n) upto = i; });
+        if (!verse && pos <= upto) verse = v;
+      });
+      if (!verse) { status.textContent = "أكملت الدرس؛ عاود من الأول للتجربة"; return; }
+      loadSurahAudio(data.surah, function (ok) {
+        var clip = ok && (window.__QR8_AUDIO || {})[data.surah][verse.n];
+        if (!clip) { status.textContent = "صوت الشيخ لهذه الآية قيد الإعداد"; return; }
+        fetch(clip).then(function (r) { return r.arrayBuffer(); })
+          .then(decode16k)
+          .then(function (a) { runModel(a, "صوت الشيخ في الآية " + verse.n); })
+          .catch(function () { status.textContent = "ما قدرناش نقرأ مقطع الشيخ"; });
+      });
+    }));
     paint();
   }
 
