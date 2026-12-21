@@ -477,12 +477,12 @@
   function prepVals(lc, key) {
     var data = key ? SUBJ[state.key].data().lessons[key] || {} : lc;
     return {
-      goals: data.goals || [],
+      goals: (data.goals || []).slice(0, 3),
       intro: data.intro ? [data.intro] : [],
-      show: (data.summary && data.summary.length) ? data.summary :
-        (data.sections || []).map(function (x) {
-          return (x.h || "") + ((x.b || []).length ? " — " + x.b.join(" ") : ""); }),
-      eval: (data.evalQs || []).map(function (q) {
+      show: window.__prepShowLines ?
+        window.__prepShowLines(data.summary, data.sections) :
+        (data.summary || []).slice(0, 6),
+      eval: (data.evalQs || []).slice(0, 3).map(function (q) {
         return q.q + (q.a ? " — الإجابة: " + q.a : ""); })
     };
   }
@@ -581,6 +581,9 @@
         if (!open) {
           body.style.display = "";
           btn.setAttribute("aria-expanded", "true"); arrow.textContent = "▲";
+          setTimeout(function () {
+            btn.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 60);
         }
       });
       wrap.appendChild(btn); wrap.appendChild(body);
@@ -657,7 +660,14 @@
     } else {
       var head = el("div", "lab-panel-head");
       var back = el("button", "lab-btn", "العودة للدرس"); back.type = "button";
-      back.addEventListener("click", function () { state.view = null; render(); });
+      back.addEventListener("click", function () {
+      state.view = null; state.tree = false; render();
+      setTimeout(function () {
+        var prep = document.querySelector(".g7-prep");
+        if (prep) prep.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 60);
+    });
       head.appendChild(back);
       head.appendChild(el("h3", null, VIEWS[state.view] || ""));
       lmain.appendChild(head);
@@ -1139,7 +1149,13 @@
     tabs.forEach(function (tb) {
       var b = el("button", "lab-btn" + (t.tab === tb[0] ? " is-primary" : ""), tb[1]);
       b.type = "button";
-      b.addEventListener("click", function () { t.tab = tb[0]; render(); });
+      b.addEventListener("click", function () {
+        t.tab = tb[0]; render();
+        setTimeout(function () {
+          var h = document.querySelector(".g8-tools h2");
+          if (h) h.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      });
       tabRow.appendChild(b);
     });
     sec.appendChild(tabRow);
@@ -1218,7 +1234,7 @@
           "الدرس (" + (li + 1) + "): " + t);
         b.type = "button";
         b.addEventListener("click", function () {
-          state.door = d; state.lesson = li; state.view = null; state.tree = false;
+          state.door = d; state.lesson = li; state.view = null; state.tree = false; state.tools = null;
           render(); window.scrollTo(0, 0);
         });
         tree.appendChild(b);
@@ -1268,6 +1284,7 @@
       state.door = null; state.lesson = null; state.view = null; state.tree = false;
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (label === "الدروس") {
+      if (state.view === "tools" || state.view === "training") state.view = null;
       state.tree = true; render();
     } else if (label === "الأنشطة") {
       if (!state.door) {

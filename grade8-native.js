@@ -334,7 +334,7 @@
       b.setAttribute("role", "tab"); b.setAttribute("aria-selected", i === state.term ? "true" : "false");
       b.setAttribute("aria-label", i === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
       b.addEventListener("click", function () {
-        state.term = i; state.door = null; state.lesson = null; state.view = null; render();
+        state.term = i; state.door = null; state.lesson = null; state.view = null; state.tools = null; render();
       });
       bar.appendChild(b);
     });
@@ -449,9 +449,11 @@
       lc.prep.sections : (lc.sections || []);
   }
   function prepEvalQs(lc, label, term, door, lesson) {
-    var qs = (lc.evalQs || []).slice();
-    Object.keys(lc.open || {}).forEach(function (g) {
-      (lc.open[g] || []).forEach(function (it) { if (it && it.q) qs.push(it.q); });
+    /* التقويم لا يتجاوز ثلاثة أسئلة (عبدالله 2026-12-21) */
+    var qs = (lc.evalQs || []).slice(0, 3);
+    if (!qs.length) Object.keys(lc.open || {}).forEach(function (g) {
+      var it = (lc.open[g] || [])[0];
+      if (it && it.q && qs.length < 3) qs.push(it.q);
     });
     if (!qs.length) {
       try {
@@ -459,25 +461,22 @@
           qs = window.__QB8_UI.bank(QBKEY[label]).filter(function (it) {
             return it._term === term + 1 && it._doorNum === door &&
               it._lessonNum === lesson + 1;
-          }).slice(0, 8).map(function (it) { return it.q; });
+          }).slice(0, 3).map(function (it) { return it.q; });
       } catch (e) {}
     }
-    return qs;
+    return qs.slice(0, 3);
   }
   function prepOrig(lc, box, evalQs) {
-    if (box === "goals") return (lc.goals || []).join("\n");
+    if (box === "goals") return (lc.goals || []).slice(0, 3).join("\n");
     if (box === "intro")
-      return Array.isArray(lc.intro) ? lc.intro.join("\n") : (lc.intro || "");
+      return Array.isArray(lc.intro) ? lc.intro.slice(0, 2).join("\n") : (lc.intro || "");
     if (box === "show") {
-      /* العرض ملخص ما يكتبه الطالب في الكراسة (قرار عبدالله
-         2026-12-21): نقاط ملخص الدرس فقط، لا شرح الدرس الكامل */
-      var sum = (lc.summary || []).filter(function (x) { return x; });
-      if (sum.length)
-        return sum.map(function (x) { return "- " + x; }).join("\n");
-      return prepSections(lc).map(function (sec) {
-        return (sec.h || "") + ((sec.b || []).length ?
-          "\n" + sec.b.map(function (b) { return "- " + b; }).join("\n") : "");
-      }).join("\n\n");
+      /* العرض معتدل (عبدالله 2026-12-21): أهم ما يكتبه الطالب،
+         لا عناوين فقط ولا كل كلام الكتاب */
+      var lines = window.__prepShowLines ?
+        window.__prepShowLines(lc.summary, prepSections(lc)) :
+        (lc.summary || []).slice(0, 6);
+      return lines.map(function (x) { return "- " + x; }).join("\n");
     }
     return (evalQs || []).map(function (q, i) { return (i + 1) + ". " + q; }).join("\n");
   }
@@ -1794,7 +1793,14 @@
     var sec = el("section", "g8-tools");
     sec.style.cssText = "max-width:900px;margin:0 auto;padding:8px";
     var back = el("button", "lab-btn", state.door ? "العودة للدرس" : "العودة للمادة"); back.type = "button";
-    back.addEventListener("click", function () { state.tools = null; render(); });
+    back.addEventListener("click", function () {
+      state.tools = null; state.tree = false; render();
+      setTimeout(function () {
+        var prep = document.querySelector(".g8-panel .g8-prep");
+        if (prep) prep.scrollIntoView({ behavior: "smooth", block: "start" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 60);
+    });
     sec.appendChild(back);
     var h2 = el("h2", null, "أدوات تحضير الدرس — " + state.label);
     h2.style.cssText = "font-size:24px;color:#1a2b45;margin:10px 0";
@@ -1804,7 +1810,13 @@
     TOOL_TABS.forEach(function (tb) {
       var b = el("button", "lab-btn" + (t.tab === tb[0] ? " is-primary" : ""), tb[1]);
       b.type = "button";
-      b.addEventListener("click", function () { t.tab = tb[0]; render(); });
+      b.addEventListener("click", function () {
+        t.tab = tb[0]; render();
+        setTimeout(function () {
+          var h = document.querySelector(".g8-tools h2");
+          if (h) h.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 60);
+      });
       tabs.appendChild(b);
     });
     sec.appendChild(tabs);
@@ -2092,24 +2104,16 @@
           return ul;
         }
         function prepOrigEl(box) {
-          if (box === "goals") return prepList(lc.goals || []);
+          if (box === "goals") return prepList((lc.goals || []).slice(0, 3));
           if (box === "intro") return lc.intro ?
-            (Array.isArray(lc.intro) ? prepList(lc.intro) : el("p", null, lc.intro)) :
+            (Array.isArray(lc.intro) ? prepList(lc.intro.slice(0, 2)) : el("p", null, lc.intro)) :
             el("p", null, "لم يُعدّ بعد.");
           if (box === "show") {
-            /* ملخص ما يكتبه الطالب في الكراسة، لا الشرح الكامل */
-            var sum2 = (lc.summary || []).filter(function (x) { return x; });
-            if (sum2.length) return prepList(sum2);
-            var secs2 = prepSections(lc);
-            if (!secs2.length) return el("p", null, "لم يُعدّ بعد.");
-            var wrap2 = el("div");
-            secs2.forEach(function (sec) {
-              var h4 = el("h4", null, sec.h || "");
-              h4.style.cssText = "margin:10px 0 4px;color:#1a2b45;font-size:15px";
-              wrap2.appendChild(h4);
-              wrap2.appendChild(prepList(sec.b || []));
-            });
-            return wrap2;
+            var lines2 = window.__prepShowLines ?
+              window.__prepShowLines(lc.summary, prepSections(lc)) :
+              (lc.summary || []).slice(0, 6);
+            return lines2.length ? prepList(lines2) :
+              el("p", null, "لم يُعدّ بعد.");
           }
           return evalQs.length ? prepList(evalQs, true) :
             el("p", null, "لا أسئلة تقويم لهذا الدرس بعد.");
@@ -2237,6 +2241,9 @@
           btn.addEventListener("click", function () {
             state.prepBox = state.prepBox === box ? "" : box;
             boxPainters.forEach(function (f) { f(); });
+            if (state.prepBox === box) setTimeout(function () {
+              btn.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 60);
           });
           paintBox();
           wrap.appendChild(btn); wrap.appendChild(body);
@@ -2386,7 +2393,7 @@
           lb.appendChild(el("span", null, "الدرس (" + (i + 1) + "): " + l));
           lb.appendChild(el("em", "lab-live", "متاح"));
           lb.addEventListener("click", function () {
-            state.door = d; state.lesson = i; state.view = null; state.tree = false; render();
+            state.door = d; state.lesson = i; state.view = null; state.tree = false; state.tools = null; render();
             window.scrollTo(0, 0);
           });
           li.appendChild(lb); ul.appendChild(li);
@@ -3108,12 +3115,12 @@
     if (["الرئيسية","الدروس","الأنشطة","تدريب"].indexOf(label) < 0) return;
     e.preventDefault(); e.stopPropagation();
     if (label === "الرئيسية") {
-      if (state.door || state.view || state.tree) { state.door=null; state.lesson=null; state.view=null; state.tree=false; state.tools=null; render(); }
+      state.door=null; state.lesson=null; state.view=null; state.tree=false; state.tools=null; render();
       window.scrollTo({top:0,behavior:"smooth"});
     } else if (label === "الدروس") {
       if (state.soon) { toast("دروس هذه المادة قيد التجهيز"); return; }
-      /* تفتح قائمة الدروس فعليًا من أي مكان، لا تمرير فقط */
-      state.tree=true;
+      /* تفتح قائمة الدروس فعليًا من أي مكان، وتخرج من الأدوات أولًا */
+      state.tools=null; state.view=null; state.tree=true;
       state.openDoor = state.door ? state.door.n :
         ((progInfo().next || {}).door || {}).n || null;
       render();
@@ -3132,7 +3139,7 @@
         else toast("بنك أسئلة هذه المادة قيد الإعداد");
         syncNav(); return;
       }
-      state.view = "act";
+      state.view = "act"; state.tools = null;
       state.tree = false; render(); window.scrollTo({top:0,behavior:"smooth"});
     }
     syncNav();
@@ -3246,6 +3253,14 @@
         }
         panelEl.dataset.title = title;
         panelEl.dataset.box = box;
+        if (!headBtn.dataset.prepScroll) {
+          headBtn.dataset.prepScroll = "1";
+          headBtn.addEventListener("click", function () {
+            setTimeout(function () {
+              headBtn.scrollIntoView({ behavior: "smooth", block: "start" });
+            }, 80);
+          });
+        }
         var open = !!body;
         var wantDisplay = open ? "" : "none";
         if (panelEl.style.display !== wantDisplay)

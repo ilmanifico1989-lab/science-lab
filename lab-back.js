@@ -78,6 +78,8 @@
         document.body.classList.contains("ui-tree-open") ||
         document.querySelector(".g8-tree-wrap") ||
         vis(document.querySelector(".ui-wel-bg"))) d += 1;
+    /* أدوات التحضير أعمق من الدرس حتى يرجع منها إليه لا للرئيسية */
+    if (document.querySelector(".g8-tools")) d = Math.max(d, 3);
     return d;
   }
 
@@ -99,6 +101,13 @@
     }
     var viewBack = document.querySelector(".lab-panel-head .lab-btn");
     if (vis(viewBack)) { viewBack.click(); return true; }
+    /* من أدوات تحضير الدرس: زر عودتها نفسه يرجع للدرس/المادة */
+    var toolsBack = null;
+    document.querySelectorAll(".g8-tools > button").forEach(function (b) {
+      var t = (b.innerText || "").trim();
+      if (t === "العودة للدرس" || t === "العودة للمادة") toolsBack = b;
+    });
+    if (vis(toolsBack)) { toolsBack.click(); return true; }
     var panel = document.querySelector(".g8-panel");
     if (panel && panel.querySelector(".lab-lesson")) {
       var home = navBtn("الرئيسية"); if (home) { home.click(); return true; }
