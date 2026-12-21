@@ -316,7 +316,12 @@
       .replace(/منواه/g, "مناه").replace(/غدواه/g, "غداه")
       .replace(/ربوا/g, "ربا")
       /* همزة المد وهمزتا أأمنتم تُكتبان في التعرف ألفًا واحدة */
-      .replace(/ءا/g, "ا").replace(/اا/g, "ا")
+      .replace(/ءا/g, "ا")
+      /* المد المتصل والمنفصل (السماء 4 أو 6 حركات كما يقرؤها الشيخ)
+         قد يكتبه التعرف حرف مد مكررًا: السمااء، جااءنا، يقوول،
+         نذييير، فنرد التكرار لحرف واحد؛ يطبق على الطرفين بالتساوي */
+      .replace(/ا{2,}/g, "ا").replace(/و{2,}/g, "و")
+      .replace(/ي{2,}/g, "ي")
       .replace(/رءي/g, "راي") /* أرءيتم تُنطق وتُكتب أرأيتم */
       .replace(/باييكم/g, "بايكم").replace(/اييكم/g, "ايكم")
       .replace(/سيات/g, "سييت"); /* سيئت: همزتها على نبرة */
@@ -359,7 +364,8 @@
     if (exp === "ماوكم") add("ماءكم"); /* ماؤكم */
     if (exp === "شيء") { add("شيي"); add("شي"); }
     /* همزة آخر الكلمة عند الوقف قد يكتبها التعرف بلا همزة:
-       السماء/السما، بماء/بما، شركاء/شركا */
+       السماء/السما، بماء/بما، شركاء/شركا، وبمدها الطويل قبل الهمزة
+       قد يكتب ألفًا بعدها: السماءا، شركاءا */
     if (/ء$/.test(exp)) add(exp.slice(0, -1));
     /* حركة آخر الكلمة وصلًا يكتبها التعرف حرفًا أحيانًا:
        البصرَ/البصره، الملكُ/الملكو، القلمِ/القلمي، بيدهِ/بيدهي */
@@ -411,6 +417,13 @@
       if (SHAMSI.indexOf(m[3].charAt(0)) >= 0) {
         waslForms.push(pre + "ا" + rest);
         waslForms.push(pre + rest);
+        /* اللام الشمسية تُنطق حرفًا مشددًا كما يقرؤها الشيخ
+           (السماء = اسسماء، الدنيا = اددنيا) وقد يكتب التعرف
+           الشدة حرفًا مكررًا، مع اللام أو بلا لام */
+        var sh = m[3].charAt(0);
+        waslForms.push(pre + "ا" + sh + rest);
+        waslForms.push(pre + "ال" + sh + rest);
+        waslForms.push(pre + sh + rest);
       }
       waslForms.forEach(function (f) {
         add(f);
@@ -443,7 +456,15 @@
      نذيرمبين، مغفرتواجر، بلجوا، جعلكم، لهمغفرة، قجاءنا */
   function pairForms(a, b) {
     var forms = [];
-    function add(x) { if (x && forms.indexOf(x) < 0) forms.push(x); }
+    function add(x) {
+      if (!x) return;
+      if (forms.indexOf(x) < 0) forms.push(x);
+      /* صورة الدمج تمر بتطبيع التعرف نفسه: السماءالدنيا تُكتب
+         اسسمالدنيا بعد رد ءا لألف وتخفيف الشدة في pairMatch */
+      var t = x.replace(/ءا/g, "ا").replace(/ا{2,}/g, "ا")
+        .replace(/و{2,}/g, "و").replace(/ي{2,}/g, "ي");
+      if (forms.indexOf(t) < 0) forms.push(t);
+    }
     var aForms = [expNorm(a)].concat(a.alts || []);
     var bForms = [expNorm(b)].concat(b.alts || []);
     aForms.forEach(function (x) {
@@ -467,9 +488,14 @@
     return forms;
   }
   function bBareFirst(b) { return b.raw ? bareOf(b.raw) : expNorm(b); }
+  /* الشدة قد يكتبها التعرف حرفًا مكررًا (اسسماء، اددنيا، أمّن):
+     نخفف التكرار في كلام التعرف وحده قبل المقارنة، فلا يمر إلا
+     ما طابق النطق المطلوب بعد التخفيف */
+  function degem(s) { return (s || "").replace(/(.)\1+/g, "$1"); }
   function pairMatch(rec, a, b) {
     if (!a || !b) return false;
-    return pairForms(a, b).indexOf(rec) >= 0;
+    var forms = pairForms(a, b);
+    return forms.indexOf(rec) >= 0 || forms.indexOf(degem(rec)) >= 0;
   }
   function expNorm(e) { return typeof e === "string" ? e : e.expected; }
   /* مطابقة صارمة على النطق: لا تقارب حرفي ولا حذف «ال» ولا تجاوز.
@@ -478,7 +504,9 @@
     if (!rec || !exp) return false;
     if (rec === expNorm(exp)) return true;
     var alts = (typeof exp === "string" ? [] : exp.alts) || [];
-    return alts.indexOf(rec) >= 0;
+    if (alts.indexOf(rec) >= 0) return true;
+    var d = degem(rec);
+    return d !== rec && (d === expNorm(exp) || alts.indexOf(d) >= 0);
   }
   var FILLER = { "يعني": 1, "اه": 1, "امم": 1, "طيب": 1, "باهي": 1 };
   function advance(exp, start, rec) {
@@ -510,8 +538,10 @@
       if (i + 1 < rec.length && wordMatch(r + rec[i + 1], exp[pos])) { pos++; i++; continue; }
       if (i + 1 < rec.length &&
           wordMatch((r + rec[i + 1]).replace(/(.)\1/g, "$1"), exp[pos])) { pos++; i++; continue; }
-      if (pos + 1 < exp.length && pairMatch(r, exp[pos], exp[pos + 1])) { pos += 2; continue; }
+      /* الكلمة الواحدة قبل الدمج: صورة مدمجة مختصرة (السماء أن =
+         السما) لا يجوز أن تتجاوز كلمة لم تُنطق */
       if (wordMatch(r, exp[pos])) { pos++; continue; }
+      if (pos + 1 < exp.length && pairMatch(r, exp[pos], exp[pos + 1])) { pos += 2; continue; }
       return { pos: pos, error: { at: pos, heard: r } };
     }
     return { pos: pos, error: null };
