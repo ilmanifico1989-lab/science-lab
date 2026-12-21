@@ -147,12 +147,37 @@
      ولا تجاوز: أي كلمة غير مطابقة خطأ يوقف التسميع عند موضعها،
      فلا يستمر الطالب على خطأ ولا تُكشف كلمة لم ينطقها صح. */
   function wordMatch(rec, exp) {
-    return !!rec && !!exp && rec === exp;
+    if (!rec || !exp) return false;
+    if (rec === exp) return true;
+    /* التعرف قد يكتب «علىٰ» المنطوقة «علا»؛ نطقها واحد، فهي
+       اختلاف رسم في مخرجات التعرف لا خطأ تلاوة. لا تُقبل إلا
+       حيث المطلوب «على» بعينها، فلا تتسع المطابقة لغيرها. */
+    return exp === "علي" && rec === "علا";
   }
   var FILLER = { "يعني": 1, "اه": 1, "امم": 1, "طيب": 1, "باهي": 1 };
   function advance(exp, start, rec) {
-    var pos = start, i;
-    for (i = 0; i < rec.length && pos < exp.length; i++) {
+    var pos = start, i = 0;
+    /* مقطع التعرف النهائي الجديد قد يبدأ بإعادة آخر كلمات قيلت
+       صحيحة (تداخل المقاطع أو إعادة الطالب آخر عبارة قبل أن
+       يكمل، مثل «وهو» ثم «وهو على…»). هذه الإعادة ليست خطأ:
+       نتجاوز في أول المقطع فقط ما يطابق تمامًا الكلمات السابقة
+       لموضعنا، بشرط أن يتبعه المطلوب التالي أو ينتهي المقطع.
+       أي كلمة أخرى غير المطلوبة تبقى خطأ يوقف التسميع. */
+    if (start > 0 && rec.length) {
+      var maxK = Math.min(6, start, rec.length), k, j, ok;
+      for (k = maxK; k >= 1; k--) {
+        ok = true;
+        for (j = 0; j < k; j++)
+          if (!wordMatch(rec[j], exp[start - k + j])) { ok = false; break; }
+        if (!ok) continue;
+        if (k === rec.length || wordMatch(rec[k], exp[start]) ||
+            (k + 1 < rec.length && wordMatch(rec[k] + rec[k + 1], exp[start])) ||
+            (start + 1 < exp.length && rec[k] === exp[start] + exp[start + 1])) {
+          i = k; break;
+        }
+      }
+    }
+    for (; i < rec.length && pos < exp.length; i++) {
       var r = rec[i];
       if (!r || FILLER[r]) continue;
       /* تكرار الكلمة الصحيحة السابقة (تردد) لا يُحسب خطأ */
