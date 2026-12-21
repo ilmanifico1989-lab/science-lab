@@ -504,7 +504,11 @@
         want = false; unwatchExit(); return;
       }
       rec.lang = langs[langIdx];
-      rec.continuous = true; rec.interimResults = true;
+      /* جلسة قصيرة لا مستمرة: كروم أندرويد في الوضع المستمر يحبس
+         النتائج المؤقتة حتى يسكت الطالب، فتظهر الآيات دفعة بعد
+         الوقفة. بالجلسة القصيرة تتدفق المؤقتة كلمة كلمة أثناء
+         النطق، وعند الوقفة تأتي النهائية ونعاود الجلسة فورًا. */
+      rec.continuous = false; rec.interimResults = true;
       try { rec.maxAlternatives = 3; } catch (e) {}
       var started = false;
       rec.onstart = function () {
@@ -532,14 +536,30 @@
            لكنها مؤقتة: إن تغيّرت المؤقتة تراجعت، والحكم والوقف
            عند الخطأ يبقيان على النتيجة النهائية وحدها كما كانا. */
         if (want) {
-          var interim = "";
-          for (var j = e.results.length - 1; j >= 0; j--)
-            if (!e.results[j].isFinal) { interim = e.results[j][0].transcript; break; }
-          if (interim) {
-            var iw = interim.split(/\s+/).map(normFull).filter(Boolean);
-            var r = advance(exp, pos, iw);
-            if (r.pos !== prov) { prov = r.pos; paint(); }
-          } else if (prov !== pos) { prov = pos; paint(); }
+          var bestProv = pos, sawInterim = false;
+          for (var j = e.results.length - 1; j >= 0; j--) {
+            if (e.results[j].isFinal) continue;
+            sawInterim = true;
+            for (var a = 0; a < e.results[j].length; a++) {
+              var iw = e.results[j][a].transcript.split(/\s+/)
+                .map(normFull).filter(Boolean);
+              var r = advance(exp, pos, iw);
+              var p = r.pos;
+              /* الكلمة التي ما زالت تُنطق تأتي مؤقتًا ناقصة الحروف
+                 (تبا… تبارك): إن كانت بداية الكلمة المطلوبة بعينها
+                 أظهرناها في موضعها طول، وهي مؤقتة تتراجع إن تغيّرت
+                 المؤقتة، والحكم يبقى للنهائية وحدها. */
+              if (r.error && r.error.at < exp.length) {
+                var wantW = expNorm(exp[r.error.at]), gotW = r.error.heard;
+                if (gotW.length >= 3 && wantW.indexOf(gotW) === 0 &&
+                    gotW.length * 2 >= wantW.length) p = r.error.at + 1;
+              }
+              if (p > bestProv) bestProv = p;
+            }
+            break;
+          }
+          if (sawInterim && bestProv !== prov) { prov = bestProv; paint(); }
+          else if (!sawInterim && prov !== pos) { prov = pos; paint(); }
         }
       };
       rec.onerror = function (e) {
@@ -576,7 +596,7 @@
         if (watch) clearTimeout(watch);
         listening = false;
         if (want && pos < words.length)
-          timer = setTimeout(startSession, 120);
+          timer = setTimeout(startSession, 40);
         else {
           unwatchExit();
           if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
