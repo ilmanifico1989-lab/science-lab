@@ -72,6 +72,7 @@
       ".qr-tasmia{font-size:1.4rem;line-height:2.4;text-align:center}" +
       ".qr-tasmia .qr-w{color:transparent;border-bottom:2px dotted #999;border-radius:4px;padding:0 2px}" +
       ".qr-tasmia .qr-w.on{color:#0b6e4f;border-bottom-color:transparent}" +
+      ".qr-tasmia .qr-w.prov{color:#0b6e4f;opacity:.55;border-bottom-color:transparent}" +
       ".qr-tasmia .qr-w.hint{color:#b7791f;border-bottom-color:transparent}" +
       ".qr-tasmia .qr-w.next{border-bottom:3px solid #0f766e;background:#0f766e14}" +
       ".qr-tasmia .qr-w.err{border-bottom:3px solid #c0392b;background:#c0392b1f}" +
@@ -383,7 +384,7 @@
   function mountTasmia(box, data) {
     var words = wordsOf(data.verses || []);
     var exp = words; /* كل عنصر: expected على النطق + alts إملائية */
-    var pos = 0, hintSet = {}, rec = null, listening = false, want = false;
+    var pos = 0, prov = 0, hintSet = {}, rec = null, listening = false, want = false;
     var langIdx = 0, fails = 0, timer = null, watch = null, errAt = -1;
     var langs = ["ar-SA", "ar", "ar-EG"];
     var meta = el("div", "qr-meta",
@@ -410,16 +411,18 @@
       }
     });
     function paint(note) {
+      var shown = Math.max(pos, prov);
       spans.forEach(function (s, i) {
         s.classList.toggle("on", i < pos);
-        s.classList.toggle("hint", !!hintSet[i]);
-        s.classList.toggle("next", i === pos && i !== errAt);
+        s.classList.toggle("prov", i >= pos && i < prov);
+        s.classList.toggle("hint", !!hintSet[i] && i >= shown);
+        s.classList.toggle("next", i === shown && i !== errAt);
         s.classList.toggle("err", i === errAt);
       });
       nums.forEach(function (n) {
-        n.el.style.visibility = pos > n.upto ? "visible" : "hidden";
+        n.el.style.visibility = shown > n.upto ? "visible" : "hidden";
       });
-      if (spans[pos]) spans[pos].scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (spans[shown]) spans[shown].scrollIntoView({ block: "nearest", behavior: "smooth" });
       status.textContent = note || (pos >= words.length
         ? "أحسنت، ما شاء الله — أكملت التسميع، وظهرت الآيات كاملة في مواضعها"
         : "ظهرت " + pos + " من " + words.length + " كلمة — أكمل على مهلك");
@@ -436,7 +439,7 @@
             (r.pos === best.pos && best.error && !r.error)) best = r;
       });
       if (!best) return;
-      pos = best.pos;
+      pos = best.pos; prov = pos;
       if (best.error && pos < words.length) {
         errAt = best.error.at;
         want = false; clearTimers(); unwatchExit();
@@ -512,8 +515,6 @@
       };
       rec.onresult = function (e) {
         fails = 0;
-        /* المؤقت يُعرض للطالب فقط ولا يُحكم به؛ الحكم والوقف عند
-           الخطأ على النتيجة النهائية وحدها */
         var shown = [];
         for (var c = 0; c < e.results.length; c++)
           shown.push(e.results[c][0].transcript);
@@ -525,6 +526,20 @@
             alts.push(e.results[i][k].transcript);
           applyFinal(alts);
           if (!want) break;
+        }
+        /* المتابعة الفورية: الكلمات المطابقة تمامًا في النتيجة
+           المؤقتة تظهر في مواضعها مباشرة بلا انتظار نهاية المقطع،
+           لكنها مؤقتة: إن تغيّرت المؤقتة تراجعت، والحكم والوقف
+           عند الخطأ يبقيان على النتيجة النهائية وحدها كما كانا. */
+        if (want) {
+          var interim = "";
+          for (var j = e.results.length - 1; j >= 0; j--)
+            if (!e.results[j].isFinal) { interim = e.results[j][0].transcript; break; }
+          if (interim) {
+            var iw = interim.split(/\s+/).map(normFull).filter(Boolean);
+            var r = advance(exp, pos, iw);
+            if (r.pos !== prov) { prov = r.pos; paint(); }
+          } else if (prov !== pos) { prov = pos; paint(); }
         }
       };
       rec.onerror = function (e) {
@@ -561,7 +576,7 @@
         if (watch) clearTimeout(watch);
         listening = false;
         if (want && pos < words.length)
-          timer = setTimeout(startSession, 350);
+          timer = setTimeout(startSession, 120);
         else {
           unwatchExit();
           if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
@@ -600,13 +615,13 @@
     }
     ctl.appendChild(btn("أظهر الكلمة التالية", false, function () {
       if (pos < words.length) {
-        hintSet[pos] = true; pos++; errAt = -1;
+        hintSet[pos] = true; pos++; prov = pos; errAt = -1;
         status.classList.remove("qr-err");
         paint();
       }
     }));
     ctl.appendChild(btn("إعادة من الأول", false, function () {
-      stopAll(); pos = 0; hintSet = {}; errAt = -1;
+      stopAll(); pos = 0; prov = 0; hintSet = {}; errAt = -1;
       status.classList.remove("qr-err"); heard.textContent = "";
       paint();
     }));
