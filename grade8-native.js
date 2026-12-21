@@ -429,7 +429,7 @@
      جهاز المعلم (localStorage) مع زر استعادة الأصل، والأصل نفسه
      من بيانات الدرس لا يُمس. نفس الآلية لعلوم ثامن أسفل الملف. */
   var PREP_BOXES = [["goals", "أهداف الدرس"], ["intro", "مقدمة / تمهيد"],
-    ["show", "عرض الدرس (ما يكتبه الطالب في الكراسة)"], ["eval", "التقويم"]];
+    ["show", "عرض الدرس"], ["eval", "التقويم"]];
   function prepEdits() {
     try { return JSON.parse(localStorage.getItem("g8-prep-edit.v1") || "{}") || {}; }
     catch (e) { return {}; }
@@ -469,11 +469,17 @@
     if (box === "goals") return (lc.goals || []).join("\n");
     if (box === "intro")
       return Array.isArray(lc.intro) ? lc.intro.join("\n") : (lc.intro || "");
-    if (box === "show")
+    if (box === "show") {
+      /* العرض ملخص ما يكتبه الطالب في الكراسة (قرار عبدالله
+         2026-12-21): نقاط ملخص الدرس فقط، لا شرح الدرس الكامل */
+      var sum = (lc.summary || []).filter(function (x) { return x; });
+      if (sum.length)
+        return sum.map(function (x) { return "- " + x; }).join("\n");
       return prepSections(lc).map(function (sec) {
         return (sec.h || "") + ((sec.b || []).length ?
           "\n" + sec.b.map(function (b) { return "- " + b; }).join("\n") : "");
       }).join("\n\n");
+    }
     return (evalQs || []).map(function (q, i) { return (i + 1) + ". " + q; }).join("\n");
   }
   function prepLines(text) {
@@ -564,11 +570,9 @@
       escHtml(ORD[les.door.n - 1] || les.door.n) + ": " + escHtml(les.door.t) + "</p>" +
       boxHtml("goals", "أهداف الدرس") +
       boxHtml("intro", "مقدمة / تمهيد") +
-      boxHtml("show", "عرض الدرس (ما يكتبه الطالب في الكراسة)") +
+      boxHtml("show", "عرض الدرس") +
       boxHtml("eval", "التقويم") +
-      "<h2>ملخص الدرس</h2><ul>" +
-      (lc.summary || []).map(function (g) { return "<li>" + escHtml(g) + "</li>"; }).join("") +
-      "</ul></body></html>";
+      "</body></html>";
     var a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff" + h],
       { type: "application/msword" }));
@@ -985,7 +989,7 @@
       escHtml(vals["الفصل"]) + " — التاريخ: " + escHtml(vals["التاريخ"]) + "</p>" +
       sec("أهداف الدرس", vals["الأهداف"]) +
       sec("مقدمة / تمهيد", vals["التمهيد"]) +
-      sec("عرض الدرس (ما يكتبه الطالب في الكراسة)", vals["المحتوى"]) +
+      sec("عرض الدرس", vals["المحتوى"]) +
       sec("التقويم", vals["التقويم"]);
   }
   function fieldRow(label, input) {
@@ -1856,6 +1860,9 @@
             (Array.isArray(lc.intro) ? prepList(lc.intro) : el("p", null, lc.intro)) :
             el("p", null, "لم يُعدّ بعد.");
           if (box === "show") {
+            /* ملخص ما يكتبه الطالب في الكراسة، لا الشرح الكامل */
+            var sum2 = (lc.summary || []).filter(function (x) { return x; });
+            if (sum2.length) return prepList(sum2);
             var secs2 = prepSections(lc);
             if (!secs2.length) return el("p", null, "لم يُعدّ بعد.");
             var wrap2 = el("div");
@@ -1872,7 +1879,7 @@
         }
         var prepId = state.label + "|" + key;
         if (state.prepFor !== prepId) {
-          state.prepFor = prepId; state.prepOpen = false; state.prepBox = "goals";
+          state.prepFor = prepId; state.prepOpen = true; state.prepBox = "goals";
         }
         var prep = el("section", "g8-prep");
         prep.setAttribute("aria-label", "أدوات تحضير الدرس");
@@ -1937,7 +1944,7 @@
           var editDiv = el("div");
           editDiv.style.display = "none";
           var hint = el("p", null, box === "show" ?
-            "عدّل ما يكتبه الطالب في الكراسة: عنوان القسم في سطر، وكل نقطة في سطر يبدأ بـ«- »." :
+            "عدّل ملخص ما يكتبه الطالب في الكراسة: كل نقطة في سطر يبدأ بـ«- »." :
             "كل نقطة أو سؤال في سطر وحده. الحفظ في جهازك فقط، والأصل يرجع بزر استعادة الأصل.");
           hint.style.cssText = "color:#4a5b73;font-size:13px;margin:10px 0 6px";
           editDiv.appendChild(hint);
