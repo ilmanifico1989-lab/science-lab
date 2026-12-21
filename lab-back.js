@@ -23,9 +23,10 @@
     ".lab-backbtn.show{display:flex}" +
     ".lab-backbtn:active{transform:scale(.95)}" +
     ".lab-backbtn svg{flex:none}" +
-    "@keyframes labNavIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}" +
-    ".g8-panel,.lab-lesson,.hd{animation:labNavIn .2s ease-out}" +
-    "@media (prefers-reduced-motion:reduce){.g8-panel,.lab-lesson,.hd{animation:none}}";
+    /* بلا حركة دخول: كانت تبدأ بشفافية صفر على كل شاشة معاد رسمها
+       فتظهر رمشة عند التنقل (ملاحظة عبدالله 2026-12-21) */
+    ".g8-panel,.lab-lesson,.hd{animation:none!important}" +
+    "html{background:#e9dfc9}";
   document.head.appendChild(css);
 
   var btn = document.createElement("button");
