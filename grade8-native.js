@@ -123,6 +123,7 @@
     ex: ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     summary: ico('<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>'),
     map: ico('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 10.5 15M15.5 7.5 13.5 15M9 6h6"/>'),
+    sol: ico('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M8 7h8M8 11h5"/>'),
     bank: ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17h.01"/>'),
     practical: ico('<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>'),
     game: ico('<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 12v3M6.5 13.5h3M16 12h.01M18 15h.01"/>'),
@@ -157,7 +158,7 @@
     closeNative();
     document.documentElement.classList.add("g8-open");
     state = { label: label, s: SUBJ[label] || null, soon: !!soon, term: 0,
-      door: null, lesson: null, view: null, slide: 0, zoom: 1, tree: false, openDoor: null, tools: null };
+      door: null, lesson: null, view: null, slide: 0, zoom: 1, tree: false, openDoor: null };
     panel = el("section", "g8-panel");
     panel.setAttribute("aria-label", label + " — الصف الثامن");
     var c = btn ? getComputedStyle(btn).getPropertyValue("--sc").trim() : "";
@@ -400,242 +401,12 @@
     });
     return wrap;
   }
-  /* أدوات تحضير الدرس لباقي مواد ثامن بآلية العلوم نفسها
-     (ملاحظة عبدالله 2026-12-21): صفحة كاملة بتبويبات العلوم
-     السبعة — الأهداف، التمهيد، الخطة الدراسية، تقسيم الدروس،
-     الدرجات، الأسئلة والأجوبة، الاختبارات — من بيانات المادة
-     الفعلية وبنك أسئلتها، لا زرًا ميتًا ولا صفحة علوم. */
-  var QBKEY = { "الرياضيات": "math", "اللغة العربية": "arabic",
-    "اللغة الإنجليزية": "english", "التربية الإسلامية": "islamic",
-    "القرآن الكريم": "quran", "الحاسوب": "computer",
-    "الجغرافيا": "geography", "التاريخ": "history" };
-  var TOOL_TABS = [
-    ["goals", "الأهداف", "أهداف كل درس."],
-    ["intro", "التمهيد", "أفكار التمهيد لكل درس."],
-    ["plan", "الخطة الدراسية", "الخطة الدراسية والتوزيع الزمني."],
-    ["split", "تقسيم الدروس", "تقسيم الدروس على الحصص والأسابيع."],
-    ["grades", "الدرجات", "توزيع الدرجات ومعايير التقييم."],
-    ["qa", "الأسئلة والأجوبة", "الأسئلة الرسمية وأجوبتها (للأستاذ فقط)."],
-    ["exams", "الاختبارات", "تحضير الاختبارات وطباعتها."]
-  ];
-  function allLessons(termIdx) {
-    var out = [];
-    (state.s.terms()[termIdx] || []).forEach(function (d) {
-      d.lessons.forEach(function (l, li) {
-        out.push({ door: d, lesson: li, title: l,
-          key: (termIdx + 1) + ":" + d.n + "." + (li + 1) });
-      });
-    });
-    return out;
-  }
-  function toolLc(key) {
-    return (state.s.lc() || {})[state.s.lcKey(key)] || {};
-  }
-  function openTools(tab) {
-    if (state.soon || !state.s) { toast("هذه المادة قيد التجهيز"); return; }
-    var cur = (state.door && state.lesson != null) ?
-      (state.term + 1) + ":" + state.door.n + "." + (state.lesson + 1) : null;
-    state.tools = { tab: tab || "goals",
-      term: state.term, key: cur || (allLessons(state.term)[0] || {}).key };
-    state.tree = false;
-    render(); window.scrollTo(0, 0);
-  }
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  }
-  function downloadPlan(les, lc) {
-    var secs = (lc.prep && (lc.prep.sections || []).length) ?
-      lc.prep.sections : (lc.sections || []);
-    var h = "<html dir=\"rtl\" lang=\"ar\"><head><meta charset=\"utf-8\">" +
-      "<title>تحضير درس</title></head><body style=\"font-family:sans-serif\">" +
-      "<h1>تحضير درس: " + escHtml(les.title) + "</h1>" +
-      "<p>" + escHtml(state.label) + " — الصف الثامن — الباب " +
-      escHtml(ORD[les.door.n - 1] || les.door.n) + ": " + escHtml(les.door.t) + "</p>" +
-      "<h2>أهداف الدرس</h2><ul>" +
-      (lc.goals || []).map(function (g) { return "<li>" + escHtml(g) + "</li>"; }).join("") +
-      "</ul><h2>مقدمة / تمهيد</h2>" +
-      (Array.isArray(lc.intro) ? "<ul>" + lc.intro.map(function (g) {
-        return "<li>" + escHtml(g) + "</li>"; }).join("") + "</ul>"
-        : "<p>" + escHtml(lc.intro || "لم تُعد بعد.") + "</p>") +
-      "<h2>عرض الدرس</h2>" + secs.map(function (s) {
-        return "<h3>" + escHtml(s.h || "") + "</h3><ul>" +
-          (s.b || []).map(function (b) { return "<li>" + escHtml(b) + "</li>"; }).join("") +
-          "</ul>"; }).join("") +
-      "<h2>ملخص الدرس</h2><ul>" +
-      (lc.summary || []).map(function (g) { return "<li>" + escHtml(g) + "</li>"; }).join("") +
-      "</ul></body></html>";
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + h],
-      { type: "application/msword" }));
-    a.download = "تحضير-" + state.label + "-" + les.title + ".doc";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
-  }
-  function renderTools() {
-    var t = state.tools;
-    var sec = el("section", "g8-tools");
-    sec.style.cssText = "max-width:900px;margin:0 auto;padding:8px";
-    var back = el("button", "lab-btn", "العودة للمادة"); back.type = "button";
-    back.addEventListener("click", function () { state.tools = null; render(); });
-    sec.appendChild(back);
-    var h2 = el("h2", null, "أدوات تحضير الدرس — " + state.label);
-    h2.style.cssText = "font-size:24px;color:#1a2b45;margin:10px 0";
-    sec.appendChild(h2);
-    var tabs = el("div");
-    tabs.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px";
-    TOOL_TABS.forEach(function (tb) {
-      var b = el("button", "lab-btn" + (t.tab === tb[0] ? " is-primary" : ""), tb[1]);
-      b.type = "button";
-      b.addEventListener("click", function () { t.tab = tb[0]; render(); });
-      tabs.appendChild(b);
-    });
-    sec.appendChild(tabs);
-    var cur = TOOL_TABS.filter(function (tb) { return tb[0] === t.tab; })[0];
-    var card = el("div");
-    card.style.cssText = "background:#fff;border:1px solid #dbe4f0;border-radius:14px;padding:16px";
-    var h3 = el("h3", null, cur[1]);
-    h3.style.cssText = "margin:0 0 6px;color:#1a2b45";
-    card.appendChild(h3);
-    var hint = el("p", null, cur[2]);
-    hint.style.cssText = "color:#4a5b73;margin:0 0 10px";
-    card.appendChild(hint);
-    var lessons = allLessons(t.term);
-    var les = lessons.filter(function (l) { return l.key === t.key; })[0] ||
-      lessons[0] || null;
-    if (les) t.key = les.key;
-    function lessonPicker() {
-      var wrap = el("div");
-      var row = el("div");
-      row.style.cssText = "display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap";
-      [0, 1].forEach(function (ti) {
-        var b = el("button", "lab-btn" + (t.term === ti ? " is-primary" : ""),
-          ti === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
-        b.type = "button";
-        b.addEventListener("click", function () {
-          t.term = ti; t.key = (allLessons(ti)[0] || {}).key; render();
-        });
-        row.appendChild(b);
-      });
-      wrap.appendChild(row);
-      var lab = el("label", null, "الدرس: ");
-      lab.style.cssText = "display:block;margin-bottom:10px";
-      var sel = document.createElement("select");
-      sel.style.cssText = "font:inherit;padding:6px;border-radius:8px;max-width:100%";
-      lessons.forEach(function (l) {
-        var o = document.createElement("option");
-        o.value = l.key;
-        o.textContent = "الباب " + (ORD[l.door.n - 1] || l.door.n) + ": " +
-          l.door.t + " / الدرس (" + (l.lesson + 1) + "): " + l.title;
-        if (les && l.key === les.key) o.selected = true;
-        sel.appendChild(o);
-      });
-      sel.addEventListener("change", function () { t.key = sel.value; render(); });
-      lab.appendChild(sel); wrap.appendChild(lab);
-      return wrap;
-    }
-    function list(items) {
-      if (!items || !items.length) return el("p", null, "لم تُعد بعد.");
-      var ul = el("ul");
-      ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.95";
-      items.forEach(function (x) { ul.appendChild(el("li", null, x)); });
-      return ul;
-    }
-    if (t.tab === "goals" || t.tab === "intro") {
-      card.appendChild(lessonPicker());
-      var lc = les ? toolLc(les.key) : {};
-      card.appendChild(list(t.tab === "goals" ? (lc.goals || []) :
-        (Array.isArray(lc.intro) ? lc.intro :
-          (lc.intro ? [lc.intro] : []))));
-      var dl = el("button", "lab-btn is-primary", "تنزيل تحضير الدرس (Word)");
-      dl.type = "button"; dl.style.marginTop = "14px";
-      dl.addEventListener("click", function () { if (les) downloadPlan(les, lc); });
-      card.appendChild(dl);
-      var note = el("p", null,
-        "يتضمن الملف الأهداف والتمهيد ومحتوى الدرس والملخص من بيانات الدرس الفعلية.");
-      note.style.cssText = "color:#4a5b73";
-      card.appendChild(note);
-    } else if (t.tab === "plan" || t.tab === "split") {
-      [0, 1].forEach(function (ti) {
-        var hh = el("h4", null, ti === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
-        hh.style.cssText = "color:#1a2b45;margin:12px 0 6px";
-        card.appendChild(hh);
-        var ul = el("ul");
-        ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.95";
-        (state.s.terms()[ti] || []).forEach(function (d) {
-          ul.appendChild(el("li", null, "الباب " + (ORD[d.n - 1] || d.n) + ": " +
-            d.t + " — " + d.lessons.length + " دروس" +
-            (t.tab === "plan" ? " (" + d.lessons.join("، ") + ")" : "")));
-        });
-        card.appendChild(ul);
-      });
-    } else if (t.tab === "grades") {
-      var gk = "g8-tools-grades." + state.label;
-      var ta = document.createElement("textarea");
-      ta.style.cssText = "width:100%;min-height:220px;font:inherit;padding:10px;" +
-        "border-radius:10px;border:1px solid #cfd8e6;box-sizing:border-box";
-      ta.placeholder = "لا يوجد محتوى بعد. سيُضاف هنا.";
-      ta.setAttribute("aria-label", "الدرجات");
-      try { ta.value = localStorage.getItem(gk) || ""; } catch (e) {}
-      ta.addEventListener("input", function () {
-        try { localStorage.setItem(gk, ta.value); } catch (e) {}
-      });
-      card.appendChild(ta);
-      var gn = el("p", null, "يُحفظ ما تكتبه هنا في جهازك تلقائيًا.");
-      gn.style.cssText = "color:#4a5b73";
-      card.appendChild(gn);
-    } else if (t.tab === "qa") {
-      card.appendChild(lessonPicker());
-      var items = [];
-      try {
-        if (window.__QB8_UI && QBKEY[state.label])
-          items = window.__QB8_UI.bank(QBKEY[state.label]).filter(function (it) {
-            return les && it._term === t.term + 1 &&
-              it._doorNum === les.door.n && it._lessonNum === les.lesson + 1;
-          });
-      } catch (e) {}
-      if (!items.length) {
-        var lc2 = les ? toolLc(les.key) : {};
-        var qs = (lc2.evalQs || []).slice();
-        Object.keys(lc2.open || {}).forEach(function (g) {
-          (lc2.open[g] || []).forEach(function (it) {
-            if (it && it.q) qs.push(it.q + (it.a ? " — الإجابة: " + it.a : ""));
-          });
-        });
-        card.appendChild(list(qs));
-      } else {
-        var ol = el("ol");
-        ol.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.95";
-        items.forEach(function (it) {
-          ol.appendChild(el("li", null, (it.type ? "(" + it.type + ") " : "") +
-            it.q + (it.a ? " — الإجابة: " + it.a : " — الإجابة قيد الإعداد")));
-        });
-        card.appendChild(ol);
-      }
-    } else if (t.tab === "exams") {
-      var ex = el("button", "lab-btn is-primary", "إنشاء اختبار من البنك");
-      ex.type = "button";
-      ex.addEventListener("click", function () {
-        if (window.__QB8_UI && QBKEY[state.label])
-          window.__QB8_UI.openExamBuilder(QBKEY[state.label]);
-        else toast("بنك أسئلة هذه المادة قيد الإعداد");
-      });
-      card.appendChild(ex);
-      var en = el("p", null,
-        "اختر الأبواب والدروس والأنواع والعدد والدرجات، واطبع الاختبار ونسخة الإجابات منفصلتين.");
-      en.style.cssText = "color:#4a5b73";
-      card.appendChild(en);
-    }
-    sec.appendChild(card);
-    panel.appendChild(sec);
-  }
   function render() {
     document.documentElement.classList.toggle("g8-tool", !!state.view);
     panel.innerHTML = "";
     panel.appendChild(hero());
     if (!state.door) panel.appendChild(statsBar());
     if (state.soon) renderSoon();
-    else if (state.tools) renderTools();
     else if (!state.door) renderDoors();
     else renderLesson();
     document.querySelectorAll(".g8-tree-wrap").forEach(function (w) { w.remove(); });
@@ -686,7 +457,7 @@
     setTimeout(function(){t.remove();},3200);
   }
   var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو المفهوم العام", video2: "شرح الكتاب خطوة خطوة",
-    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات",
+    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات", sol: "حلول التمارين",
     practical: "نشاط عملي", game: "لعبة تعليمية", review: "لعبة مراجعة", test: "اختبار الدرس",
     talqeen: "تلقين القرآن", tasmia: "تسميع القرآن" };
   function renderLesson() {
@@ -849,7 +620,9 @@
     [["summary", "ملخص الدرس", "a-blue"], ["map", "خريطة مفاهيم", "a-pink"],
      ["ex", "مثال محلول", "a-green"], ["practical", "نشاط عملي", "a-orange"],
      ["game", "لعبة تعليمية", "a-purple"], ["review", "لعبة مراجعة", "a-orange"],
-     ["bank", "أسئلة وتدريبات", "a-sky"], ["test", "اختبار الدرس", "a-purple"]].forEach(function (df) {
+     ["bank", "أسئلة وتدريبات", "a-sky"], ["test", "اختبار الدرس", "a-purple"]]
+     .concat(state.label === "الرياضيات" ? [["sol", "حلول التمارين", "a-green"]] : [])
+     .forEach(function (df) {
       var t = el("button", "lab-act-btn " + df[2] + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.innerHTML = ICONS[df[0]];
       t.appendChild(document.createTextNode(df[1]));
@@ -1339,6 +1112,25 @@
         d.appendChild(ul2); mapBox.appendChild(d);
       });
       st.appendChild(mapBox);
+    } else if (state.view === "sol") {
+      var exs = (window.__MATH8_EXERCISES || {})[lessonKey()] || [];
+      if (!exs.length) {
+        st.appendChild(el("div", "g8-soon", "لا تمرين كتاب تحت هذا الدرس؛ تمارين الباب تحت دروسها في الكتاب"));
+        return st;
+      }
+      exs.forEach(function (ex) {
+        st.appendChild(el("h3", "g8-vtitle", "تمرين " + ex.id + (ex.page ? " — صفحة " + ex.page : "")));
+        (ex.items || []).forEach(function (it, i) {
+          var q = el("div", "g8-q");
+          q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الحل"); rb.type = "button";
+          var ans = el("div", "g8-ans");
+          (it.steps || []).forEach(function (st2) { ans.appendChild(el("div", null, st2)); });
+          if (it.a) { var fin = el("div", null); fin.innerHTML = "<b>الإجابة: </b>"; fin.appendChild(document.createTextNode(it.a)); ans.appendChild(fin); }
+          rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          q.appendChild(rb); q.appendChild(ans); st.appendChild(q);
+        });
+      });
     } else if (state.view === "bank") {
       var open = lc.open || {};
       var bannerB = doneBanner(lc, x); st.appendChild(bannerB);
@@ -1590,14 +1382,15 @@
      تحجب الشريط فيبان ميتًا (ملاحظة عبدالله 2026-12-18) */
   document.addEventListener("click", function (e) {
     var pb = e.target.closest && e.target.closest("button");
-    var pbLabel = pb ? pb.textContent.trim() : "";
-    var toolTab = pbLabel === "أدوات تحضير الدرس" ? "goals" :
-      pbLabel === "الاختبارات" ? "exams" :
-      pbLabel === "التقارير والدرجات" ? "grades" : null;
-    if (toolTab && panel && state && !pb.closest(".g8-panel")) {
+    if (pb && panel && state && pb.textContent.trim() === "أدوات تحضير الدرس") {
       e.preventDefault(); e.stopPropagation();
       document.body.classList.remove("ui-sheet-open");
-      openTools(toolTab);
+      var prepBox = panel.querySelector(".g8-prep");
+      if (prepBox) {
+        prepBox.scrollIntoView({ behavior: "smooth", block: "start" });
+        var grid = prepBox.querySelector("div");
+        if (grid && grid.style.display === "none") prepBox.querySelector("button").click();
+      } else if (state.door && state.lesson != null) { state.view = null; render(); }
       return;
     }
     var nb = e.target.closest && e.target.closest(".lab-nav button");
@@ -1620,7 +1413,7 @@
     if (["الرئيسية","الدروس","الأنشطة","تدريب"].indexOf(label) < 0) return;
     e.preventDefault(); e.stopPropagation();
     if (label === "الرئيسية") {
-      if (state.door || state.view || state.tree) { state.door=null; state.lesson=null; state.view=null; state.tree=false; state.tools=null; render(); }
+      if (state.door || state.view || state.tree) { state.door=null; state.lesson=null; state.view=null; state.tree=false; render(); }
       window.scrollTo({top:0,behavior:"smooth"});
     } else if (label === "الدروس") {
       if (state.soon) { toast("دروس هذه المادة قيد التجهيز"); return; }
