@@ -322,98 +322,109 @@
     var items = bank(key);
     var sheet = openOverlay("التدريب العام — " + LABEL[key]);
     sheet.appendChild(el("p", "qb8-sub",
-      "أسئلة بنك المادة من جميع الأبواب للدراسة والمراجعة. " +
-      "صفِّ بالباب أو النوع، واخلط الترتيب متى شئت."));
+      "اختر أبوابًا ودروسًا أو حدّد الكل، ونوع الأسئلة وعددها، ثم ولّد التدريب."));
     if (!items.length) {
       sheet.appendChild(el("div", "qb8-soon",
         "أسئلة بنك هذه المادة قيد الإعداد، ويفتح تدريبها العام هنا عند اكتمالها."));
       return;
     }
-    var state = { door: 0, type: "الكل", order: items.slice(),
-      shuffled: false, limit: 60 };
-    var doorChips = el("div", "qb8-chips");
-    var typeChips = el("div", "qb8-chips");
-    var tools = el("div", "qb8-tools");
-    var count = el("span", "qb8-count", "");
+    var lessonBoxes = [], typeBoxes = [];
     var list = el("div", "qb8-list");
-
-    function chipRow(row, values, current, onPick) {
-      row.innerHTML = "";
-      values.forEach(function (v) {
-        var c = el("button", "qb8-chip" + (v.value === current ? " on" : ""), v.label);
-        c.type = "button";
-        c.addEventListener("click", function () { onPick(v.value); });
-        row.appendChild(c);
-      });
+    var count = el("span", "qb8-count", "");
+    function checkLab(text, checked) {
+      var lab = el("label", "qb8-check");
+      lab.style.cssText = "display:flex;gap:6px;align-items:center;margin:3px 0;line-height:1.7";
+      var cb = document.createElement("input"); cb.type = "checkbox";
+      cb.checked = !!checked;
+      lab.appendChild(cb);
+      lab.appendChild(el("span", null, text));
+      return { lab: lab, cb: cb };
     }
-    function paint() {
-      chipRow(doorChips,
-        [{ value: 0, label: "كل الأبواب" }].concat(doorsOf(items).map(function (d) {
-          return { value: d, label: doorLabel(key, d, items) };
-        })),
-        state.door, function (v) { state.door = v; state.limit = 60; paint(); });
-      chipRow(typeChips,
-        [{ value: "الكل", label: "كل الأنواع" }].concat(typesOf(items).map(function (t) {
-          return { value: t, label: t };
-        })),
-        state.type, function (v) { state.type = v; state.limit = 60; paint(); });
-      var shown = state.order.filter(function (it) {
-        return (!state.door || String(it._doorId) === String(state.door)) &&
-          (state.type === "الكل" || String(it.type || "أسئلة") === state.type);
-      });
-      count.textContent = shown.length + " سؤالًا" +
-        (state.shuffled ? " • مخلوطة" : "");
-      list.innerHTML = "";
-      if (!shown.length)
-        list.appendChild(el("div", "qb8-soon", "لا أسئلة بهذه التصفية بعد."));
-      /* بنك العلوم آلاف الأسئلة: عرض دفعات حتى لا يثقل الهاتف */
-      shown.slice(0, state.limit).forEach(function (it) {
-        list.appendChild(questionCard(it, key, true));
-      });
-      if (shown.length > state.limit) {
-        var more = el("button", "qb8-btn primary",
-          "عرض المزيد (" + (shown.length - state.limit) + " سؤالًا باقيًا)");
-        more.type = "button";
-        more.style.cssText = "width:100%;padding:13px;margin:8px 0";
-        more.addEventListener("click", function () {
-          state.limit += 60; paint();
+    [1, 2].forEach(function (term) {
+      var termItems = items.filter(function (it) { return it._term === term; });
+      if (!termItems.length) return;
+      sheet.appendChild(el("div", "qb8-label",
+        term === 1 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني"));
+      doorsOf(termItems).forEach(function (doorId) {
+        var doorItems = termItems.filter(function (it) {
+          return String(it._doorId) === String(doorId); });
+        if (!doorItems.length) return;
+        var dh = checkLab(doorLabel(key, doorId, items) +
+          " (" + doorItems.length + " سؤالًا)", true);
+        dh.lab.style.fontWeight = "800";
+        sheet.appendChild(dh.lab);
+        var mine = [];
+        var seen = {};
+        doorItems.forEach(function (it) {
+          var lk = it._term + ":" + it._doorNum + "." + it._lessonNum;
+          if (seen[lk]) return; seen[lk] = true;
+          var n = doorItems.filter(function (x) {
+            return x._lessonNum === it._lessonNum; }).length;
+          var row = checkLab("الدرس (" + it._lessonNum + "): " +
+            it._lessonTitle + " (" + n + ")", true);
+          row.lab.style.marginInlineStart = "18px";
+          row.cb.dataset.lesson = lk;
+          sheet.appendChild(row.lab);
+          lessonBoxes.push(row.cb); mine.push(row.cb);
         });
-        list.appendChild(more);
-      }
+        dh.cb.addEventListener("change", function () {
+          mine.forEach(function (cb) { cb.checked = dh.cb.checked; }); });
+      });
+    });
+    sheet.appendChild(el("div", "qb8-label", "نوع السؤال"));
+    typesOf(items).forEach(function (t) {
+      var row = checkLab(t + " (" + items.filter(function (it) {
+        return String(it.type || "أسئلة") === t; }).length + ")", true);
+      row.cb.dataset.type = t;
+      sheet.appendChild(row.lab); typeBoxes.push(row.cb);
+    });
+    var tools = el("div", "qb8-tools");
+    tools.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0";
+    var numLab = el("label", null, "عدد الأسئلة: ");
+    var num = document.createElement("input");
+    num.type = "number"; num.min = "1"; num.value = "20";
+    num.style.cssText = "width:80px;font:inherit;padding:6px;border-radius:8px";
+    numLab.appendChild(num); tools.appendChild(numLab);
+    function mk(label, cls, fn) {
+      var b = el("button", "qb8-btn" + (cls ? " " + cls : ""), label);
+      b.type = "button"; b.addEventListener("click", fn);
+      tools.appendChild(b); return b;
     }
-    var shuffleBtn = el("button", "qb8-btn primary", "خلط الأسئلة");
-    shuffleBtn.type = "button";
-    shuffleBtn.addEventListener("click", function () {
-      state.order = shuffle(items);
-      state.shuffled = true;
-      paint();
-    });
-    var orderBtn = el("button", "qb8-btn", "الترتيب الأصلي");
-    orderBtn.type = "button";
-    orderBtn.addEventListener("click", function () {
-      state.order = items.slice();
-      state.shuffled = false;
-      paint();
-    });
-    var showAll = el("button", "qb8-btn", "إظهار كل الإجابات");
-    showAll.type = "button";
+    mk("تحديد الكل", "", function () {
+      lessonBoxes.concat(typeBoxes).forEach(function (cb) { cb.checked = true; }); });
+    mk("إلغاء الكل", "", function () {
+      lessonBoxes.concat(typeBoxes).forEach(function (cb) { cb.checked = false; }); });
     var allOn = false;
-    showAll.addEventListener("click", function () {
-      allOn = !allOn;
-      setAllAnswers(list, allOn);
+    var showAll = mk("إظهار كل الإجابات", "", function () {
+      allOn = !allOn; setAllAnswers(list, allOn);
       showAll.textContent = allOn ? "إخفاء كل الإجابات" : "إظهار كل الإجابات";
     });
-    tools.appendChild(shuffleBtn);
-    tools.appendChild(orderBtn);
-    tools.appendChild(showAll);
+    function generate() {
+      var lessons = lessonBoxes.filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.dataset.lesson; });
+      var types = typeBoxes.filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.dataset.type; });
+      var pool = items.filter(function (it) {
+        return lessons.indexOf(it._term + ":" + it._doorNum + "." +
+          it._lessonNum) >= 0 &&
+          types.indexOf(String(it.type || "أسئلة")) >= 0;
+      });
+      var want = Math.max(1, parseInt(num.value, 10) || 20);
+      var picked = shuffle(pool).slice(0, want);
+      count.textContent = picked.length + " سؤالًا من " + pool.length + " متاحًا";
+      list.innerHTML = "";
+      if (!picked.length)
+        list.appendChild(el("div", "qb8-soon",
+          "لا أسئلة بهذا الاختيار؛ حدّد دروسًا وأنواعًا أولًا."));
+      picked.forEach(function (it) {
+        list.appendChild(questionCard(it, key, true)); });
+      allOn = false; showAll.textContent = "إظهار كل الإجابات";
+    }
+    mk("توليد التدريب", "primary", generate);
     tools.appendChild(count);
-    sheet.appendChild(el("div", "qb8-label", "الباب"));
-    sheet.appendChild(doorChips);
-    sheet.appendChild(el("div", "qb8-label", "نوع السؤال"));
-    sheet.appendChild(typeChips);
     sheet.appendChild(tools);
     sheet.appendChild(list);
-    paint();
+    generate();
   }
 
   /* ---------- 3) إنشاء اختبار من البنك (للأستاذ فقط) ---------- */
@@ -735,102 +746,61 @@
   }
   function sync() {
     if (overlay) return;
+    /* عبدالله 2026-12-21: لا أيقونتا تدريب عام/إنشاء اختبار في
+       واجهة المواد؛ التدريب في خانة التدريب والاختبار في الأدوات */
+    document.querySelectorAll(".qb8-entry").forEach(function (e) { e.remove(); });
     var panel = document.querySelector(".g8-panel");
     var lessonEl = panel ? panel.querySelector(".lab-lesson")
       : document.querySelector(".lab-lesson");
-    /* مدخل مادة سابقة لا يبقى في DOM مخفيًا عند تبديل المادة
-       (كالوطنية خارج الخدمة): المدخل الصحيح وحده في حاويته. */
-    document.querySelectorAll(".qb8-entry").forEach(function (entry) {
-      var valid = panel ? panel.contains(entry)
-        : (!lessonEl && entry.closest(".hd"));
-      if (!valid) entry.remove();
-    });
-
-    /* شاشة درس: خانة بنك الدرس تحت الدرس */
-    if (lessonEl) {
-      var key = null, grade8 = true;
-      if (panel) {
-        var aria = panel.getAttribute("aria-label") || "";
-        var label = aria.replace(/\s*—.*$/, "").trim();
-        key = SUBJ[label] || null;
-      } else {
-        key = "science";
-        grade8 = scienceGrade8();
-      }
-      if (!key) return;
-      var chipEl = lessonEl.querySelector(".lab-chip-ch");
-      var parsed = parseChip(chipEl ? chipEl.textContent : "");
-      if (parsed.door && parsed.doorTitle)
-        cacheDoorTitle(key, parsed.door, parsed.doorTitle);
-      var noEl = lessonEl.querySelector(".lab-no");
-      var lessonNo = noEl ? parseInt((noEl.textContent.match(/\d+/) || [0])[0], 10) : 0;
-      var h2 = lessonEl.querySelector(".lab-lt h2");
-      var title = h2 ? h2.textContent.trim() : "";
-      var items = lessonItems(key, parsed.door, lessonNo, title, grade8,
-        parsed.doorTitle);
-      /* علوم سابع: لا خانة بنك ثامن أصلًا */
-      if (!panel && !grade8 && !items.length) {
-        var stale = lessonEl.querySelector(":scope > .qb8-box");
-        if (stale) stale.remove();
-        return;
-      }
-      var sig = key + "|" + parsed.door + "|" + lessonNo + "|" + title +
-        "|" + items.length;
-      var box = lessonEl.querySelector(":scope > .qb8-box");
-      if (box && box.dataset.qbSig === sig) return;
-      if (!box) {
-        box = el("section", "qb8-box");
-        box.setAttribute("aria-label", "بنك أسئلة الدرس");
-        lessonEl.appendChild(box);
-      }
-      box.dataset.qbSig = sig;
-      renderLessonBank(box, key, items);
-      return;
-    }
-
-    /* شاشة أبواب مادة ثامن */
+    if (!lessonEl) return;
+    /* مواد اللوحة: بنك الدرس داخل أيقونة «أسئلة وتدريبات» نفسها */
     if (panel) {
-      var aria2 = panel.getAttribute("aria-label") || "";
-      var label2 = aria2.replace(/\s*—.*$/, "").trim();
-      var key2 = SUBJ[label2] || null;
-      if (!key2) return; /* الوطنية وغيرها خارج الخدمة */
-      var doorsWrap = panel.querySelector(".g8-doors");
-      if (!doorsWrap) return;
-      var existing = panel.querySelector(":scope .qb8-entry");
-      if (existing && existing.dataset.qbKey === key2 &&
-          existing.dataset.qbTeacher === String(isTeacher())) return;
-      if (existing) existing.remove();
-      var entry = entryNode(key2);
-      entry.dataset.qbTeacher = String(isTeacher());
-      var heading = doorsWrap.previousElementSibling;
-      if (heading && heading.classList.contains("hd-h"))
-        heading.parentNode.insertBefore(entry, heading);
-      else doorsWrap.parentNode.insertBefore(entry, doorsWrap);
+      var stale = lessonEl.querySelector(":scope > .qb8-box");
+      if (stale) stale.remove();
       return;
     }
-
-    /* رئيسية العلوم (ثامن فقط): مدخل التدريب/الاختبار فوق الأبواب */
-    var hd = document.querySelector(".hd");
-    if (!hd || !scienceGrade8()) return;
-    var sciDoors = hd.querySelector(".hd-chs");
-    if (!sciDoors) return;
-    /* التقط عناوين أبواب العلوم الظاهرة لاستعمالها في التصفية */
-    sciDoors.querySelectorAll(".hd-ch").forEach(function (btn) {
-      var em = btn.querySelector("em");
-      var b = btn.querySelector(".bd b");
-      var p = parseChip(em ? em.textContent + ": " + (b ? b.textContent : "") : "");
-      if (p.door && p.doorTitle) cacheDoorTitle("science", p.door, p.doorTitle);
-    });
-    var ex = hd.querySelector(":scope .qb8-entry");
-    if (ex && ex.dataset.qbKey === "science" &&
-        ex.dataset.qbTeacher === String(isTeacher())) return;
-    if (ex) ex.remove();
-    var sciEntry = entryNode("science");
-    sciEntry.dataset.qbTeacher = String(isTeacher());
-    var h = sciDoors.previousElementSibling;
-    if (h && h.classList.contains("hd-h")) h.parentNode.insertBefore(sciEntry, h);
-    else sciDoors.parentNode.insertBefore(sciEntry, sciDoors);
+    var key = "science", grade8 = scienceGrade8();
+    var chipEl = lessonEl.querySelector(".lab-chip-ch");
+    var parsed = parseChip(chipEl ? chipEl.textContent : "");
+    if (parsed.door && parsed.doorTitle)
+      cacheDoorTitle(key, parsed.door, parsed.doorTitle);
+    var noEl = lessonEl.querySelector(".lab-no");
+    var lessonNo = noEl ? parseInt((noEl.textContent.match(/\d+/) || [0])[0], 10) : 0;
+    var h2 = lessonEl.querySelector(".lab-lt h2");
+    var title = h2 ? h2.textContent.trim() : "";
+    var items = lessonItems(key, parsed.door, lessonNo, title, grade8,
+      parsed.doorTitle);
+    if (!grade8 && !items.length) {
+      var stale2 = lessonEl.querySelector(":scope > .qb8-box");
+      if (stale2) stale2.remove();
+      return;
+    }
+    var sig = key + "|" + parsed.door + "|" + lessonNo + "|" + title +
+      "|" + items.length;
+    var box = lessonEl.querySelector(":scope > .qb8-box");
+    if (box && box.dataset.qbSig === sig) return;
+    if (!box) {
+      box = el("section", "qb8-box");
+      box.setAttribute("aria-label", "بنك أسئلة الدرس");
+      lessonEl.appendChild(box);
+    }
+    box.dataset.qbSig = sig;
+    /* لا مكشوفًا: يظهر فقط عند ضغط أيقونة «أسئلة وتدريبات» */
+    box.style.display = box.dataset.qbOpen === sig ? "" : "none";
+    renderLessonBank(box, key, items);
   }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest("button") : null;
+    if (!btn || btn.textContent.indexOf("أسئلة وتدريبات") < 0) return;
+    if (document.querySelector(".g8-panel")) return;
+    setTimeout(function () {
+      var box = document.querySelector(".lab-lesson > .qb8-box");
+      if (!box) return;
+      box.dataset.qbOpen = box.dataset.qbSig;
+      box.style.display = "";
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+  }, true);
 
   var queued = false;
   function queueSync() {
