@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكاة تجربة: الفصل الكروماتوجرافي — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}html,body{overflow-x:hidden;max-width:100%}
+body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+button{font-family:inherit;font-size:15px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:9px 12px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+select{font-family:inherit;font-size:15px;padding:10px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;width:100%;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:16px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}.hint{font-size:14px;color:#4a6b68}
+.scene{position:relative;height:270px;border:2px solid #d7e8e3;border-radius:16px;background:linear-gradient(#ffffff,#f2faf8);overflow:hidden}
+.beaker{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:190px;height:190px;border:3px solid #7fb3aa;border-top:none;border-radius:0 0 16px 16px;overflow:hidden;background:#fff}
+.liquid{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(rgba(56,160,220,.35),rgba(30,120,200,.55));transition:height .9s ease,background .6s}
+.liquid::before{content:"";position:absolute;top:-2px;left:0;right:0;height:5px;background:rgba(255,255,255,.75);border-radius:50%}
+.layer{position:absolute;left:0;right:0;bottom:0;height:0;background:#c9a86a;transition:height .9s ease}
+.dot{position:absolute;border-radius:50%;z-index:2;transition:all .9s ease}
+.bubble{position:absolute;border-radius:50%;background:rgba(255,255,255,.85);border:1px solid rgba(120,180,200,.6);z-index:3;animation:rise 1.8s ease-out forwards}
+@keyframes rise{to{transform:translateY(-130px);opacity:0}}
+.shape{position:absolute;transition:all .9s ease}
+.tag{position:absolute;font-size:13px;color:#4a6b68;background:rgba(255,255,255,.85);padding:1px 7px;border-radius:8px;z-index:5}
+.bar-row{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px}
+.bar-row .nm{width:110px;flex:none}.bar-track{flex:1;height:22px;background:#e2efeb;border-radius:8px;overflow:hidden}
+.bar-fill{height:100%;width:0;background:#0e7c6b;border-radius:8px;transition:width .9s ease}
+.bar-row .val{width:74px;flex:none;font-weight:700;color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px}.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:17px}
+.result{font-size:16px;min-height:54px;margin-top:10px}.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-wrap:break-word}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>تجربة: الفصل الكروماتوجرافي</h1>
+  <p class="sub">علوم الصف السابع — الفصل الثاني، درس ٦/١. غيّر بنفسك وشوف النتيجة.</p>
+  <div class="card">
+    <h2>١) جهّز التجربة</h2>
+    <div class="opts"><button class="opt sel" data-group="ink" data-val="mix">حبر مخلوط (٣ ألوان)</button><button class="opt" data-group="ink" data-val="red">حبر أحمر فقط</button></div><label>مسافة صعود المذيب على الورق: <output id="frontOut"></output> سم</label><input type="range" id="front" min="4" max="16" step="1" value="10">
+    <p class="hint">كل صبغة تصعد بنسبة ثابتة من مسافة المذيب، فينفصل المخلوط.</p>
+  </div>
+  <div class="card">
+    <h2>٢) توقّع، ثم نفّذ</h2>
+    <div class="scene" id="scene"><div class="shape" id="strip" style="top:14px;left:50%;transform:translateX(-50%);width:110px;height:238px;background:#fff;border:2px solid #bcd8d1;border-radius:8px"><div class="shape" style="bottom:26px;left:0;right:0;height:2px;background:#9db8b2"></div><span class="tag" style="bottom:30px;right:2px;font-size:11px">خط البداية</span></div><span class="tag" style="bottom:6px;right:12px">المذيب يصعد بالورق</span></div>
+    <div class="row"><button class="pred" data-val="sep">أتوقع: ينفصل الحبر إلى ألوان</button><button class="pred" data-val="one">أتوقع: يصعد الحبر لونًا واحدًا</button></div>
+    <div class="row">
+      <button class="run" id="runBtn">نفّذ التجربة</button>
+      <button id="resetBtn">أعد التجربة</button>
+    </div>
+    <div class="result" id="result">اختر توقعك أولًا، ثم اضغط «نفّذ التجربة».</div>
+  </div>
+  <div class="card">
+    <h2>٣) سجلّ تجاربك</h2>
+    <table>
+      <thead><tr><th>الحبر</th><th>صعود المذيب (سم)</th><th>مواضع البقع (سم)</th><th>عدد البقع</th></tr></thead>
+      <tbody id="log"><tr><td colspan="4" class="hint">لا تجارب بعد — نفّذ أول تجربة.</td></tr></tbody>
+    </table>
+    <p class="hint">تحدٍّ: اجعل أبعد بقعة تصل إلى ١٢ سم على الأقل. كم يصعد المذيب؟</p>
+  </div>
+</div>
+<script>
+
+ const DYES=[{n:"الأحمر",rf:.8,c:"#d64545"},{n:"الأزرق",rf:.5,c:"#3a6fd8"},{n:"الأصفر",rf:.3,c:"#e8b93a"}];
+ function updateSim(){$("frontOut").textContent=fmt(+$("front").value);}
+ function resetSim(){document.querySelectorAll("#strip .spot").forEach(s=>s.remove());}
+ function runSim(){resetSim();const f=+$("front").value,strip=$("strip");
+  const dyes=state.ink==="mix"?DYES:[DYES[0]];
+  const pos=dyes.map(d=>{const dist=d.rf*f;const s=document.createElement("span");s.className="shape spot";
+    s.style.cssText="width:44px;height:16px;border-radius:50%;background:"+d.c+";left:50%;transform:translateX(-50%);bottom:"+(28+dist*11)+"px";
+    strip.appendChild(s);return d.n+" "+fmt(dist,1);});
+  const sep=dyes.length>1;
+  return [sep?"sep":"one",(sep?"انفصل الحبر إلى "+fmt(dyes.length,0)+" بقع لأن كل صبغة تذوب في المذيب وتنجذب للورق بدرجة مختلفة، فتصعد مسافة مختلفة. ":"صعد الحبر بقعة واحدة لأنه صبغة واحدة. ")
+   +"مواضع البقع من خط البداية: "+pos.join("، ")+" سم، والمذيب صعد "+fmt(f)+" سم.",
+   [state.ink==="mix"?"مخلوط":"أحمر",fmt(f),pos.join(" / "),fmt(dyes.length,0)]];}
+ 
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:(d===undefined?2:d)});
+const state={};let prediction=null,trials=0,done=false;
+document.querySelectorAll(".opt").forEach(b=>{
+  const g=b.dataset.group;
+  if(b.classList.contains("sel"))state[g]=b.dataset.val;
+  b.onclick=()=>{document.querySelectorAll('.opt[data-group="'+g+'"]').forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel");state[g]=b.dataset.val;done=false;if(window.updateSim)updateSim();};
+});
+document.querySelectorAll("input[type=range],select").forEach(el=>el.addEventListener("input",()=>{done=false;if(window.updateSim)updateSim();}));
+document.querySelectorAll(".pred").forEach(b=>{b.onclick=()=>{
+  document.querySelectorAll(".pred").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");prediction=b.dataset.val;};});
+function bubbles(el,n){for(let i=0;i<n;i++){const b=document.createElement("span");b.className="bubble";
+  const s=5+Math.random()*10;b.style.cssText="width:"+s+"px;height:"+s+"px;left:"+(15+Math.random()*70)+"%;bottom:"+(8+Math.random()*35)+"%";
+  el.appendChild(b);setTimeout(()=>b.remove(),1900);}}
+function dots(el,n,color,size,topMin,topMax){el.querySelectorAll(".dot").forEach(d=>d.remove());
+  for(let i=0;i<n;i++){const d=document.createElement("span");d.className="dot";
+  d.style.cssText="width:"+size+"px;height:"+size+"px;background:"+color+";left:"+(6+Math.random()*86)+"%;top:"+(topMin+Math.random()*(topMax-topMin))+"%";
+  el.appendChild(d);}}
+function setBar(id,pct,val){const f=$(id);if(f)f.style.width=Math.max(0,Math.min(100,pct))+"%";const v=$(id+"V");if(v)v.textContent=val;}
+$("runBtn").onclick=()=>{
+  const r=runSim();if(!r)return;
+  const judged=prediction===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. "
+    :(String(prediction)===String(r[0])?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> "
+      :"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ");
+  $("result").innerHTML=judged+r[1];
+  if(trials===0)$("log").innerHTML="";trials++;
+  const tr=document.createElement("tr");
+  tr.innerHTML=r[2].map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);done=true;
+};
+$("resetBtn").onclick=()=>{prediction=null;done=false;
+  document.querySelectorAll(".pred").forEach(x=>x.classList.remove("sel"));
+  $("result").textContent="اختر توقعك أولًا، ثم اضغط «نفّذ التجربة».";
+  if(window.resetSim)resetSim();if(window.updateSim)updateSim();};
+if(window.updateSim)updateSim();
+
+</script>
+</body>
+</html>

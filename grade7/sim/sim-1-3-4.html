@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاكاة تجربة: كثافة مادة — علوم الصف السابع</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+  .wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+  h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+  .sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+  .card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+  .card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+  .mats{display:flex;flex-wrap:wrap;gap:8px}
+  button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+  button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+  button:active{transform:scale(.98)}
+  .sliders label{display:block;font-size:15px;margin-top:10px}
+  .sliders output{font-weight:700;color:#0e7c6b}
+  input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+  .formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+  .formula b{color:#0e7c6b}
+  /* tank */
+  .tank{position:relative;height:300px;border:3px solid #7fb3aa;border-top:none;border-radius:0 0 18px 18px;background:linear-gradient(#ffffff,#f2faf8);overflow:hidden}
+  .water{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(rgba(56,160,220,.35),rgba(30,120,200,.55));transition:height .9s ease}
+  .water::before{content:"";position:absolute;top:-2px;left:0;right:0;height:5px;background:rgba(255,255,255,.75);border-radius:50%}
+  .mark{position:absolute;right:6px;font-size:12px;color:#5b7d78}
+  .block{position:absolute;left:50%;width:104px;height:78px;margin-left:-52px;top:8px;border-radius:10px;border:2px solid rgba(0,0,0,.25);
+         display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);
+         transition:top 1.1s cubic-bezier(.3,.7,.4,1);z-index:2}
+  .block.bob{animation:bob 2.2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(5px) rotate(1deg)}}
+  @media (prefers-reduced-motion:reduce){.block.bob{animation:none}.block,.water{transition:none}}
+  .bubble{position:absolute;border-radius:50%;background:rgba(255,255,255,.8);z-index:1;animation:rise 1.6s ease-out forwards}
+  @keyframes rise{to{transform:translateY(-120px);opacity:0}}
+  .row{display:flex;gap:8px;margin-top:12px}
+  .row button{flex:1}
+  .drop{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+  .result{font-size:17px;min-height:54px;margin-top:10px}
+  .result .good{color:#0e7c6b;font-weight:700}
+  table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:15px}
+  th,td{padding:7px 4px;text-align:center;border-bottom:1px solid #e2efeb}
+  .hint{font-size:14px;color:#4a6b68}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>تجربة: كثافة مادة</h1>
+  <p class="sub">علوم الصف السابع — الفصل الأول، درس ٤/٣. عيّنة محاكاة: غيّر بنفسك وشوف النتيجة.</p>
+
+  <div class="card">
+    <h2>١) اختر المادة، أو اصنع مكعبك</h2>
+    <div class="mats" id="mats"></div>
+    <div class="sliders">
+      <label>كتلة المكعب: <output id="mOut"></output> غرام</label>
+      <input type="range" id="mass" min="10" max="800" step="5">
+      <label>حجم المكعب: <output id="vOut"></output> سم³</label>
+      <input type="range" id="vol" min="20" max="200" step="5">
+    </div>
+    <div class="formula" id="formula"></div>
+    <p class="hint">كثافة الماء = ١ غرام/سم³. قارن كثافة مكعبك بها وتوقّع قبل ما تنزّله.</p>
+  </div>
+
+  <div class="card">
+    <h2>٢) توقّع، ثم أنزل المكعب في الماء</h2>
+    <div class="tank" id="tank">
+      <span class="mark" style="bottom:62%">مستوى الماء</span>
+      <div class="water" id="water"></div>
+      <div class="block" id="block"></div>
+    </div>
+    <div class="row">
+      <button id="predFloat">أتوقع: يطفو</button>
+      <button id="predSink">أتوقع: يغوص</button>
+    </div>
+    <div class="row">
+      <button class="drop" id="dropBtn">أنزل المكعب في الماء</button>
+      <button id="resetBtn">أعد التجربة</button>
+    </div>
+    <div class="result" id="result">اختر توقعك أولًا، ثم اضغط «أنزل المكعب».</div>
+  </div>
+
+  <div class="card">
+    <h2>٣) سجلّ تجاربك</h2>
+    <table>
+      <thead><tr><th>المادة</th><th>الكتلة</th><th>الحجم</th><th>الكثافة</th><th>النتيجة</th></tr></thead>
+      <tbody id="log"><tr><td colspan="5" class="hint">لا تجارب بعد — أنزل أول مكعب.</td></tr></tbody>
+    </table>
+    <p class="hint">تحدٍّ: اصنع مكعبًا يطفو ونصفه تقريبًا تحت الماء. ما كثافته؟</p>
+  </div>
+</div>
+
+<script>
+const MATERIALS=[
+  {name:"خشب", density:0.60, color:"#b07a3f"},
+  {name:"ثلج", density:0.92, color:"#9fd4e8"},
+  {name:"بلاستيك", density:0.95, color:"#e8a13a"},
+  {name:"ألمنيوم", density:2.70, color:"#9aa7b1"},
+  {name:"حديد", density:7.80, color:"#5b6670"},
+];
+const $=id=>document.getElementById(id);
+const mass=$("mass"), vol=$("vol"), block=$("block"), water=$("water"), result=$("result");
+let material="مكعبي", color="#0e7c6b", prediction=null, dropped=false, trials=0;
+const fmt=n=>n.toLocaleString("ar-EG",{maximumFractionDigits:2});
+
+MATERIALS.forEach(m=>{
+  const b=document.createElement("button");
+  b.textContent=m.name;
+  b.onclick=()=>{
+    document.querySelectorAll("#mats button").forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel");
+    material=m.name; color=m.color;
+    vol.value=100; mass.value=Math.round(m.density*100/5)*5;
+    reset(); update();
+  };
+  $("mats").appendChild(b);
+});
+[mass,vol].forEach(s=>s.addEventListener("input",()=>{
+  document.querySelectorAll("#mats button").forEach(x=>x.classList.remove("sel"));
+  material="مكعبي"; color="#0e7c6b"; reset(); update();
+}));
+
+function density(){return (+mass.value)/(+vol.value)}
+function update(){
+  $("mOut").textContent=fmt(+mass.value);
+  $("vOut").textContent=fmt(+vol.value);
+  $("formula").innerHTML="الكثافة = الكتلة ÷ الحجم = "+fmt(+mass.value)+" ÷ "+fmt(+vol.value)+" = <b>"+fmt(density())+" غرام/سم³</b>";
+  block.style.background=color;
+  block.textContent=material;
+}
+function reset(){
+  dropped=false; prediction=null;
+  block.classList.remove("bob"); block.style.top="8px";
+  water.style.height="62%";
+  $("predFloat").classList.remove("sel"); $("predSink").classList.remove("sel");
+  result.textContent="اختر توقعك أولًا، ثم اضغط «أنزل المكعب».";
+}
+$("predFloat").onclick=()=>{prediction="float";$("predFloat").classList.add("sel");$("predSink").classList.remove("sel")};
+$("predSink").onclick=()=>{prediction="sink";$("predSink").classList.add("sel");$("predFloat").classList.remove("sel")};
+$("resetBtn").onclick=reset;
+
+$("dropBtn").onclick=()=>{
+  if(dropped) return;
+  dropped=true;
+  const d=density(), floats=d<1, tankH=300, waterTop=tankH*0.38, blockH=78;
+  // submerged fraction = density ratio (capped at 1); water rises with displaced volume
+  const frac=Math.min(d,1);
+  const rise=Math.min((+vol.value)*frac/200*26,26);
+  water.style.height=(62+rise/3)+"%";
+  const newWaterTop=waterTop-rise;
+  block.style.top=(floats? newWaterTop-blockH*(1-frac) : tankH-blockH-4)+"px";
+  if(floats) setTimeout(()=>block.classList.add("bob"),1150);
+  for(let i=0;i<10;i++){
+    const b=document.createElement("span"); b.className="bubble";
+    const s=5+Math.random()*9;
+    b.style.cssText=`width:${s}px;height:${s}px;left:${38+Math.random()*24}%;bottom:${18+Math.random()*30}%`;
+    $("tank").appendChild(b); setTimeout(()=>b.remove(),1700);
+  }
+  const pct=Math.round(frac*100);
+  const verdict=floats
+    ? "طفا المكعب، و"+fmt(pct)+"٪ منه تحت الماء، لأن كثافته ("+fmt(d)+") أقل من كثافة الماء (١)."
+    : "غاص المكعب إلى القاع، لأن كثافته ("+fmt(d)+") أكبر من كثافة الماء (١).";
+  const judged=prediction===null ? "جرّب مرة ثانية وتوقّع قبل الإنزال."
+    : ((prediction==="float")===floats
+       ? "<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> "
+       : "توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ");
+  result.innerHTML=judged+verdict;
+  if(trials===0) $("log").innerHTML="";
+  trials++;
+  const tr=document.createElement("tr");
+  tr.innerHTML="<td>"+material+"</td><td>"+fmt(+mass.value)+"</td><td>"+fmt(+vol.value)+"</td><td>"+fmt(d)+"</td><td>"+(floats?"طفا":"غاص")+"</td>";
+  $("log").appendChild(tr);
+};
+
+mass.value=60; vol.value=100;
+document.querySelectorAll("#mats button")[0].classList.add("sel");
+material="خشب"; color=MATERIALS[0].color;
+update();
+</script>
+</body>
+</html>

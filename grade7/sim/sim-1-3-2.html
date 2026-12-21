@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة: قياس الكتلة بالميزان ذي الكفتين — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}
+output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+input[type=number],select{font-family:inherit;font-size:17px;padding:10px;border:2px solid #bcd8d1;border-radius:12px;width:100%;background:#fff;color:#173a3a;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+.result{font-size:17px;min-height:54px;margin-top:10px}
+.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-break:break-word}
+.hint{font-size:14px;color:#4a6b68}
+.viz{position:relative;background:linear-gradient(#ffffff,#f2faf8);border:2px solid #cfe5df;border-radius:14px;min-height:150px;overflow:hidden;padding:10px}
+canvas{width:100%;display:block}
+.barwrap{background:#e3efec;border-radius:10px;height:30px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#2aa198,#0e7c6b);transition:width .9s ease}
+.stack{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:8px;border:2px solid #cfe5df}
+.stack div{transition:width .6s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.bulb{width:74px;height:74px;border-radius:50%;margin:14px auto;background:#dfe9e6;border:3px solid #b9cfc9;transition:all .5s}
+.bulb.on{background:radial-gradient(circle,#fff7b0,#ffd93b 65%,#f0a500);box-shadow:0 0 42px 14px rgba(255,205,40,.55)}
+.pend{position:relative;height:210px}
+.pend .rod{position:absolute;top:6px;left:50%;width:4px;height:160px;background:#5b7d78;transform-origin:top center}
+.pend .bob{position:absolute;bottom:-16px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;background:#0e7c6b;border:2px solid #0a5c4f}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تجربة: قياس الكتلة بالميزان ذي الكفتين</h1>
+<p class="sub">علوم الصف السابع — الفصل الأول، الفصل الثالث، درس ٢/٣. غيّر بنفسك، توقّع، نفّذ، وشوف النتيجة.</p>
+<div class="card"><h2>١) جهّز التجربة</h2><label>اختر الجسم (كتلته غير معلومة لك)</label><select id="obj"><option value="450">كتاب العلوم</option><option value="320">حجر</option><option value="175">علبة معدنية</option><option value="260">مكعب خشبي كبير</option></select>
+<p class="hint">أضف الأثقال في الكفة الثانية حتى يتوازن الميزان. مجموع الأثقال عند التوازن = كتلة الجسم.</p>
+<div class="row" id="weights"></div></div>
+<div class="card"><h2>٢) توقّع، ثم نفّذ</h2><div class="viz" style="min-height:190px"><div id="beam" style="position:absolute;top:52px;left:8%;right:8%;height:8px;background:#5b7d78;border-radius:4px;transition:transform .7s ease;transform-origin:center">
+<div style="position:absolute;left:0;top:8px;width:2px;height:44px;background:#5b7d78"></div>
+<div style="position:absolute;right:0;top:8px;width:2px;height:44px;background:#5b7d78"></div>
+<div style="position:absolute;left:-42px;top:52px;width:86px;height:22px;background:#0e7c6b;border-radius:0 0 40px 40px;color:#fff;text-align:center;font-size:13px">الجسم</div>
+<div id="panTxt" style="position:absolute;right:-42px;top:52px;width:86px;height:22px;background:#e8a13a;border-radius:0 0 40px 40px;color:#fff;text-align:center;font-size:13px">٠ غرام</div></div>
+<div style="position:absolute;left:50%;margin-left:-4px;top:52px;width:8px;height:110px;background:#5b7d78"></div>
+<div id="balTxt" style="position:absolute;bottom:8px;left:0;right:0;text-align:center;font-weight:700"></div></div><label>أتوقع كتلة الجسم قبل الموازنة (غرام)</label><input type="number" id="pred" inputmode="decimal" placeholder="اكتب توقعك">
+<div class="row"><button class="run" id="runBtn">تحقق من التوازن وسجّل</button><button id="resetBtn">أعد التجربة</button></div>
+<div class="result" id="result">توقّع أولًا، ثم نفّذ التجربة.</div></div>
+<div class="card"><h2>٣) سجلّ تجاربك</h2>
+<table><thead><tr><th>الجسم</th><th>مجموع الأثقال</th><th>كتلة الجسم (غرام)</th><th>الحالة</th></tr></thead><tbody id="log"><tr><td colspan="9" class="hint">لا تجارب بعد.</td></tr></tbody></table>
+<p class="hint">تحدٍّ: ما أقل عدد من الأثقال يوازن جسمًا كتلته ٣٧٥ غرامًا؟</p></div>
+</div>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:d});
+let trials=0,predVal=null;
+function addLog(cells){if(trials===0)$("log").innerHTML="";trials++;const tr=document.createElement("tr");tr.innerHTML=cells.map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);}
+function judge(correct,verdict){const j=correct===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. ":correct?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> ":"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ";$("result").innerHTML=j+verdict;}
+function predNum(){const e=$("pred");if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;}
+function closeTo(pred,actual,tol){return pred===null?null:Math.abs(pred-actual)<=tol;}
+function slider(id,out,cb){const s=$(id);const f=()=>{if(out&&$(out))$(out).textContent=fmt(+s.value);if(cb)cb();};s.addEventListener("input",f);f();return s;}
+document.querySelectorAll("[data-pred]").forEach(b=>b.onclick=()=>{predVal=b.dataset.pred;document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+$("resetBtn").onclick=()=>{trials=0;predVal=null;$("log").innerHTML="<tr><td colspan='9' class='hint'>لا تجارب بعد.</td></tr>";$("result").textContent="توقّع أولًا، ثم نفّذ التجربة.";document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));if(window.onReset)onReset();};
+
+
+const W=[200,200,100,100,50,50,20,10,5];let chosen=new Set();
+W.forEach((w,i)=>{const b=document.createElement("button");b.textContent=fmt(w)+" غ";
+b.onclick=()=>{chosen.has(i)?chosen.delete(i):chosen.add(i);b.classList.toggle("sel");upd();};$("weights").appendChild(b);});
+function sum(){let s=0;chosen.forEach(i=>s+=W[i]);return s;}
+function upd(){const m=+$("obj").value,s=sum(),diff=s-m;
+$("beam").style.transform="rotate("+Math.max(-9,Math.min(9,diff/40))+"deg)";
+$("panTxt").textContent=fmt(s)+" غرام";
+$("balTxt").textContent=s===0?"أضف أثقالًا في الكفة الثانية":diff===0?"توازن الميزان!":diff<0?"كفة الجسم أثقل — زد أثقالًا":"كفة الأثقال أثقل — أنقص منها";}
+$("obj").onchange=()=>{chosen.clear();document.querySelectorAll("#weights button").forEach(b=>b.classList.remove("sel"));upd();};
+window.onReset=()=>{chosen.clear();document.querySelectorAll("#weights button").forEach(b=>b.classList.remove("sel"));upd();};
+upd();
+$("runBtn").onclick=()=>{const m=+$("obj").value,s=sum();
+if(s!==m){judge(null,"لم يتوازن الميزان بعد: أثقالك "+fmt(s)+" غرام والفرق "+fmt(Math.abs(s-m))+" غرام. عدّل الأثقال حتى يستوي الطرفان، ثم نفّذ.");return;}
+judge(closeTo(predNum(),m,25),"توازن الميزان بمجموع أثقال "+fmt(s)+" غرام، فكتلة الجسم = <b>"+fmt(m)+" غرام</b>.");
+addLog([$("obj").selectedOptions[0].text,fmt(s),fmt(m),"متوازن"]);};
+
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة: حالات المادة — تسخين الثلج حتى الغليان — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}
+output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+input[type=number],select{font-family:inherit;font-size:17px;padding:10px;border:2px solid #bcd8d1;border-radius:12px;width:100%;background:#fff;color:#173a3a;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+.result{font-size:17px;min-height:54px;margin-top:10px}
+.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-break:break-word}
+.hint{font-size:14px;color:#4a6b68}
+.viz{position:relative;background:linear-gradient(#ffffff,#f2faf8);border:2px solid #cfe5df;border-radius:14px;min-height:150px;overflow:hidden;padding:10px}
+canvas{width:100%;display:block}
+.barwrap{background:#e3efec;border-radius:10px;height:30px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#2aa198,#0e7c6b);transition:width .9s ease}
+.stack{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:8px;border:2px solid #cfe5df}
+.stack div{transition:width .6s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.bulb{width:74px;height:74px;border-radius:50%;margin:14px auto;background:#dfe9e6;border:3px solid #b9cfc9;transition:all .5s}
+.bulb.on{background:radial-gradient(circle,#fff7b0,#ffd93b 65%,#f0a500);box-shadow:0 0 42px 14px rgba(255,205,40,.55)}
+.pend{position:relative;height:210px}
+.pend .rod{position:absolute;top:6px;left:50%;width:4px;height:160px;background:#5b7d78;transform-origin:top center}
+.pend .bob{position:absolute;bottom:-16px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;background:#0e7c6b;border:2px solid #0a5c4f}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تجربة: حالات المادة — تسخين الثلج حتى الغليان</h1>
+<p class="sub">علوم الصف السابع — الفصل الأول، الفصل الخامس، درس ٢/٥. غيّر بنفسك، توقّع، نفّذ، وشوف النتيجة.</p>
+<div class="card"><h2>١) جهّز التجربة</h2><label>درجة حرارة عينة الماء: <output id="tOut"></output> °م</label><input type="range" id="temp" min="-20" max="120" step="5" value="-10">
+<p class="hint">المادة نفسها (الماء) توجد صلبة وسائلة وغازية. الذي يتغير هو ترتيب جسيماتها وحركتها، لا الجسيمات نفسها.</p></div>
+<div class="card"><h2>٢) توقّع، ثم نفّذ</h2><div class="viz"><canvas id="cv" width="460" height="200"></canvas></div><div class="row"><button data-pred="solid">أتوقع: صلب</button><button data-pred="liquid">أتوقع: سائل</button><button data-pred="gas">أتوقع: غاز</button></div>
+<div class="row"><button class="run" id="runBtn">سخّن أو برّد وشاهد الجسيمات</button><button id="resetBtn">أعد التجربة</button></div>
+<div class="result" id="result">توقّع أولًا، ثم نفّذ التجربة.</div></div>
+<div class="card"><h2>٣) سجلّ تجاربك</h2>
+<table><thead><tr><th>درجة الحرارة (°م)</th><th>الحالة</th><th>حركة الجسيمات</th></tr></thead><tbody id="log"><tr><td colspan="9" class="hint">لا تجارب بعد.</td></tr></tbody></table>
+<p class="hint">تحدٍّ: عند ٠°م بالضبط وعند ١٠٠°م بالضبط ماذا يحدث؟ جرّب الدرجتين ولاحظ.</p></div>
+</div>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:d});
+let trials=0,predVal=null;
+function addLog(cells){if(trials===0)$("log").innerHTML="";trials++;const tr=document.createElement("tr");tr.innerHTML=cells.map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);}
+function judge(correct,verdict){const j=correct===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. ":correct?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> ":"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ";$("result").innerHTML=j+verdict;}
+function predNum(){const e=$("pred");if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;}
+function closeTo(pred,actual,tol){return pred===null?null:Math.abs(pred-actual)<=tol;}
+function slider(id,out,cb){const s=$(id);const f=()=>{if(out&&$(out))$(out).textContent=fmt(+s.value);if(cb)cb();};s.addEventListener("input",f);f();return s;}
+document.querySelectorAll("[data-pred]").forEach(b=>b.onclick=()=>{predVal=b.dataset.pred;document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+$("resetBtn").onclick=()=>{trials=0;predVal=null;$("log").innerHTML="<tr><td colspan='9' class='hint'>لا تجارب بعد.</td></tr>";$("result").textContent="توقّع أولًا، ثم نفّذ التجربة.";document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));if(window.onReset)onReset();};
+
+
+let timer=null;
+function stateOf(t){return t<0?"solid":t<100?"liquid":"gas";}
+function draw(){const t=+$("temp").value,st=stateOf(t),c=$("cv"),x=c.getContext("2d");
+x.clearRect(0,0,460,200);x.strokeStyle="#7fb3aa";x.lineWidth=3;x.strokeRect(90,18,280,164);
+const amp=st==="solid"?1.5:st==="liquid"?7:26;
+for(let i=0;i<36;i++){const col=i%9,row=Math.floor(i/9);
+let px,py;
+if(st==="gas"){px=110+((i*67)%240)+(Math.random()-0.5)*amp*2;py=36+((i*43)%140)+(Math.random()-0.5)*amp*2;}
+else{px=118+col*28+(Math.random()-0.5)*amp*2;py=(st==="solid"?52:96)+row*28+(Math.random()-0.5)*amp*2;}
+x.fillStyle=st==="solid"?"#9fd4e8":st==="liquid"?"#2e8fd6":"#b8c9d6";
+x.beginPath();x.arc(px,py,9,0,7);x.fill();x.strokeStyle="rgba(20,70,90,.35)";x.lineWidth=1;x.stroke();}
+x.fillStyle="#173a3a";x.font="bold 16px sans-serif";x.textAlign="center";
+x.fillText(fmt(t)+" °م",230,199);}
+function upd(){draw();}
+slider("temp","tOut",upd);upd();
+window.onReset=()=>{if(timer)clearInterval(timer);draw();};
+$("runBtn").onclick=()=>{const t=+$("temp").value,st=stateOf(t);
+if(timer)clearInterval(timer);timer=setInterval(draw,240);setTimeout(()=>clearInterval(timer),4200);
+const info={solid:["صلب (ثلج)","الجسيمات متراصة في أماكن ثابتة وتهتز فقط، لذلك للصلب شكل وحجم ثابتان."],
+liquid:["سائل (ماء)","الجسيمات متقاربة لكنها تنزلق فوق بعضها، لذلك يأخذ السائل شكل الوعاء وحجمه ثابت."],
+gas:["غاز (بخار ماء)","الجسيمات متباعدة وتتحرك بسرعة في كل اتجاه، لذلك يملأ الغاز الوعاء كله ويتغير حجمه."]}[st];
+judge(predVal===null?null:predVal===st,"عند "+fmt(t)+" °م المادة <b>"+info[0]+"</b>. "+info[1]);
+addLog([fmt(t),info[0],st==="solid"?"اهتزاز في المكان":st==="liquid"?"انزلاق متقارب":"حركة سريعة متباعدة"]);};
+
+</script>
+</body>
+</html>

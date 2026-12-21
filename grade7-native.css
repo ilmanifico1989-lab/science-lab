@@ -1,0 +1,35 @@
+/* مواد الصف السابع داخل مختبر العلوم: نفس أصناف العلوم ومواد الثامن */
+.g7-strip{position:sticky;top:60px;z-index:28}
+.g7-subj{flex:none;width:112px;border:2px solid transparent;background:linear-gradient(160deg,#fff,var(--sbg));border-radius:20px;padding:7px 5px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;font:inherit;cursor:pointer;color:#173a4a;min-height:86px}
+.g7-subj:active{transform:scale(.95)}
+.g7-subj-ic{width:34px;height:34px;border-radius:14px;display:grid;place-items:center;background:#fff;color:var(--sc)}
+.g7-subj-ic svg{width:21px;height:21px}
+.g7-subj b{font-size:12.5px;font-weight:900;line-height:1.35;text-align:center}
+.g7-subj small{font-size:11px;font-weight:800;color:var(--sc)}
+.g7-subj.cur{border-color:#0e7c86;background:linear-gradient(160deg,#e6f7f5,#cdeeea)}
+.g7-panel .g7-sim{width:100%;height:min(72vh,640px);border:0;border-radius:16px;background:#fff}
+.g7-panel .g7-bankbox{margin:16px 0;padding:14px;border:1px solid #cfd8e6;border-radius:18px;background:rgba(255,255,255,.72)}
+.g7-panel .g7-entry{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.g7-panel .g7-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.g7-panel .g7-chip{border:1.5px solid #b9c9dc;background:#fff;border-radius:99px;padding:7px 13px;font:inherit;font-weight:800;cursor:pointer}
+.g7-panel .g7-chip.on{background:#0e7c86;color:#fff;border-color:#0e7c86}
+.g7-panel .g7-form{display:grid;gap:10px;margin:12px 0}
+.g7-panel .g7-form label{font-weight:800;display:grid;gap:5px}
+.g7-panel .g7-form input,.g7-panel .g7-form select{font:inherit;padding:10px;border:1.5px solid #b9c9dc;border-radius:12px;background:#fff}
+.g7-panel .g7-checks{display:flex;flex-wrap:wrap;gap:8px}
+.g7-panel .g7-checks label{display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid #b9c9dc;border-radius:99px;padding:7px 12px;font-weight:800}
+.g7-panel .g7-exam-sheet{background:#fff;border:1px solid #cfd8e6;border-radius:18px;padding:18px;margin:14px 0;line-height:1.9}
+.g7-panel .g7-exam-sheet h3{margin:0 0 4px}
+.g7-panel .g7-answers{display:none;margin-top:16px;border-top:2px dashed #b9c9dc;padding-top:10px}
+.g7-panel .g7-answers.on{display:block}
+.g7-tree-wrap{position:fixed;inset:0;z-index:70;background:rgba(18,38,63,.45);display:flex;align-items:flex-end;justify-content:center}
+.g7-tree{background:#fff;width:100%;max-width:640px;max-height:82vh;overflow:auto;border-radius:28px 28px 0 0;padding:16px}
+.g7-tree .g7-tree-door{font-weight:900;margin:14px 0 6px;color:#0a5a63}
+.g7-tree .g7-tree-lesson{display:block;width:100%;text-align:right;background:#eef3fb;border:1px solid #cfd8e6;border-radius:12px;padding:10px 12px;margin:0 0 7px;font:inherit;font-weight:700;cursor:pointer}
+.g7-tree .g7-tree-lesson.on{background:#cdeeea;border-color:#0e7c86}
+@media print{
+  html.g7-printing body>*{display:none!important}
+  html.g7-printing body>.g7-print-root{display:block!important}
+  .g7-print-root{background:#fff;color:#000;padding:20px;line-height:1.9;font-family:inherit}
+  .g7-print-root .g7-answers{display:block!important}
+}

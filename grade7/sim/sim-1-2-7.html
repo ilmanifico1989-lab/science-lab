@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة: قياس حجم جسم صلب بالإزاحة — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}
+output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+input[type=number],select{font-family:inherit;font-size:17px;padding:10px;border:2px solid #bcd8d1;border-radius:12px;width:100%;background:#fff;color:#173a3a;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+.result{font-size:17px;min-height:54px;margin-top:10px}
+.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-break:break-word}
+.hint{font-size:14px;color:#4a6b68}
+.viz{position:relative;background:linear-gradient(#ffffff,#f2faf8);border:2px solid #cfe5df;border-radius:14px;min-height:150px;overflow:hidden;padding:10px}
+canvas{width:100%;display:block}
+.barwrap{background:#e3efec;border-radius:10px;height:30px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#2aa198,#0e7c6b);transition:width .9s ease}
+.stack{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:8px;border:2px solid #cfe5df}
+.stack div{transition:width .6s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.bulb{width:74px;height:74px;border-radius:50%;margin:14px auto;background:#dfe9e6;border:3px solid #b9cfc9;transition:all .5s}
+.bulb.on{background:radial-gradient(circle,#fff7b0,#ffd93b 65%,#f0a500);box-shadow:0 0 42px 14px rgba(255,205,40,.55)}
+.pend{position:relative;height:210px}
+.pend .rod{position:absolute;top:6px;left:50%;width:4px;height:160px;background:#5b7d78;transform-origin:top center}
+.pend .bob{position:absolute;bottom:-16px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;background:#0e7c6b;border:2px solid #0a5c4f}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تجربة: قياس حجم جسم صلب بالإزاحة</h1>
+<p class="sub">علوم الصف السابع — الفصل الأول، الفصل الثاني، درس ٧/٢. غيّر بنفسك، توقّع، نفّذ، وشوف النتيجة.</p>
+<div class="card"><h2>١) جهّز التجربة</h2><label>حجم الماء في المخبار قبل الإنزال: <output id="iOut"></output> مل</label><input type="range" id="init" min="40" max="80" step="5" value="60">
+<label>الجسم الذي سننزله (يغوص كاملًا)</label><select id="obj"><option value="18">حجر صغير</option><option value="25">مكعب معدني</option><option value="12">كرة زجاجية</option><option value="30">قطعة حديد</option></select>
+<p class="hint">حجم الجسم = قراءة الماء بعد الإنزال − القراءة قبل الإنزال. (١ مل = ١ سم³)</p></div>
+<div class="card"><h2>٢) توقّع، ثم نفّذ</h2><div class="viz" style="min-height:230px"><div style="position:absolute;left:50%;margin-left:-55px;bottom:14px;width:110px;height:200px;border:3px solid #7fb3aa;border-top:none;border-radius:0 0 14px 14px;overflow:hidden;background:#fff">
+<div id="water" style="position:absolute;bottom:0;left:0;right:0;background:linear-gradient(rgba(56,160,220,.35),rgba(30,120,200,.6));transition:height 1s ease"></div>
+<div id="objViz" style="position:absolute;left:50%;margin-left:-26px;bottom:8px;width:52px;height:44px;border-radius:9px;background:#5b6670;color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;opacity:0;transition:opacity .6s">الجسم</div></div>
+<div id="readTxt" style="position:absolute;top:10px;right:12px;font-size:17px;font-weight:700"></div></div><label>أتوقع قراءة الماء بعد الإنزال (مل)</label><input type="number" id="pred" inputmode="decimal" placeholder="اكتب توقعك">
+<div class="row"><button class="run" id="runBtn">أنزل الجسم في الماء</button><button id="resetBtn">أعد التجربة</button></div>
+<div class="result" id="result">توقّع أولًا، ثم نفّذ التجربة.</div></div>
+<div class="card"><h2>٣) سجلّ تجاربك</h2>
+<table><thead><tr><th>الجسم</th><th>قبل</th><th>بعد</th><th>حجم الجسم (سم³)</th></tr></thead><tbody id="log"><tr><td colspan="9" class="hint">لا تجارب بعد.</td></tr></tbody></table>
+<p class="hint">تحدٍّ: جسم حجمه ٢٢ سم³ أُنزل في ٥٥ مل ماء. ما القراءة الجديدة؟ جرّب حسابها قبل التنفيذ.</p></div>
+</div>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:d});
+let trials=0,predVal=null;
+function addLog(cells){if(trials===0)$("log").innerHTML="";trials++;const tr=document.createElement("tr");tr.innerHTML=cells.map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);}
+function judge(correct,verdict){const j=correct===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. ":correct?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> ":"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ";$("result").innerHTML=j+verdict;}
+function predNum(){const e=$("pred");if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;}
+function closeTo(pred,actual,tol){return pred===null?null:Math.abs(pred-actual)<=tol;}
+function slider(id,out,cb){const s=$(id);const f=()=>{if(out&&$(out))$(out).textContent=fmt(+s.value);if(cb)cb();};s.addEventListener("input",f);f();return s;}
+document.querySelectorAll("[data-pred]").forEach(b=>b.onclick=()=>{predVal=b.dataset.pred;document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+$("resetBtn").onclick=()=>{trials=0;predVal=null;$("log").innerHTML="<tr><td colspan='9' class='hint'>لا تجارب بعد.</td></tr>";$("result").textContent="توقّع أولًا، ثم نفّذ التجربة.";document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));if(window.onReset)onReset();};
+
+
+let done=false;
+function upd(){done=false;$("water").style.height=(+$("init").value/120*100)+"%";$("objViz").style.opacity=0;
+$("readTxt").textContent="القراءة الآن: "+fmt(+$("init").value)+" مل";}
+slider("init","iOut",upd);$("obj").onchange=upd;upd();window.onReset=upd;
+$("runBtn").onclick=()=>{if(done)return;done=true;const i=+$("init").value,v=+$("obj").value,after=i+v;
+$("water").style.height=(after/120*100)+"%";$("objViz").style.opacity=1;$("readTxt").textContent="القراءة الآن: "+fmt(after)+" مل";
+judge(closeTo(predNum(),after,1),"ارتفع الماء من "+fmt(i)+" إلى "+fmt(after)+" مل، فحجم الجسم = "+fmt(after)+" − "+fmt(i)+" = <b>"+fmt(v)+" سم³</b>، لأن الجسم أزاح ماءً بحجمه.");
+addLog([$("obj").selectedOptions[0].text,fmt(i),fmt(after),fmt(v)]);};
+
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة: قراءة المخبار المدرج بدقة — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}
+output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+input[type=number],select{font-family:inherit;font-size:17px;padding:10px;border:2px solid #bcd8d1;border-radius:12px;width:100%;background:#fff;color:#173a3a;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+.result{font-size:17px;min-height:54px;margin-top:10px}
+.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-break:break-word}
+.hint{font-size:14px;color:#4a6b68}
+.viz{position:relative;background:linear-gradient(#ffffff,#f2faf8);border:2px solid #cfe5df;border-radius:14px;min-height:150px;overflow:hidden;padding:10px}
+canvas{width:100%;display:block}
+.barwrap{background:#e3efec;border-radius:10px;height:30px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#2aa198,#0e7c6b);transition:width .9s ease}
+.stack{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:8px;border:2px solid #cfe5df}
+.stack div{transition:width .6s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.bulb{width:74px;height:74px;border-radius:50%;margin:14px auto;background:#dfe9e6;border:3px solid #b9cfc9;transition:all .5s}
+.bulb.on{background:radial-gradient(circle,#fff7b0,#ffd93b 65%,#f0a500);box-shadow:0 0 42px 14px rgba(255,205,40,.55)}
+.pend{position:relative;height:210px}
+.pend .rod{position:absolute;top:6px;left:50%;width:4px;height:160px;background:#5b7d78;transform-origin:top center}
+.pend .bob{position:absolute;bottom:-16px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;background:#0e7c6b;border:2px solid #0a5c4f}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تجربة: قراءة المخبار المدرج بدقة</h1>
+<p class="sub">علوم الصف السابع — الفصل الأول، الفصل الثاني، درس ٨/٢. غيّر بنفسك، توقّع، نفّذ، وشوف النتيجة.</p>
+<div class="card"><h2>١) جهّز التجربة</h2><label>اختر المخبار</label><select id="cyl"><option value="50,1">مخبار ٥٠ مل (تدريج كل ١ مل)</option><option value="100,2" selected>مخبار ١٠٠ مل (تدريج كل ٢ مل)</option><option value="250,5">مخبار ٢٥٠ مل (تدريج كل ٥ مل)</option></select>
+<div class="row"><button id="newLevel">ضع مستوى ماء جديدًا</button></div>
+<p class="hint">اقرأ أسفل سطح الماء المنحني (المنيسكس) وعينك في مستواه تمامًا. المخبار الأصغر تدريجًا أدق.</p></div>
+<div class="card"><h2>٢) توقّع، ثم نفّذ</h2><div class="viz"><canvas id="cv" width="460" height="240"></canvas></div><label>أتوقع قراءة مستوى الماء (مل)</label><input type="number" id="pred" inputmode="decimal" placeholder="اكتب توقعك">
+<div class="row"><button class="run" id="runBtn">اكشف القراءة الصحيحة</button><button id="resetBtn">أعد التجربة</button></div>
+<div class="result" id="result">توقّع أولًا، ثم نفّذ التجربة.</div></div>
+<div class="card"><h2>٣) سجلّ تجاربك</h2>
+<table><thead><tr><th>المخبار</th><th>التدريج</th><th>القراءة (مل)</th><th>الدقة ±</th></tr></thead><tbody id="log"><tr><td colspan="9" class="hint">لا تجارب بعد.</td></tr></tbody></table>
+<p class="hint">تحدٍّ: لقياس ٣٧ مل بدقة، أي مخبار تختار؟ ولماذا لا نختار الأكبر دائمًا؟</p></div>
+</div>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:d});
+let trials=0,predVal=null;
+function addLog(cells){if(trials===0)$("log").innerHTML="";trials++;const tr=document.createElement("tr");tr.innerHTML=cells.map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);}
+function judge(correct,verdict){const j=correct===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. ":correct?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> ":"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ";$("result").innerHTML=j+verdict;}
+function predNum(){const e=$("pred");if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;}
+function closeTo(pred,actual,tol){return pred===null?null:Math.abs(pred-actual)<=tol;}
+function slider(id,out,cb){const s=$(id);const f=()=>{if(out&&$(out))$(out).textContent=fmt(+s.value);if(cb)cb();};s.addEventListener("input",f);f();return s;}
+document.querySelectorAll("[data-pred]").forEach(b=>b.onclick=()=>{predVal=b.dataset.pred;document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+$("resetBtn").onclick=()=>{trials=0;predVal=null;$("log").innerHTML="<tr><td colspan='9' class='hint'>لا تجارب بعد.</td></tr>";$("result").textContent="توقّع أولًا، ثم نفّذ التجربة.";document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));if(window.onReset)onReset();};
+
+
+let level=64;
+function draw(){const [cap,div]=$("cyl").value.split(",").map(Number),c=$("cv"),x=c.getContext("2d");
+x.clearRect(0,0,460,240);const bx=185,bw=90,by=18,bh=205;
+x.strokeStyle="#7fb3aa";x.lineWidth=3;x.beginPath();x.moveTo(bx,by);x.lineTo(bx,by+bh);x.lineTo(bx+bw,by+bh);x.lineTo(bx+bw,by);x.stroke();
+const wy=by+bh-(level/cap)*bh;
+x.fillStyle="rgba(30,120,200,.5)";x.fillRect(bx+2,wy,bw-4,by+bh-wy-2);
+x.beginPath();x.ellipse(bx+bw/2,wy,bw/2-3,5,0,0,Math.PI);x.fillStyle="rgba(30,120,200,.75)";x.fill();
+x.fillStyle="#173a3a";x.font="13px sans-serif";x.textAlign="left";
+for(let v=0;v<=cap;v+=div){const y=by+bh-(v/cap)*bh;const major=v%(div*5)===0;
+x.strokeStyle="#5b7d78";x.lineWidth=1;x.beginPath();x.moveTo(bx+bw,y);x.lineTo(bx+bw+(major?20:10),y);x.stroke();
+if(major)x.fillText(v,bx+bw+24,y+4);}}
+function newLevel(){const [cap,div]=$("cyl").value.split(",").map(Number);
+level=Math.round((cap*0.25+Math.random()*cap*0.55)/div)*div;$("pred").value="";draw();}
+$("newLevel").onclick=newLevel;$("cyl").onchange=()=>{level=Math.min(level,+$("cyl").value.split(",")[0]*0.9);draw();};draw();
+$("runBtn").onclick=()=>{const [cap,div]=$("cyl").value.split(",").map(Number);
+judge(closeTo(predNum(),level,div),"أسفل المنيسكس عند <b>"+fmt(level)+" مل</b>. تدريج هذا المخبار كل "+fmt(div)+" مل، فدقة القراءة تقريبًا ±"+fmt(div/2)+" مل.");
+addLog([fmt(cap)+" مل",fmt(div)+" مل",fmt(level),"±"+fmt(div/2)]);};
+
+</script>
+</body>
+</html>

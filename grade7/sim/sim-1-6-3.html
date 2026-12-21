@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تجربة: الفلزات واللافلزات — اختبار التوصيل الكهربائي — علوم الصف السابع</title>
+<style>
+*{box-sizing:border-box}
+html,body{overflow-x:hidden;max-width:100%} body{margin:0;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",Arial,sans-serif;background:#eef6f4;color:#173a3a;line-height:1.6}
+.wrap{width:100%;max-width:520px;margin:0 auto;padding:14px 14px 28px}
+h1{font-size:23px;line-height:1.35;margin:4px 0 2px}
+.sub{color:#4a6b68;font-size:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #d7e8e3;border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:0 2px 10px rgba(20,70,60,.06)}
+.card h2{font-size:17px;margin:0 0 8px;line-height:1.4}
+button{font-family:inherit;font-size:16px;border-radius:12px;border:2px solid #bcd8d1;background:#f4faf8;color:#173a3a;padding:10px 14px;min-height:48px;cursor:pointer}
+button.sel{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700}
+button:active{transform:scale(.98)}
+label{display:block;font-size:15px;margin-top:10px}
+output{font-weight:700;color:#0e7c6b}
+input[type=range]{width:100%;height:36px;accent-color:#0e7c6b}
+input[type=number],select{font-family:inherit;font-size:17px;padding:10px;border:2px solid #bcd8d1;border-radius:12px;width:100%;background:#fff;color:#173a3a;min-height:48px}
+.formula{background:#eef6f4;border-radius:12px;padding:10px 12px;font-size:17px;text-align:center;margin-top:10px}
+.formula b{color:#0e7c6b}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.row button{flex:1}
+.run{background:#0e7c6b;border-color:#0e7c6b;color:#fff;font-weight:700;font-size:18px}
+.result{font-size:17px;min-height:54px;margin-top:10px}
+.result .good{color:#0e7c6b;font-weight:700}
+table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 3px;text-align:center;border-bottom:1px solid #e2efeb;word-break:break-word}
+.hint{font-size:14px;color:#4a6b68}
+.viz{position:relative;background:linear-gradient(#ffffff,#f2faf8);border:2px solid #cfe5df;border-radius:14px;min-height:150px;overflow:hidden;padding:10px}
+canvas{width:100%;display:block}
+.barwrap{background:#e3efec;border-radius:10px;height:30px;overflow:hidden;margin-top:8px}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#2aa198,#0e7c6b);transition:width .9s ease}
+.stack{display:flex;height:44px;border-radius:10px;overflow:hidden;margin-top:8px;border:2px solid #cfe5df}
+.stack div{transition:width .6s ease;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.bulb{width:74px;height:74px;border-radius:50%;margin:14px auto;background:#dfe9e6;border:3px solid #b9cfc9;transition:all .5s}
+.bulb.on{background:radial-gradient(circle,#fff7b0,#ffd93b 65%,#f0a500);box-shadow:0 0 42px 14px rgba(255,205,40,.55)}
+.pend{position:relative;height:210px}
+.pend .rod{position:absolute;top:6px;left:50%;width:4px;height:160px;background:#5b7d78;transform-origin:top center}
+.pend .bob{position:absolute;bottom:-16px;left:50%;margin-left:-17px;width:34px;height:34px;border-radius:50%;background:#0e7c6b;border:2px solid #0a5c4f}
+@keyframes swing{0%,100%{transform:rotate(24deg)}50%{transform:rotate(-24deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>تجربة: الفلزات واللافلزات — اختبار التوصيل الكهربائي</h1>
+<p class="sub">علوم الصف السابع — الفصل الأول، الفصل السادس، درس ٣/٦. غيّر بنفسك، توقّع، نفّذ، وشوف النتيجة.</p>
+<div class="card"><h2>١) جهّز التجربة</h2><label>اختر المادة التي سنوصلها في الدائرة</label><select id="mat">
+<option value="copper">نحاس</option><option value="iron">حديد</option><option value="alu">ألمنيوم</option>
+<option value="graphite">غرافيت (كربون)</option><option value="sulfur">كبريت</option><option value="plastic">بلاستيك</option>
+<option value="wood">خشب جاف</option><option value="glass">زجاج</option></select>
+<p class="hint">الفلزات توصل الكهرباء والحرارة وتلمع وقابلة للطرق والسحب. اختبر كل مادة في الدائرة نفسها: بطارية ومصباح وقطعة المادة.</p></div>
+<div class="card"><h2>٢) توقّع، ثم نفّذ</h2><div class="viz" style="text-align:center"><div class="bulb" id="bulb"></div>
+<div id="wireTxt" style="font-weight:700;padding-bottom:10px">الدائرة مفتوحة — وصّل المادة</div></div><div class="row"><button data-pred="yes">أتوقع: توصل فيضيء المصباح</button><button data-pred="no">أتوقع: لا توصل</button></div>
+<div class="row"><button class="run" id="runBtn">وصّل المادة في الدائرة</button><button id="resetBtn">أعد التجربة</button></div>
+<div class="result" id="result">توقّع أولًا، ثم نفّذ التجربة.</div></div>
+<div class="card"><h2>٣) سجلّ تجاربك</h2>
+<table><thead><tr><th>المادة</th><th>النوع</th><th>التوصيل</th><th>شدة التيار (مللي أمبير)</th></tr></thead><tbody id="log"><tr><td colspan="9" class="hint">لا تجارب بعد.</td></tr></tbody></table>
+<p class="hint">تحدٍّ: الغرافيت لافلز لكنه يوصل الكهرباء. لماذا تُستخدم قضبان الغرافيت أقطابًا في التحليل الكهربائي؟</p></div>
+</div>
+<script>
+
+const $=id=>document.getElementById(id);
+const fmt=(n,d=2)=>Number(n).toLocaleString("ar-EG",{maximumFractionDigits:d});
+let trials=0,predVal=null;
+function addLog(cells){if(trials===0)$("log").innerHTML="";trials++;const tr=document.createElement("tr");tr.innerHTML=cells.map(c=>"<td>"+c+"</td>").join("");$("log").appendChild(tr);}
+function judge(correct,verdict){const j=correct===null?"جرّب مرة ثانية وتوقّع قبل التنفيذ. ":correct?"<span class='good'>أحسنت، ما شاء الله! توقعك صحيح.</span> ":"توقعك لم يطابق النتيجة، وهذا هو التعلم: شوف السبب. ";$("result").innerHTML=j+verdict;}
+function predNum(){const e=$("pred");if(!e)return null;const v=parseFloat(e.value);return isNaN(v)?null:v;}
+function closeTo(pred,actual,tol){return pred===null?null:Math.abs(pred-actual)<=tol;}
+function slider(id,out,cb){const s=$(id);const f=()=>{if(out&&$(out))$(out).textContent=fmt(+s.value);if(cb)cb();};s.addEventListener("input",f);f();return s;}
+document.querySelectorAll("[data-pred]").forEach(b=>b.onclick=()=>{predVal=b.dataset.pred;document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");});
+$("resetBtn").onclick=()=>{trials=0;predVal=null;$("log").innerHTML="<tr><td colspan='9' class='hint'>لا تجارب بعد.</td></tr>";$("result").textContent="توقّع أولًا، ثم نفّذ التجربة.";document.querySelectorAll("[data-pred]").forEach(x=>x.classList.remove("sel"));if(window.onReset)onReset();};
+
+
+const MATS={copper:["نحاس","فلز",480],iron:["حديد","فلز",300],alu:["ألمنيوم","فلز",420],
+graphite:["غرافيت","لافلز (كربون)",150],sulfur:["كبريت","لافلز",0],plastic:["بلاستيك","مادة عازلة",0],
+wood:["خشب جاف","مادة عازلة",0],glass:["زجاج","مادة عازلة",0]};
+function upd(){$("bulb").classList.remove("on");$("wireTxt").textContent="الدائرة مفتوحة — وصّل المادة";}
+$("mat").onchange=upd;upd();window.onReset=upd;
+$("runBtn").onclick=()=>{const [name,type,current]=MATS[$("mat").value],conducts=current>0;
+$("bulb").classList.toggle("on",conducts);
+$("wireTxt").textContent=conducts?"أضاء المصباح — التيار "+fmt(current)+" مللي أمبير":"لم يضئ المصباح — لا تيار";
+judge(predVal===null?null:(predVal==="yes")===conducts,
+conducts?name+" ("+type+") يوصل الكهرباء فأضاء المصباح بتيار "+fmt(current)+" مللي أمبير."+(name==="غرافيت"?" وهو استثناء مشهور: لافلز يوصل الكهرباء.":"")
+:name+" ("+type+") لا يوصل الكهرباء فبقي المصباح مطفأً، لذلك تُستخدم المواد العازلة في تغطية الأسلاك ومقابض الأدوات.");
+addLog([name,type,conducts?"يوصل":"لا يوصل",fmt(current)]);};
+
+</script>
+</body>
+</html>
