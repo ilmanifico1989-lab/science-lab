@@ -471,11 +471,72 @@
     var lmain = el("div", "lab-lmain");
     lgrid.appendChild(lmain); body.appendChild(lgrid);
     if (!state.view) {
-      if (isTeacher() && (lc.goals || lc.intro)) {
-        var prep = el("div", "g8-prep");
-        prep.appendChild(el("h3", null, "للأستاذ: أهداف الدرس وتمهيده"));
-        (lc.goals || []).forEach(function (g) { prep.appendChild(el("p", null, "• " + g)); });
-        if (lc.intro) prep.appendChild(el("p", null, lc.intro));
+      /* خانة تحضير الدرس بخصائصها كما في العلوم حرفيًا (قرار
+         عبدالله 2026-12-21): للأستاذ فقط، أكورديون أهداف الدرس /
+         مقدمة وتمهيد / عرض الدرس / التقويم، من بيانات الدرس
+         الفعلية دون اختراع؛ ما لا بيانات له يظهر «لم تُعد بعد». */
+      if (isTeacher()) {
+        var prepSecs = (lc.prep && (lc.prep.sections || []).length) ?
+          lc.prep.sections : (lc.sections || []);
+        var evalQs = (lc.evalQs || []).slice();
+        Object.keys(lc.open || {}).forEach(function (g) {
+          (lc.open[g] || []).forEach(function (it) { if (it && it.q) evalQs.push(it.q); });
+        });
+        function prepList(items, ordered) {
+          if (!items.length) return el("p", null, "لم تُعد بعد.");
+          var ul = el(ordered ? "ol" : "ul");
+          ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.9";
+          items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+          return ul;
+        }
+        var prepItems = [
+          ["أهداف الدرس", prepList(lc.goals || [])],
+          ["مقدمة / تمهيد", lc.intro ?
+            (Array.isArray(lc.intro) ? prepList(lc.intro) : el("p", null, lc.intro)) :
+            el("p", null, "لم تُعد بعد.")],
+          ["عرض الدرس", prepList(prepSecs.map(function (s) {
+            return (s.h || "") + ((s.b || []).length ? " — " + s.b.join(" ") : "");
+          }))],
+          ["التقويم", evalQs.length ? prepList(evalQs, true) :
+            el("p", null, "لا أسئلة تقويم لهذا الدرس بعد.")]
+        ];
+        var prep = el("section", "g8-prep");
+        prep.setAttribute("aria-label", "أدوات تحضير الدرس");
+        var ph = el("h3", null, "أدوات تحضير الدرس (للأستاذ فقط)");
+        ph.style.cssText = "margin:0 0 8px;font-size:17px;color:#1a2b45";
+        prep.appendChild(ph);
+        var pgrid = el("div"); pgrid.style.cssText = "display:grid;gap:8";
+        prepItems.forEach(function (it) {
+          var wrap = el("div");
+          var btn = el("button"); btn.type = "button";
+          btn.setAttribute("aria-expanded", "false");
+          btn.style.cssText = "display:flex;width:100%;align-items:center;gap:8;" +
+            "background:#eef3fb;border:1px solid #cfd8e6;border-radius:10px;" +
+            "padding:10px 12px;font:inherit;font-weight:800;color:#1a2b45;" +
+            "cursor:pointer;text-align:right";
+          var lab = el("span", null, it[0]); lab.style.flex = "1";
+          var arrow = el("span", null, "▼");
+          btn.appendChild(lab); btn.appendChild(arrow);
+          var body = el("div"); body.style.cssText = "padding:10px 6px;display:none";
+          body.appendChild(it[1]);
+          btn.addEventListener("click", function () {
+            var open = body.style.display !== "none";
+            pgrid.querySelectorAll(".g8-prep-body").forEach(function (b) { b.style.display = "none"; });
+            pgrid.querySelectorAll("button").forEach(function (b) {
+              b.setAttribute("aria-expanded", "false");
+              b.lastChild.textContent = "▼";
+            });
+            if (!open) {
+              body.style.display = "";
+              btn.setAttribute("aria-expanded", "true");
+              arrow.textContent = "▲";
+            }
+          });
+          body.className = "g8-prep-body";
+          wrap.appendChild(btn); wrap.appendChild(body);
+          pgrid.appendChild(wrap);
+        });
+        prep.appendChild(pgrid);
         lmain.appendChild(prep);
       }
       var secs = el("div", "lab-sections");
