@@ -576,6 +576,1025 @@
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
+  /* أدوات العلوم لباقي المواد كما هي (مراجعة 2026-12-21): نموذج
+     تحضير Word للمدرسة يُرفع مرة ويُحفظ في الجهاز بنفس مفاتيح
+     العلوم (lab-plan.tpl/fields/ticks) فيعمل في العلوم وباقي
+     المواد، معاينة وطباعة وتنزيل؛ منشئ اختبار بنموذج المدرسة
+     (lab-xb2.tpl) وأسئلة المعلم الخاصة؛ خطة حصة 40 دقيقة ومؤقتها.
+     الخانات الأربع المعدَّلة هي ما يدخل النموذج والطباعة. */
+  function storeGet(k, def) {
+    try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; }
+    catch (e) { return def; }
+  }
+  function storeSet(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+  }
+  function b64OfBuf(buf) {
+    var u8 = new Uint8Array(buf), out = "";
+    for (var i = 0; i < u8.length; i += 0x8000)
+      out += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+    return btoa(out);
+  }
+  function bufOfB64(b64) {
+    var bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    return u8.buffer;
+  }
+  function idbKv(mode, fn) {
+    return new Promise(function (res) {
+      try {
+        var rq = indexedDB.open("lab-plan-db", 1);
+        rq.onupgradeneeded = function () {
+          try { rq.result.createObjectStore("kv"); } catch (e) {}
+        };
+        rq.onsuccess = function () {
+          try { fn(rq.result.transaction("kv", mode).objectStore("kv"), res); }
+          catch (e) { res(null); }
+        };
+        rq.onerror = function () { res(null); };
+      } catch (e) { res(null); }
+    });
+  }
+  function tplB64(kind) {
+    if (kind === "exam") {
+      try { return Promise.resolve(localStorage.getItem("lab-xb2.tpl")); }
+      catch (e) { return Promise.resolve(null); }
+    }
+    var b = null;
+    try { b = localStorage.getItem("lab-plan.tpl"); } catch (e) {}
+    if (b) return Promise.resolve(b);
+    return idbKv("readonly", function (st, res) {
+      var g = st.get("tpl");
+      g.onsuccess = function () { res(g.result || null); };
+      g.onerror = function () { res(null); };
+    });
+  }
+  var CRC_T = null;
+  function crc32(u8) {
+    if (!CRC_T) {
+      CRC_T = [];
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        CRC_T[n] = c >>> 0;
+      }
+    }
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++)
+      crc = CRC_T[(crc ^ u8[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function readZip(buf) {
+    var u8 = new Uint8Array(buf), dv = new DataView(buf), out = [], off = 0;
+    while (off + 30 <= u8.length && dv.getUint32(off, true) === 0x04034b50) {
+      var method = dv.getUint16(off + 8, true);
+      var csize = dv.getUint32(off + 18, true);
+      var nlen = dv.getUint16(off + 26, true);
+      var elen = dv.getUint16(off + 28, true);
+      var name = new TextDecoder().decode(u8.subarray(off + 30, off + 30 + nlen));
+      var start = off + 30 + nlen + elen;
+      out.push({ name: name, method: method,
+        data: u8.subarray(start, start + csize) });
+      off = start + csize;
+    }
+    if (!out.length) throw new Error("ملف Word غير صالح");
+    return out;
+  }
+  function inflateEntry(e) {
+    if (e.method === 0) return Promise.resolve(e.data);
+    if (e.method !== 8 || typeof DecompressionStream === "undefined")
+      return Promise.reject(new Error("ضغط الملف غير مدعوم في هذا المتصفح"));
+    var ds = new DecompressionStream("deflate-raw");
+    return new Response(new Blob([e.data]).stream().pipeThrough(ds))
+      .arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function writeZip(entries) {
+    var chunks = [], central = [], off = 0;
+    entries.forEach(function (e) {
+      var nameU8 = new TextEncoder().encode(e.name);
+      var crc = crc32(e.data), size = e.data.length;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, size, true); lh.setUint32(22, size, true);
+      lh.setUint16(26, nameU8.length, true);
+      chunks.push(new Uint8Array(lh.buffer), nameU8, e.data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint32(16, crc, true); ch.setUint32(20, size, true);
+      ch.setUint32(24, size, true); ch.setUint16(28, nameU8.length, true);
+      ch.setUint32(42, off, true);
+      central.push(new Uint8Array(ch.buffer), nameU8);
+      off += 30 + nameU8.length + size;
+    });
+    var csize = central.reduce(function (a, c) { return a + c.length; }, 0);
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, entries.length, true);
+    end.setUint16(10, entries.length, true);
+    end.setUint32(12, csize, true); end.setUint32(16, off, true);
+    return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]),
+      { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+  }
+  var WNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  function wAll(root, name) {
+    return Array.prototype.slice.call(root.getElementsByTagNameNS(WNS, name));
+  }
+  function wText(node) {
+    return wAll(node, "t").map(function (t) { return t.textContent; }).join("");
+  }
+  function docxParse(xml) {
+    var doc = new DOMParser().parseFromString(xml, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length)
+      throw new Error("ملف Word غير صالح");
+    /* عنصر نائب مقسوم على عدة مقاطع يُدمج في أول مقطع */
+    wAll(doc, "p").forEach(function (p) {
+      var ts = wAll(p, "t");
+      if (ts.length < 2) return;
+      var full = ts.map(function (t) { return t.textContent; }).join("");
+      if (full.indexOf("{{") < 0 && full.indexOf("}}") < 0) return;
+      ts[0].textContent = full;
+      ts[0].setAttribute("xml:space", "preserve");
+      for (var i = 1; i < ts.length; i++) ts[i].textContent = "";
+    });
+    return doc;
+  }
+  function docxInfo(doc) {
+    var names = [], seen = {};
+    wAll(doc, "t").forEach(function (t) {
+      var m, re = /\{\{([^{}]+)\}\}/g;
+      while ((m = re.exec(t.textContent))) {
+        var n = m[1].trim();
+        if (!seen[n]) { seen[n] = 1; names.push(n); }
+      }
+    });
+    var groups = [];
+    wAll(doc, "tbl").forEach(function (tb) {
+      var rows = wAll(tb, "tr").filter(function (r) {
+        return r.parentNode === tb;
+      });
+      if (rows.length < 2) return;
+      var first = wAll(rows[0], "tc").filter(function (c) {
+        return c.parentNode === rows[0];
+      });
+      if (first.length !== 1) return;
+      var labels = [];
+      rows.slice(1).forEach(function (r) {
+        var cells = wAll(r, "tc").filter(function (c) {
+          return c.parentNode === r;
+        });
+        if (cells.length !== 2) return;
+        var a = wText(cells[0]).trim(), b = wText(cells[1]).trim();
+        var isBox = function (x) {
+          return x === "☐" || x === "☑" || x === "☒" || x === "□";
+        };
+        if (isBox(b) && a && !isBox(a)) labels.push(a);
+        else if (isBox(a) && b && !isBox(b)) labels.push(b);
+      });
+      if (labels.length)
+        groups.push({ title: wText(first[0]).trim(), labels: labels });
+    });
+    return { names: names, groups: groups };
+  }
+  function docxFillXml(xml, values, ticks, appendLines) {
+    var doc = docxParse(xml);
+    var used = {};
+    wAll(doc, "t").forEach(function (t) {
+      if (t.textContent.indexOf("{{") < 0) return;
+      var text = t.textContent.replace(/\{\{([^{}]+)\}\}/g, function (m, n) {
+        n = n.trim(); used[n] = 1;
+        return values[n] != null ? String(values[n]) : "";
+      });
+      var lines = text.split("\n");
+      t.textContent = lines[0];
+      t.setAttribute("xml:space", "preserve");
+      var anchor = t;
+      lines.slice(1).forEach(function (line) {
+        var br = doc.createElementNS(WNS, "w:br");
+        var nt = doc.createElementNS(WNS, "w:t");
+        nt.setAttribute("xml:space", "preserve");
+        nt.textContent = line;
+        anchor.parentNode.insertBefore(br, anchor.nextSibling);
+        anchor.parentNode.insertBefore(nt, br.nextSibling);
+        anchor = nt;
+      });
+    });
+    if (ticks) {
+      wAll(doc, "tbl").forEach(function (tb) {
+        var rows = wAll(tb, "tr").filter(function (r) {
+          return r.parentNode === tb;
+        });
+        if (rows.length < 2) return;
+        var first = wAll(rows[0], "tc").filter(function (c) {
+          return c.parentNode === rows[0];
+        });
+        if (first.length !== 1) return;
+        var title = wText(first[0]).trim();
+        rows.slice(1).forEach(function (r) {
+          var cells = wAll(r, "tc").filter(function (c) {
+            return c.parentNode === r;
+          });
+          if (cells.length !== 2) return;
+          var a = wText(cells[0]).trim(), b = wText(cells[1]).trim();
+          var isBox = function (x) {
+            return x === "☐" || x === "☑" || x === "☒" || x === "□";
+          };
+          var label = null, boxCell = null;
+          if (isBox(b) && a) { label = a; boxCell = cells[1]; }
+          else if (isBox(a) && b) { label = b; boxCell = cells[0]; }
+          if (!label) return;
+          var ts = wAll(boxCell, "t");
+          if (ts.length) ts[0].textContent = ticks[title + "|" + label] ? "☑" : "☐";
+        });
+      });
+    }
+    if (appendLines && appendLines.length && !used["الأسئلة"] && !used["المحتوى"]) {
+      var body = wAll(doc, "body")[0];
+      var sect = wAll(body, "sectPr").filter(function (x) {
+        return x.parentNode === body;
+      })[0] || null;
+      appendLines.forEach(function (line) {
+        var p = doc.createElementNS(WNS, "w:p");
+        var r = doc.createElementNS(WNS, "w:r");
+        var t = doc.createElementNS(WNS, "w:t");
+        t.setAttribute("xml:space", "preserve");
+        t.textContent = line;
+        r.appendChild(t); p.appendChild(r);
+        body.insertBefore(p, sect);
+      });
+    }
+    return new XMLSerializer().serializeToString(doc);
+  }
+  function fillDocx(buf, values, ticks, appendLines) {
+    var entries = readZip(buf);
+    return Promise.all(entries.map(function (e) {
+      var isXml = /^word\/(document|header\d*|footer\d*)\.xml$/.test(e.name);
+      if (!isXml) return inflateEntry(e).then(function (d) {
+        return { name: e.name, data: d };
+      });
+      return inflateEntry(e).then(function (d) {
+        var xml = new TextDecoder().decode(d);
+        var out = docxFillXml(xml, values, ticks,
+          e.name === "word/document.xml" ? appendLines : null);
+        return { name: e.name, data: new TextEncoder().encode(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' + out) };
+      });
+    })).then(writeZip);
+  }
+  function tplInfoOf(buf) {
+    var entries = readZip(buf);
+    var docE = entries.filter(function (e) {
+      return e.name === "word/document.xml";
+    })[0];
+    if (!docE) throw new Error("الملف لا يحتوي على مستند Word صالح");
+    return inflateEntry(docE).then(function (d) {
+      return docxInfo(docxParse(new TextDecoder().decode(d)));
+    });
+  }
+  function saveTemplate(kind, file, msg) {
+    return file.arrayBuffer().then(function (buf) {
+      return tplInfoOf(buf).then(function (info) {
+        var b64 = b64OfBuf(buf);
+        if (kind === "exam") {
+          try { localStorage.setItem("lab-xb2.tpl", b64); }
+          catch (e) { throw new Error("تعذر الحفظ على هذا الجهاز (التخزين ممتلئ)"); }
+          storeSet("lab-xb2.tplinfo", { name: file.name, found: [] });
+        } else {
+          var okLS = true;
+          try { localStorage.setItem("lab-plan.tpl", b64); }
+          catch (e) {
+            okLS = false;
+            try { localStorage.removeItem("lab-plan.tpl"); } catch (e2) {}
+          }
+          return idbKv("readwrite", function (st, res) {
+            var rq = st.put(b64, "tpl");
+            rq.onsuccess = function () { res(true); };
+            rq.onerror = function () { res(false); };
+          }).then(function (okIDB) {
+            if (!okLS && !okIDB)
+              throw new Error("تعذر الحفظ على هذا الجهاز (التخزين ممتلئ أو غير متاح)");
+            storeSet("lab-plan.tplmeta", { name: file.name, ts: Date.now() });
+            return info;
+          });
+        }
+        return info;
+      });
+    });
+  }
+  function removeTemplate(kind) {
+    if (kind === "exam") {
+      try { localStorage.removeItem("lab-xb2.tpl"); } catch (e) {}
+      try { localStorage.removeItem("lab-xb2.tplinfo"); } catch (e) {}
+    } else {
+      try { localStorage.removeItem("lab-plan.tpl"); } catch (e) {}
+      try { localStorage.removeItem("lab-plan.tplmeta"); } catch (e) {}
+      idbKv("readwrite", function (st, res) {
+        var rq = st.delete("tpl");
+        rq.onsuccess = function () { res(true); };
+        rq.onerror = function () { res(false); };
+      });
+    }
+  }
+  function printHtml(title, bodyHtml) {
+    var old = document.getElementById("g8-print-frame");
+    if (old) old.remove();
+    var f = document.createElement("iframe");
+    f.id = "g8-print-frame";
+    f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(f);
+    var d = f.contentWindow.document;
+    d.open();
+    d.write('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">' +
+      "<title>" + escHtml(title) + "</title><style>" +
+      "@page{size:A4;margin:14mm}body{font-family:sans-serif;line-height:1.9;color:#111}" +
+      "h1{font-size:20px}h2{font-size:16px;margin:14px 0 4px}h3{font-size:15px;margin:10px 0 2px}" +
+      "ul,ol{margin:0;padding-inline-start:22px}.meta{color:#444}" +
+      "</style></head><body>" + bodyHtml + "</body></html>");
+    d.close();
+    setTimeout(function () {
+      try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {}
+    }, 400);
+  }
+  function downloadBlob(blob, name) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function todayStr() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, "0"); };
+    return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear();
+  }
+  function boxText(les, lc, box, term) {
+    var edited = prepGet(state.label, les.key, box);
+    if (edited != null) return edited;
+    return prepOrig(lc, box,
+      prepEvalQs(lc, state.label, term, les.door.n, les.lesson));
+  }
+  var PREP_AUTO = ["الأهداف", "أهداف الدرس", "أهداف التعلم",
+    "الأهداف التعليمية", "التمهيد", "مقدمة", "المقدمة", "المحتوى",
+    "محتوى الدرس", "عناصر الدرس", "العرض", "التقويم", "المادة", "الصف"];
+  function prepValues(les, lc, term) {
+    var fv = storeGet("lab-plan.fields", {});
+    var goals = boxText(les, lc, "goals", term);
+    var intro = boxText(les, lc, "intro", term);
+    var show = boxText(les, lc, "show", term);
+    var evalT = boxText(les, lc, "eval", term);
+    var cls = fv.sec === "free" && fv.clsFree ? fv.clsFree :
+      (fv.gr || "الثامن") + (fv.sec && fv.sec !== "free" ? " شعبة " + fv.sec : "");
+    var vals = {
+      "الأهداف": goals, "أهداف الدرس": goals, "أهداف التعلم": goals,
+      "الأهداف التعليمية": goals,
+      "التمهيد": intro, "مقدمة": intro, "المقدمة": intro,
+      "المحتوى": show, "محتوى الدرس": show, "عناصر الدرس": show,
+      "العرض": show, "التقويم": evalT,
+      "المادة": state.label, "الصف": "الثامن", "الفصل": cls,
+      "العنوان": fv["t:" + state.label + "|" + les.key] != null ?
+        fv["t:" + state.label + "|" + les.key] : les.title,
+      "التاريخ": fv["التاريخ"] != null ? fv["التاريخ"] : todayStr(),
+      "المدرسة": fv["المدرسة"] || ""
+    };
+    prepLines(goals).forEach(function (g, i) { vals["الهدف" + (i + 1)] = g; });
+    Object.keys(fv).forEach(function (k) {
+      if (vals[k] == null && k.indexOf("t:") !== 0 &&
+          ["gr", "sec", "clsFree"].indexOf(k) < 0) vals[k] = fv[k];
+    });
+    return vals;
+  }
+  function prepHtml(les, lc, term) {
+    var vals = prepValues(les, lc, term);
+    function sec(title, text) {
+      var out = "<h2>" + escHtml(title) + "</h2>", inUl = false;
+      prepLines(text).forEach(function (line) {
+        if (line.indexOf("- ") === 0) {
+          if (!inUl) { out += "<ul>"; inUl = true; }
+          out += "<li>" + escHtml(line.slice(2)) + "</li>";
+        } else {
+          if (inUl) { out += "</ul>"; inUl = false; }
+          out += "<p>" + escHtml(line) + "</p>";
+        }
+      });
+      if (inUl) out += "</ul>";
+      return out;
+    }
+    return (vals["المدرسة"] ? "<p class=\"meta\">" + escHtml(vals["المدرسة"]) + "</p>" : "") +
+      "<h1>تحضير درس: " + escHtml(vals["العنوان"]) + "</h1>" +
+      "<p class=\"meta\">" + escHtml(state.label) + " — الصف الثامن — الفصل: " +
+      escHtml(vals["الفصل"]) + " — التاريخ: " + escHtml(vals["التاريخ"]) + "</p>" +
+      sec("أهداف الدرس", vals["الأهداف"]) +
+      sec("مقدمة / تمهيد", vals["التمهيد"]) +
+      sec("عرض الدرس (ما يكتبه الطالب في الكراسة)", vals["المحتوى"]) +
+      sec("التقويم", vals["التقويم"]);
+  }
+  function fieldRow(label, input) {
+    var row = el("label");
+    row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px";
+    var b = el("b", null, label);
+    row.appendChild(b); row.appendChild(input);
+    return row;
+  }
+  function textInput(value, placeholder) {
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.value = value || "";
+    if (placeholder) inp.placeholder = placeholder;
+    inp.style.cssText = "font:inherit;padding:6px;border-radius:8px;" +
+      "border:1px solid #cfd8e6;flex:1;min-width:180px";
+    return inp;
+  }
+  function prepTemplatePanel(les, lc, term) {
+    var panelEl = el("div");
+    panelEl.style.cssText = "background:#f4f8fc;border:1px solid #dbe4f0;" +
+      "border-radius:10px;padding:12px;margin-top:14px";
+    panelEl.appendChild(el("b", null, "نموذج تحضير المدرسة (Word)"));
+    var msg = el("p", null, "");
+    msg.style.cssText = "color:#4a5b73;margin:6px 0";
+    var body = el("div");
+    panelEl.appendChild(msg); panelEl.appendChild(body);
+    function renderPanel() {
+      body.innerHTML = "";
+      tplB64("prep").then(function (b64) {
+        body.innerHTML = "";
+        var meta = storeGet("lab-plan.tplmeta", null);
+        var up = el("div");
+        var p1 = el("p", null, b64 ?
+          "المحفوظ: " + ((meta && meta.name) || "نموذج محفوظ") +
+            " — يُستخدم في العلوم وباقي المواد، ولكل مستخدم نموذجه." :
+          "ارفع نموذج تحضير مدرستك بصيغة Word (.docx) فيه عناصر مثل " +
+            "{{المدرسة}} و{{الأهداف}} و{{التمهيد}} و{{المحتوى}} و{{التقويم}}، " +
+            "فيُملأ من خانات الدرس الأربع بتعديلاتك. النموذج مستقل عن نموذج الاختبارات.");
+        p1.style.cssText = "margin:5px 0;color:#4a5b73;font-size:13px;line-height:1.8";
+        up.appendChild(p1);
+        var file = document.createElement("input");
+        file.type = "file"; file.accept = ".docx";
+        file.setAttribute("aria-label", "إدراج نموذج تحضير Word");
+        file.addEventListener("change", function () {
+          var f = file.files && file.files[0];
+          if (!f) return;
+          msg.textContent = "جارٍ حفظ نموذج التحضير...";
+          saveTemplate("prep", f).then(function () {
+            msg.textContent = "تم حفظ نموذج التحضير الخاص بك على هذا الجهاز.";
+            renderPanel();
+          }).catch(function (e) {
+            msg.textContent = "تعذر حفظ النموذج: " + e.message;
+          });
+          file.value = "";
+        });
+        up.appendChild(file);
+        if (b64) {
+          var rm = el("button", "lab-btn", "إزالة النموذج");
+          rm.type = "button"; rm.style.marginInlineStart = "8px";
+          rm.addEventListener("click", function () {
+            removeTemplate("prep");
+            msg.textContent = "تمت إزالة نموذج التحضير، وسيُستخدم التنسيق العام عند التنزيل.";
+            renderPanel();
+          });
+          up.appendChild(rm);
+        }
+        body.appendChild(up);
+        var btns = el("div");
+        btns.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px";
+        var previewDiv = el("div");
+        function addBtn(label, cls, fn) {
+          var b = el("button", "lab-btn" + (cls ? " " + cls : ""), label);
+          b.type = "button";
+          b.addEventListener("click", fn);
+          btns.appendChild(b);
+          return b;
+        }
+        addBtn("معاينة", "", function () {
+          previewDiv.innerHTML = "";
+          var page = el("div");
+          page.style.cssText = "background:#fff;border:1px solid #cfd8e6;" +
+            "border-radius:8px;padding:18px;margin-top:12px;line-height:1.9";
+          page.innerHTML = prepHtml(les, lc, term);
+          previewDiv.appendChild(page);
+          var n = el("p", null,
+            "معاينة المحتوى الذي سيملأ النموذج؛ تنسيق النموذج نفسه يظهر في ملف Word المنزَّل.");
+          n.style.cssText = "color:#4a5b73;font-size:13px";
+          previewDiv.appendChild(n);
+        });
+        addBtn("طباعة", "is-primary", function () {
+          printHtml("تحضير درس: " + les.title, prepHtml(les, lc, term));
+        });
+        addBtn("تنزيل Word", "", function () {
+          if (!b64) { downloadPlan(les, lc); return; }
+          msg.textContent = "جارٍ إنشاء ملف تحضير الدرس...";
+          var ticksAll = storeGet("lab-plan.ticks", {});
+          fillDocx(bufOfB64(b64), prepValues(les, lc, term),
+            ticksAll[state.label + "|" + les.key] || {}, null)
+            .then(function (blob) {
+              downloadBlob(blob, "تحضير درس - " + les.title + " - " +
+                new Date().toISOString().slice(0, 10) + ".docx");
+              msg.textContent = "تم تنزيل التحضير باستخدام نموذجك الخاص.";
+            }).catch(function (e) {
+              msg.textContent = "تعذر إنشاء الملف: " + e.message;
+            });
+        });
+        body.appendChild(btns);
+        body.appendChild(previewDiv);
+        if (!b64) return;
+        tplInfoOf(bufOfB64(b64)).then(function (info) {
+          var fv = storeGet("lab-plan.fields", {});
+          var fieldsDiv = el("div");
+          fieldsDiv.style.cssText = "background:#fff;border:1px solid #dbe4f0;" +
+            "border-radius:10px;padding:12px;margin-top:12px";
+          fieldsDiv.appendChild(el("b", null, "طباعة التحضير على نموذج المدرسة"));
+          var hint = el("p", null,
+            "اختر البيانات والخانات التي تريد تأشيرها، ثم عاين أو اطبع أو نزّل Word. " +
+            "الأهداف والتمهيد من بيانات الدرس، ومحتوى الدرس والتقويم يملآن باقي الورقة.");
+          hint.style.cssText = "margin:5px 0 10px;color:#4a5b73;font-size:13px;line-height:1.8";
+          fieldsDiv.appendChild(hint);
+          function setF(k, v) {
+            var all = storeGet("lab-plan.fields", {});
+            all[k] = v; storeSet("lab-plan.fields", all);
+          }
+          if (info.names.indexOf("المدرسة") >= 0) {
+            var sch = textInput(fv["المدرسة"],
+              "اكتب اسم المدرسة مرة واحدة، يبقى محفوظًا");
+            sch.addEventListener("input", function () { setF("المدرسة", sch.value); });
+            fieldsDiv.appendChild(fieldRow("اسم المدرسة:", sch));
+          } else {
+            var sn = el("p", null,
+              "لإظهار اسم المدرسة في الورقة، ضع {{المدرسة}} مكان اسم المدرسة في نموذج Word ثم أعد رفعه.");
+            sn.style.cssText = "margin:4px 0 8px;color:#8a5a00;font-size:13px";
+            fieldsDiv.appendChild(sn);
+          }
+          info.names.forEach(function (n) {
+            if (PREP_AUTO.indexOf(n) >= 0 || /^الهدف\d+$/.test(n) ||
+                n === "المدرسة") return;
+            if (n === "الفصل") {
+              var wrap = el("div");
+              wrap.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px";
+              wrap.appendChild(el("b", null, "الفصل:"));
+              var gr = document.createElement("select");
+              gr.style.cssText = "font:inherit;padding:6px;border-radius:8px;border:1px solid #cfd8e6";
+              ["السابع", "الثامن", "التاسع"].forEach(function (x) {
+                var o = document.createElement("option");
+                o.value = x; o.textContent = x;
+                if ((fv.gr || "الثامن") === x) o.selected = true;
+                gr.appendChild(o);
+              });
+              gr.addEventListener("change", function () { setF("gr", gr.value); });
+              var secSel = document.createElement("select");
+              secSel.style.cssText = gr.style.cssText;
+              [["", "بدون شعبة"], ["أ", "شعبة أ"], ["ب", "شعبة ب"],
+               ["ج", "شعبة ج"], ["د", "شعبة د"], ["free", "نص حر..."]]
+                .forEach(function (x) {
+                  var o = document.createElement("option");
+                  o.value = x[0]; o.textContent = x[1];
+                  if ((fv.sec || "") === x[0]) o.selected = true;
+                  secSel.appendChild(o);
+                });
+              secSel.addEventListener("change", function () {
+                setF("sec", secSel.value); renderPanel();
+              });
+              wrap.appendChild(gr); wrap.appendChild(secSel);
+              if (fv.sec === "free") {
+                var free = textInput(fv.clsFree, "اكتب الفصل كما تريد");
+                free.addEventListener("input", function () {
+                  setF("clsFree", free.value);
+                });
+                wrap.appendChild(free);
+              }
+              fieldsDiv.appendChild(wrap);
+              return;
+            }
+            var key = n === "العنوان" ? "t:" + state.label + "|" + les.key : n;
+            var val = n === "العنوان" ?
+              (fv[key] != null ? fv[key] : les.title) :
+              n === "التاريخ" ?
+              (fv[n] != null ? fv[n] : todayStr()) : (fv[n] || "");
+            var inp = textInput(val, "");
+            inp.addEventListener("input", function () { setF(key, inp.value); });
+            fieldsDiv.appendChild(fieldRow(n + ":", inp));
+          });
+          var ticksAll = storeGet("lab-plan.ticks", {});
+          var myTicks = ticksAll[state.label + "|" + les.key] || {};
+          info.groups.forEach(function (g) {
+            var gd = el("div");
+            gd.style.margin = "8px 0";
+            gd.appendChild(el("b", null, g.title));
+            var row = el("div");
+            row.style.cssText = "display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px";
+            g.labels.forEach(function (l) {
+              var lab = el("label");
+              lab.style.cssText = "display:inline-flex;gap:4px;align-items:center;font-size:14px";
+              var cb = document.createElement("input");
+              cb.type = "checkbox";
+              cb.checked = !!myTicks[g.title + "|" + l];
+              cb.addEventListener("change", function () {
+                var all = storeGet("lab-plan.ticks", {});
+                var mine = all[state.label + "|" + les.key] || {};
+                if (cb.checked) mine[g.title + "|" + l] = 1;
+                else delete mine[g.title + "|" + l];
+                all[state.label + "|" + les.key] = mine;
+                storeSet("lab-plan.ticks", all);
+              });
+              lab.appendChild(cb);
+              lab.appendChild(document.createTextNode(l));
+              row.appendChild(lab);
+            });
+            gd.appendChild(row);
+            fieldsDiv.appendChild(gd);
+          });
+          body.insertBefore(fieldsDiv, btns);
+        }).catch(function (e) {
+          msg.textContent = "تعذر قراءة النموذج المحفوظ: " + e.message;
+        });
+      });
+    }
+    renderPanel();
+    return panelEl;
+  }
+  /* خطة الحصة (40 دقيقة) ومؤقتها زي العلوم: نفس المراحل والدقائق */
+  var PLAN_PHASES = [["التمهيد والاستكشاف", 5], ["شرح المفهوم", 10],
+    ["الأنشطة والتطبيق العملي", 15], ["التدريب والأسئلة", 5],
+    ["التقويم والختام", 5]];
+  var timerLeft = 2400, timerOn = false, timerInt = null;
+  function paintTimer() {
+    var mm = String(Math.floor(timerLeft / 60)).padStart(2, "0");
+    var ss = String(timerLeft % 60).padStart(2, "0");
+    document.querySelectorAll(".g8-clock").forEach(function (c) {
+      c.textContent = mm + " : " + ss;
+    });
+    document.querySelectorAll(".g8-timer-toggle").forEach(function (b) {
+      b.textContent = timerOn ? "إيقاف المؤقت" : "تشغيل المؤقت";
+    });
+    var elapsed = 2400 - timerLeft, acc = 0, now = -1;
+    if (elapsed > 0) {
+      for (var i = 0; i < PLAN_PHASES.length; i++) {
+        acc += PLAN_PHASES[i][1] * 60;
+        if (elapsed < acc) { now = i; break; }
+      }
+      if (now < 0) now = PLAN_PHASES.length - 1;
+    }
+    document.querySelectorAll(".g8-plan-list li").forEach(function (li, i) {
+      li.classList.toggle("now", i === now);
+      li.style.background = i === now ? "#fff3d1" : "";
+      li.style.fontWeight = i === now ? "800" : "";
+    });
+  }
+  function planTimerEl() {
+    var wrap = el("div", "g8-plan-timer");
+    wrap.style.cssText = "background:#fff;border:1px solid #dbe4f0;" +
+      "border-radius:12px;padding:12px;margin-top:10px";
+    var h = el("h3", null, "خطة الحصة (40 دقيقة)");
+    h.style.cssText = "margin:0 0 8px;font-size:16px;color:#1a2b45";
+    wrap.appendChild(h);
+    var ul = el("ul", "g8-plan-list");
+    ul.style.cssText = "list-style:none;margin:0;padding:0;line-height:1.9";
+    PLAN_PHASES.forEach(function (ph) {
+      var li = el("li");
+      li.style.cssText = "display:flex;justify-content:space-between;gap:8px;" +
+        "padding:4px 8px;border-radius:8px";
+      li.appendChild(el("span", null, ph[0]));
+      li.appendChild(el("small", null,
+        ph[1] + (ph[1] === 5 ? " دقائق" : " دقيقة")));
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    var th = el("h3", null, "مؤقت الحصة");
+    th.style.cssText = "margin:12px 0 6px;font-size:16px;color:#1a2b45";
+    wrap.appendChild(th);
+    var row = el("div");
+    row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+    var clock = el("div", "g8-clock", "40 : 00");
+    clock.setAttribute("dir", "ltr");
+    clock.setAttribute("role", "timer");
+    clock.style.cssText = "font-size:28px;font-weight:900;color:#1a2b45;" +
+      "font-variant-numeric:tabular-nums";
+    row.appendChild(clock);
+    var toggle = el("button", "lab-btn is-primary g8-timer-toggle",
+      timerOn ? "إيقاف المؤقت" : "تشغيل المؤقت");
+    toggle.type = "button";
+    toggle.addEventListener("click", function () {
+      timerOn = !timerOn;
+      if (timerOn && !timerInt) {
+        timerInt = setInterval(function () {
+          if (!timerOn) return;
+          if (timerLeft <= 1) {
+            timerLeft = 0; timerOn = false;
+            clearInterval(timerInt); timerInt = null;
+            toast("انتهت الحصة (40 دقيقة)");
+          } else timerLeft--;
+          paintTimer();
+        }, 1000);
+      }
+      paintTimer();
+    });
+    row.appendChild(toggle);
+    var reset = el("button", "lab-btn", "إعادة ضبط المؤقت");
+    reset.type = "button";
+    reset.addEventListener("click", function () {
+      timerOn = false; timerLeft = 2400;
+      if (timerInt) { clearInterval(timerInt); timerInt = null; }
+      paintTimer();
+    });
+    row.appendChild(reset);
+    wrap.appendChild(row);
+    setTimeout(paintTimer, 0);
+    return wrap;
+  }
+  /* منشئ اختبار باقي المواد: بنك المادة وأسئلة المعلم الخاصة
+     ونموذج اختبار المدرسة Word (نفس مفتاح العلوم lab-xb2.tpl) */
+  function examPanel(les, term) {
+    var wrap = el("div");
+    var msg = el("p", null, "");
+    msg.style.cssText = "color:#4a5b73";
+    var bankItems = [];
+    try {
+      if (window.__QB8_UI && QBKEY[state.label])
+        bankItems = window.__QB8_UI.bank(QBKEY[state.label]);
+    } catch (e) {}
+    var qbBtn = el("button", "lab-btn is-primary", "إنشاء اختبار من البنك");
+    qbBtn.type = "button";
+    qbBtn.addEventListener("click", function () {
+      if (window.__QB8_UI && QBKEY[state.label])
+        window.__QB8_UI.openExamBuilder(QBKEY[state.label]);
+      else toast("بنك أسئلة هذه المادة قيد الإعداد");
+    });
+    wrap.appendChild(qbBtn);
+    var qbNote = el("p", null,
+      "منشئ البنك: اختر الأبواب والدروس والأنواع والعدد والدرجات، واطبع الاختبار ونسخة الإجابات منفصلتين.");
+    qbNote.style.cssText = "color:#4a5b73";
+    wrap.appendChild(qbNote);
+    var srcKey = "g8-exam-src." + state.label;
+    var customKey = "g8-exam-custom." + state.label;
+    var src = "both";
+    try { src = localStorage.getItem(srcKey) || "both"; } catch (e) {}
+    var srcDiv = el("div");
+    srcDiv.style.cssText = "margin:12px 0";
+    srcDiv.appendChild(el("b", null, "مصدر الأسئلة: "));
+    [["app", "بنك المادة"], ["own", "أسئلتي الخاصة فقط"],
+     ["both", "البنك + أسئلتي"]].forEach(function (pair) {
+      var lab = el("label");
+      lab.style.cssText = "display:inline-flex;gap:4px;align-items:center;margin-inline-end:12px";
+      var r = document.createElement("input");
+      r.type = "radio"; r.name = "g8-exam-src-" + state.label;
+      r.value = pair[0]; r.checked = src === pair[0];
+      r.addEventListener("change", function () {
+        src = pair[0];
+        try { localStorage.setItem(srcKey, src); } catch (e) {}
+      });
+      lab.appendChild(r);
+      lab.appendChild(document.createTextNode(pair[1]));
+      srcDiv.appendChild(lab);
+    });
+    wrap.appendChild(srcDiv);
+    var customTa = document.createElement("textarea");
+    customTa.setAttribute("aria-label", "أسئلة المعلم الخاصة");
+    customTa.placeholder = "أسئلتك الخاصة: كل سؤال في سطر، والإجابة بعد ||\n" +
+      "مثال: ما عاصمة ليبيا؟ || طرابلس";
+    customTa.style.cssText = "width:100%;min-height:130px;font:inherit;" +
+      "padding:10px;border-radius:10px;border:1px solid #cfd8e6;" +
+      "box-sizing:border-box;line-height:1.9";
+    try { customTa.value = localStorage.getItem(customKey) || ""; } catch (e) {}
+    customTa.addEventListener("input", function () {
+      try { localStorage.setItem(customKey, customTa.value); } catch (e) {}
+    });
+    wrap.appendChild(customTa);
+    var cn = el("p", null, "تُحفظ أسئلتك في جهازك تلقائيًا وتدخل الاختبار عند اختيارها.");
+    cn.style.cssText = "color:#4a5b73;font-size:13px";
+    wrap.appendChild(cn);
+    var fields = el("div");
+    fields.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;margin:10px 0";
+    function numField(label, value) {
+      var lab = el("label");
+      lab.style.cssText = "display:flex;gap:6px;align-items:center";
+      lab.appendChild(el("span", null, label));
+      var inp = document.createElement("input");
+      inp.type = "number"; inp.min = "1"; inp.value = String(value);
+      inp.inputMode = "numeric";
+      inp.style.cssText = "font:inherit;padding:6px;border-radius:8px;" +
+        "border:1px solid #cfd8e6;width:80px";
+      lab.appendChild(inp);
+      fields.appendChild(lab);
+      return inp;
+    }
+    var countInp = numField("عدد الأسئلة", 10);
+    var totalInp = numField("الدرجة الكلية", 20);
+    var scopeLab = el("label");
+    scopeLab.style.cssText = "display:flex;gap:6px;align-items:center";
+    scopeLab.appendChild(el("span", null, "نطاق البنك"));
+    var scopeSel = document.createElement("select");
+    scopeSel.style.cssText = "font:inherit;padding:6px;border-radius:8px;border:1px solid #cfd8e6";
+    [["lesson", "الدرس الحالي"], ["all", "كل المادة"]].forEach(function (x) {
+      var o = document.createElement("option");
+      o.value = x[0]; o.textContent = x[1];
+      scopeSel.appendChild(o);
+    });
+    scopeLab.appendChild(scopeSel);
+    fields.appendChild(scopeLab);
+    wrap.appendChild(fields);
+    var titleInp = textInput("اختبار " + state.label, "عنوان الاختبار");
+    wrap.appendChild(fieldRow("عنوان الاختبار:", titleInp));
+    var tplDiv = el("div");
+    tplDiv.style.cssText = "background:#f4f8fc;border:1px solid #dbe4f0;" +
+      "border-radius:10px;padding:12px;margin:12px 0";
+    wrap.appendChild(tplDiv);
+    function renderTpl() {
+      tplDiv.innerHTML = "";
+      tplDiv.appendChild(el("b", null, "نموذج اختبار المدرسة (Word)"));
+      tplB64("exam").then(function (b64) {
+        var info = storeGet("lab-xb2.tplinfo", null);
+        var p = el("p", null, b64 ?
+          "النموذج المحفوظ: " + ((info && info.name) || "نموذج محفوظ") +
+            " — نفس نموذج العلوم، تُضاف الأسئلة إليه عند تنزيل Word." :
+          "ارفع نموذج اختبار مدرستك (.docx)؛ ضع {{الأسئلة}} مكان الأسئلة " +
+            "و{{المدرسة}} و{{المادة}} و{{العنوان}} في الترويسة، أو اتركه " +
+            "بترويسة المدرسة فقط فتُضاف الأسئلة في آخره.");
+        p.style.cssText = "color:#4a5b73;font-size:13px;line-height:1.8";
+        tplDiv.appendChild(p);
+        var file = document.createElement("input");
+        file.type = "file"; file.accept = ".docx";
+        file.setAttribute("aria-label", "إدراج نموذج اختبار Word");
+        file.addEventListener("change", function () {
+          var f = file.files && file.files[0];
+          if (!f) return;
+          msg.textContent = "جارٍ قراءة النموذج...";
+          saveTemplate("exam", f).then(function () {
+            msg.textContent = "تم حفظ نموذج الاختبار على هذا الجهاز.";
+            renderTpl();
+          }).catch(function (e) {
+            msg.textContent = "تعذر قراءة الملف: " + e.message +
+              " — تأكد أنه ملف Word بصيغة docx.";
+          });
+          file.value = "";
+        });
+        tplDiv.appendChild(file);
+        if (b64) {
+          var rm = el("button", "lab-btn", "إزالة النموذج");
+          rm.type = "button"; rm.style.marginInlineStart = "8px";
+          rm.addEventListener("click", function () {
+            removeTemplate("exam");
+            msg.textContent = "أُزيل النموذج المحفوظ.";
+            renderTpl();
+          });
+          tplDiv.appendChild(rm);
+          tplInfoOf(bufOfB64(b64)).then(function (tinfo) {
+            var hdr = storeGet("lab-xb2.hdr", {});
+            var auto = ["الأسئلة", "الإجابات", "المادة", "الصف", "العنوان",
+              "التاريخ", "الدرجة", "الدرجة الكلية"];
+            tinfo.names.forEach(function (n) {
+              if (auto.indexOf(n) >= 0) return;
+              var inp = textInput(hdr[n] || (n === "المدرسة" ?
+                (storeGet("lab-plan.fields", {})["المدرسة"] || "") : ""), "");
+              inp.addEventListener("input", function () {
+                var all = storeGet("lab-xb2.hdr", {});
+                all[n] = inp.value;
+                storeSet("lab-xb2.hdr", all);
+              });
+              tplDiv.appendChild(fieldRow(n + ":", inp));
+            });
+          }).catch(function () {});
+        }
+      });
+    }
+    renderTpl();
+    var genBtn = el("button", "lab-btn is-primary", "توليد الاختبار");
+    genBtn.type = "button";
+    genBtn.style.cssText = "width:100%;padding:14px;font-size:16px";
+    wrap.appendChild(genBtn);
+    wrap.appendChild(msg);
+    var result = el("div");
+    wrap.appendChild(result);
+    function customQs() {
+      return customTa.value.split("\n").map(function (l) {
+        var p = l.split("||");
+        return { q: (p[0] || "").trim(),
+          a: p.slice(1).join("||").trim(), custom: true };
+      }).filter(function (x) { return x.q; });
+    }
+    genBtn.addEventListener("click", function () {
+      var want = Math.max(1, parseInt(countInp.value, 10) || 10);
+      var total = Math.max(1, parseInt(totalInp.value, 10) || 20);
+      var title = titleInp.value.trim() || ("اختبار " + state.label);
+      var pool = bankItems.filter(function (it) {
+        return scopeSel.value === "all" || !les ||
+          (it._term === term + 1 && it._doorNum === les.door.n &&
+            it._lessonNum === les.lesson + 1);
+      });
+      for (var i = pool.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      var picked = [];
+      if (src !== "app") picked = picked.concat(customQs());
+      if (src !== "own")
+        picked = picked.concat(pool.slice(0, Math.max(0, want - picked.length)));
+      if (src === "app") picked = pool.slice(0, want);
+      if (!picked.length) {
+        msg.textContent = src === "own" ?
+          "اكتب أسئلتك الخاصة أولًا (سؤال في كل سطر)." :
+          "لا أسئلة متاحة في هذا النطاق؛ جرّب كل المادة.";
+        return;
+      }
+      msg.textContent = "";
+      var per = Math.round(total / picked.length * 2) / 2;
+      function examHtml(withAnswers) {
+        var hdr = storeGet("lab-xb2.hdr", {});
+        var school = hdr["المدرسة"] ||
+          storeGet("lab-plan.fields", {})["المدرسة"] || "";
+        var h = (school ? "<p class=\"meta\">" + escHtml(school) + "</p>" : "") +
+          "<h1>" + escHtml(title) + (withAnswers ? " — الإجابات" : "") + "</h1>" +
+          "<p class=\"meta\">" + escHtml(state.label) +
+          " — الصف الثامن — الدرجة الكلية: " + total +
+          " — التاريخ: " + todayStr() + "</p><ol>";
+        picked.forEach(function (it) {
+          h += "<li>" + escHtml(it.q) + " (" + per + ")";
+          if (it.o && it.o.length)
+            h += "<br>" + it.o.map(function (o, oi) {
+              return "(" + "أبجد"[oi] + ") " + escHtml(o);
+            }).join(" &nbsp; ");
+          if (withAnswers)
+            h += "<br><b>الإجابة:</b> " + escHtml(
+              it.a != null && String(it.a).trim() !== "" ?
+                (typeof it.a === "number" && it.o ? it.o[it.a] : it.a) :
+                "إجابتها النموذجية قيد الإعداد.");
+          else h += "<br>................................................" +
+            "................................................";
+          h += "</li>";
+        });
+        return h + "</ol>";
+      }
+      result.innerHTML = "";
+      var rh = el("div", null,
+        "الاختبار المولَّد (" + picked.length + " سؤالًا، الدرجة الكلية " +
+        total + ")");
+      rh.style.cssText = "font-weight:800;margin:12px 0 8px";
+      result.appendChild(rh);
+      var tools = el("div");
+      tools.style.cssText = "display:flex;gap:8px;flex-wrap:wrap";
+      var preview = el("div");
+      preview.style.cssText = "background:#fff;border:1px solid #cfd8e6;" +
+        "border-radius:8px;padding:18px;margin-top:12px;line-height:1.9";
+      preview.innerHTML = examHtml(false);
+      function addTool(label, cls, fn) {
+        var b = el("button", "lab-btn" + (cls ? " " + cls : ""), label);
+        b.type = "button";
+        b.addEventListener("click", fn);
+        tools.appendChild(b);
+      }
+      addTool("معاينة الاختبار", "", function () {
+        preview.innerHTML = examHtml(false);
+      });
+      addTool("معاينة الإجابات", "", function () {
+        preview.innerHTML = examHtml(true);
+      });
+      addTool("طباعة الاختبار", "is-primary", function () {
+        printHtml(title, examHtml(false));
+      });
+      addTool("طباعة نسخة الإجابات", "", function () {
+        printHtml(title + " — الإجابات", examHtml(true));
+      });
+      addTool("تنزيل Word", "", function () {
+        var qLines = picked.map(function (it, i) {
+          var line = (i + 1) + ". " + it.q + " (" + per + ")";
+          if (it.o && it.o.length)
+            line += "\n" + it.o.map(function (o, oi) {
+              return "(" + "أبجد"[oi] + ") " + o;
+            }).join("    ");
+          return line;
+        });
+        var aLines = picked.map(function (it, i) {
+          return (i + 1) + ". " + (it.a != null &&
+            String(it.a).trim() !== "" ?
+            (typeof it.a === "number" && it.o ? it.o[it.a] : it.a) :
+            "إجابتها النموذجية قيد الإعداد.");
+        });
+        tplB64("exam").then(function (b64) {
+          if (!b64) {
+            downloadBlob(new Blob(["\ufeff<html dir=\"rtl\" lang=\"ar\">" +
+              "<head><meta charset=\"utf-8\"></head><body>" +
+              examHtml(false) + "</body></html>"],
+              { type: "application/msword" }), title + ".doc");
+            msg.textContent = "نُزّل الاختبار بالتنسيق العام؛ ارفع نموذج مدرستك ليُستخدم بدلًا منه.";
+            return;
+          }
+          var hdr = storeGet("lab-xb2.hdr", {});
+          var vals = Object.assign({}, hdr, {
+            "الأسئلة": qLines.join("\n"), "الإجابات": aLines.join("\n"),
+            "المادة": state.label, "الصف": "الثامن", "العنوان": title,
+            "التاريخ": todayStr(), "الدرجة": String(total),
+            "الدرجة الكلية": String(total),
+            "المدرسة": hdr["المدرسة"] ||
+              storeGet("lab-plan.fields", {})["المدرسة"] || ""
+          });
+          fillDocx(bufOfB64(b64), vals, null, qLines).then(function (blob) {
+            downloadBlob(blob, title + ".docx");
+            msg.textContent = "تم تنزيل الاختبار على نموذج مدرستك.";
+          }).catch(function (e) {
+            msg.textContent = "تعذر إنشاء الملف: " + e.message;
+          });
+        });
+      });
+      result.appendChild(tools);
+      result.appendChild(preview);
+    });
+    return wrap;
+  }
   function renderTools() {
     var t = state.tools;
     var sec = el("section", "g8-tools");
@@ -658,14 +1677,7 @@
         en2.style.cssText = "color:#8a5a00";
         card.appendChild(en2);
       }
-      var dl = el("button", "lab-btn is-primary", "تنزيل تحضير الدرس (Word)");
-      dl.type = "button"; dl.style.marginTop = "14px";
-      dl.addEventListener("click", function () { if (les) downloadPlan(les, lc); });
-      card.appendChild(dl);
-      var note = el("p", null,
-        "يتضمن الملف الخانات الأربع: الأهداف والتمهيد والعرض (ما يكتبه الطالب في الكراسة) والتقويم، بتعديلاتك المحفوظة إن وُجدت، ثم الملخص.");
-      note.style.cssText = "color:#4a5b73";
-      card.appendChild(note);
+      if (les) card.appendChild(prepTemplatePanel(les, lc, t.term));
     } else if (t.tab === "plan" || t.tab === "split") {
       [0, 1].forEach(function (ti) {
         var hh = el("h4", null, ti === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
@@ -735,18 +1747,7 @@
         card.appendChild(ol);
       }
     } else if (t.tab === "exams") {
-      var ex = el("button", "lab-btn is-primary", "إنشاء اختبار من البنك");
-      ex.type = "button";
-      ex.addEventListener("click", function () {
-        if (window.__QB8_UI && QBKEY[state.label])
-          window.__QB8_UI.openExamBuilder(QBKEY[state.label]);
-        else toast("بنك أسئلة هذه المادة قيد الإعداد");
-      });
-      card.appendChild(ex);
-      var en = el("p", null,
-        "اختر الأبواب والدروس والأنواع والعدد والدرجات، واطبع الاختبار ونسخة الإجابات منفصلتين.");
-      en.style.cssText = "color:#4a5b73";
-      card.appendChild(en);
+      card.appendChild(examPanel(les, t.term));
     }
     sec.appendChild(card);
     panel.appendChild(sec);
@@ -998,6 +1999,7 @@
           pgrid.appendChild(wrap);
         });
         prep.appendChild(pgrid);
+        prep.appendChild(planTimerEl());
         lmain.appendChild(prep);
       }
       var secs = el("div", "lab-sections");
