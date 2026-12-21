@@ -4,7 +4,7 @@
    mode: "talqeen" | "tasmia". إضافة سورة جديدة (القلم والملك مثلًا)
    تكون بإدخال آياتها في البيانات فقط، بلا إعادة بناء.
    الصوت تلاوة وليد النائحي قالون مقسمة آية آية في quran8-audio-67/68.js؛ لا يُستعمل نطق الجهاز للقرآن أبدًا.
-   التلقين آية واحدة لوحدها في كل مرة: اسمع وردّد وكرّر وأخفِ تدريجيًا ثم التالية.
+   التلقين كل آيات الدرس مع بعضها: اختر أي آية واسمعها وردّدها وكرّرها وأخفِ تدريجيًا، مع أحكام كل آية.
    التسميع أساسه آلية قرآن صف أول في المنهل (تطبيع المصحف، بدائل
    التعرف، إعادة الجلسة تلقائيًا) مع تحسين: صرامة الترتيب فلا تُكشف
    كلمة لم تُنطق إلا بزر مساعدة، وتمييز الكلمة التالية، ورقم الآية
@@ -128,17 +128,21 @@
     return [];
   }
 
-  /* التلقين كما كان: آية واحدة لوحدها في كل مرة — اسمعها بصوت
-     وليد النائحي (قالون) وردّدها، كرّرها 1/3/5/10، أخفِ كلماتها
-     تدريجيًا، ثم الآية التالية. المواضع الملونة المرقمة أحكام
-     تلاوة الآية الحالية: اضغطها ليظهر شرحها. */
+  /* التلقين كما صحّحه عبدالله: كل آيات الدرس تطلع مع بعضها
+     (الدرس الأول خمس آيات مع بعض)، والطالب يختار أي آية فيسمعها
+     وحدها بصوت وليد النائحي (قالون) ويردّدها، مع تكرار 1/3/5/10
+     وإخفاء تدريجي، والمواضع الملونة المرقمة أحكام تلاوة كل آية:
+     اضغطها أو زر الحكم ليظهر الشرح النظري كاملًا. */
   function mountTalqeen(box, data) {
     var verses = data.verses || [];
     var ahkam = ahkamFor(data);
     var theory = window.__QR8_THEORY || {};
-    var idx = 0, hideLevel = 0, repeats = 1;
-    var meta = el("div", "qr-meta");
-    var verseEl = el("div", "qr-verse");
+    var hideLevel = 0, repeats = 1;
+    var meta = el("div", "qr-meta",
+      "سورة " + data.name + " — الآيات " + data.from + "–" + data.to +
+      " • اضغط أي آية لتسمعها وحدها بصوت وليد النائحي (قالون)، " +
+      "والمواضع الملونة المرقمة أحكام تلاوة: اضغطها ليظهر شرحها");
+    var ctl = el("div", "qr-ctl");
     var rep = el("div", "qr-rep");
     rep.appendChild(el("span", null, "تكرار الآية:"));
     [1, 3, 5, 10].forEach(function (r) {
@@ -150,14 +154,12 @@
       if (r === 1) b.classList.add("on");
       rep.appendChild(b);
     });
-    var ctl = el("div", "qr-ctl");
     var status = el("div", "qr-status");
-    var chipsEl = el("div", "qr-chips");
+    var listEl = el("div");
     var panel = el("div", "qr-panel");
     panel.style.display = "none";
-    box.appendChild(meta); box.appendChild(verseEl); box.appendChild(rep);
-    box.appendChild(ctl); box.appendChild(status); box.appendChild(chipsEl);
-    box.appendChild(panel);
+    box.appendChild(meta); box.appendChild(rep); box.appendChild(ctl);
+    box.appendChild(status); box.appendChild(listEl); box.appendChild(panel);
     if (!ahkam.length)
       box.appendChild(el("div", "qr-note",
         "أحكام التلاوة المرقمة لهذا الجزء تُضاف عند توفر صفحات الكتاب؛ " +
@@ -165,22 +167,18 @@
 
     var player = document.createElement("audio");
     player.preload = "auto";
-    var playing = false, playedCount = 0;
+    var playingVerse = null, playedCount = 0, verseEls = {};
     player.addEventListener("ended", function () {
       playedCount++;
-      if (playing && playedCount < repeats) {
+      if (playingVerse != null && playedCount < repeats) {
         player.currentTime = 0; player.play();
       } else {
-        playing = false; playedCount = 0;
-        status.textContent = "ردّد الآية من حفظك، أو أخفِ كلماتها تدريجيًا ثم انتقل للآية التالية";
+        if (verseEls[playingVerse]) verseEls[playingVerse].classList.remove("playing");
+        playingVerse = null; playedCount = 0;
+        status.textContent = "";
       }
     });
-    function stopAudio() {
-      playing = false; playedCount = 0;
-      try { player.pause(); } catch (e) {}
-    }
-    function playVerse() {
-      var n = verses[idx].n;
+    function playVerse(n) {
       status.textContent = "نجهّز صوت الآية " + n + "…";
       loadSurahAudio(data.surah, function (ok) {
         var src = ok && window.__QR8_AUDIO[data.surah][n];
@@ -188,13 +186,15 @@
           status.textContent = "تعذر تحميل صوت الآية؛ تأكد من الاتصال ثم اضغط مرة ثانية";
           return;
         }
-        playing = true; playedCount = 0;
+        if (verseEls[playingVerse]) verseEls[playingVerse].classList.remove("playing");
+        playingVerse = n; playedCount = 0;
         player.src = src;
         player.currentTime = 0;
         var p = player.play();
         if (p && p.catch) p.catch(function () {
-          status.textContent = "اضغط «اسمع الآية» مرة ثانية لتشغيل الصوت";
+          status.textContent = "اضغط زر الآية مرة ثانية لتشغيل الصوت";
         });
+        if (verseEls[n]) verseEls[n].classList.add("playing");
         status.textContent = "تسمع الآية " + n + " بصوت وليد النائحي — ردّد معها";
       });
     }
@@ -218,57 +218,77 @@
       });
       panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
-    var prevBtn, nextBtn;
+
     function paint() {
-      var v = verses[idx];
-      meta.textContent = "سورة " + data.name + " — الآية " + v.n +
-        " (" + (idx + 1) + " من " + verses.length + ")" +
-        " • اسمعها وردّدها، والمواضع الملونة المرقمة أحكام تلاوة";
-      verseEl.innerHTML = "";
-      var ws = v.t.split(/\s+/).filter(Boolean);
-      var hideCount = Math.round(ws.length * hideLevel / 4);
-      var marks = {};
-      ahkam.filter(function (a) { return a.verse === v.n; }).forEach(function (a) {
-        for (var i = a.span[0]; i <= a.span[1]; i++)
-          (marks[i] = marks[i] || []).push(a);
-      });
-      ws.forEach(function (w, i) {
-        var hidden = hideCount && i >= ws.length - hideCount;
-        var sp = el("span", hidden ? "qr-hidden" : "", w);
-        if (marks[i] && !hidden) {
-          sp.className = "qr-mark";
-          sp.title = marks[i].map(function (a) { return "الحكم " + a.n; }).join("، ");
-          sp.addEventListener("click", function () { showAhkam(marks[i][0]); });
-          var sup = el("sup", "qr-mark-n",
-            marks[i].map(function (a) { return a.n; }).join("،"));
-          sp.appendChild(sup);
+      listEl.innerHTML = ""; verseEls = {};
+      verses.forEach(function (v) {
+        var card = el("div", "qr-vcard");
+        verseEls[v.n] = card;
+        var head = el("div", "qr-vhead");
+        head.appendChild(el("span", "qr-vnum", "الآية " + v.n));
+        head.appendChild(btn("▶ اسمع الآية", true, function () { playVerse(v.n); }));
+        card.appendChild(head);
+        var verseEl = el("div", "qr-verse");
+        var ws = v.t.split(/\s+/).filter(Boolean);
+        var hideCount = Math.round(ws.length * hideLevel / 4);
+        var marks = {};
+        ahkam.filter(function (a) { return a.verse === v.n; }).forEach(function (a) {
+          for (var i = a.span[0]; i <= a.span[1]; i++)
+            (marks[i] = marks[i] || []).push(a);
+        });
+        ws.forEach(function (w, i) {
+          var hidden = hideCount && i >= ws.length - hideCount;
+          var sp = el("span", hidden ? "qr-hidden" : "", w);
+          if (marks[i] && !hidden) {
+            sp.className = "qr-mark";
+            sp.title = marks[i].map(function (a) { return "الحكم " + a.n; }).join("، ");
+            sp.addEventListener("click", function () {
+              showAhkam(marks[i][0]); playVerse(v.n);
+            });
+            var sup = el("sup", "qr-mark-n",
+              marks[i].map(function (a) { return a.n; }).join("،"));
+            sp.appendChild(sup);
+          }
+          verseEl.appendChild(sp);
+          verseEl.appendChild(document.createTextNode(" "));
+        });
+        var num = el("span", null, "﴿" + v.n + "﴾");
+        num.style.color = "#0f766e"; num.style.fontSize = "1.05rem";
+        verseEl.appendChild(num);
+        card.appendChild(verseEl);
+        card.style.cursor="pointer";
+        card.title="اضغط لسماع الآية "+v.n;
+        card.addEventListener("click",function(e){if(e.target.closest("button,.qr-mark"))return;playVerse(v.n);});
+        var chips = ahkam.filter(function (a) { return a.verse === v.n; });
+        if (chips.length) {
+          var chipRow = el("div", "qr-chips");
+          chips.forEach(function (a) {
+            chipRow.appendChild(btn("الحكم " + a.n, false, function () {
+              showAhkam(a); playVerse(v.n);
+            }));
+          });
+          card.appendChild(chipRow);
         }
-        verseEl.appendChild(sp);
-        verseEl.appendChild(document.createTextNode(" "));
+        listEl.appendChild(card);
       });
-      var num = el("span", null, "﴿" + v.n + "﴾");
-      num.style.color = "#0f766e"; num.style.fontSize = "1.05rem";
-      verseEl.appendChild(num);
-      chipsEl.innerHTML = "";
-      ahkam.filter(function (a) { return a.verse === v.n; }).forEach(function (a) {
-        chipsEl.appendChild(btn("الحكم " + a.n, false, function () { showAhkam(a); }));
-      });
-      if (prevBtn) prevBtn.disabled = idx === 0;
-      if (nextBtn) nextBtn.disabled = idx === verses.length - 1;
     }
-    ctl.appendChild(btn("▶ اسمع الآية", true, playVerse));
-    prevBtn = btn("الآية السابقة", false, function () {
-      if (idx > 0) { stopAudio(); idx--; hideLevel = 0; panel.style.display = "none"; status.textContent = ""; paint(); }
-    });
-    ctl.appendChild(prevBtn);
+    ctl.appendChild(btn("اسمع الدرس آية آية", true, function () {
+      var i = 0;
+      (function next() {
+        if (i >= verses.length) return;
+        var n = verses[i++].n, saved = repeats;
+        repeats = 1; playVerse(n);
+        var iv = setInterval(function () {
+          if (playingVerse === null) {
+            clearInterval(iv); repeats = saved; next();
+          }
+        }, 400);
+      })();
+    }));
     ctl.appendChild(btn("أخفِ تدريجيًا", false, function () {
       hideLevel = Math.min(4, hideLevel + 1); paint();
     }));
     ctl.appendChild(btn("أظهر الكل", false, function () { hideLevel = 0; paint(); }));
-    nextBtn = btn("الآية التالية", false, function () {
-      if (idx < verses.length - 1) { stopAudio(); idx++; hideLevel = 0; panel.style.display = "none"; status.textContent = ""; paint(); }
-    });
-    ctl.appendChild(nextBtn);
     paint();
   }
   /* أساس الصح والخطأ هو نطق التلاوة والتلقين (وليد النائحي قالون)
