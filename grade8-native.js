@@ -1096,36 +1096,77 @@
         });
         body.appendChild(btns);
         body.appendChild(previewDiv);
+        /* حقول اختيار بيانات التحضير ظاهرة دائمًا كما كانت:
+           اسم المدرسة والتاريخ والفصل والعنوان، بلا رهنها بوجود
+           نموذج مرفوع أو بعناصر داخل النموذج */
+        var fv0 = storeGet("lab-plan.fields", {});
+        var fieldsDiv = el("div");
+        fieldsDiv.style.cssText = "background:#fff;border:1px solid #dbe4f0;" +
+          "border-radius:10px;padding:12px;margin-top:12px";
+        fieldsDiv.appendChild(el("b", null, "طباعة التحضير على نموذج المدرسة"));
+        var hint0 = el("p", null,
+          "اختر اسم المدرسة والتاريخ والفصل والتفاصيل، ثم عاين أو اطبع أو نزّل Word. " +
+          "الأهداف والتمهيد من بيانات الدرس، ومحتوى الدرس والتقويم يملآن باقي الورقة.");
+        hint0.style.cssText = "margin:5px 0 10px;color:#4a5b73;font-size:13px;line-height:1.8";
+        fieldsDiv.appendChild(hint0);
+        function setF0(k, v) {
+          var all = storeGet("lab-plan.fields", {});
+          all[k] = v; storeSet("lab-plan.fields", all);
+        }
+        var sch0 = textInput(fv0["المدرسة"],
+          "اكتب اسم المدرسة مرة واحدة، يبقى محفوظًا");
+        sch0.addEventListener("input", function () { setF0("المدرسة", sch0.value); });
+        fieldsDiv.appendChild(fieldRow("اسم المدرسة:", sch0));
+        var date0 = textInput(fv0["التاريخ"] != null ? fv0["التاريخ"] : todayStr(), "");
+        date0.addEventListener("input", function () { setF0("التاريخ", date0.value); });
+        fieldsDiv.appendChild(fieldRow("التاريخ:", date0));
+        var clsWrap = el("div");
+        clsWrap.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px";
+        clsWrap.appendChild(el("b", null, "الفصل:"));
+        var gr0 = document.createElement("select");
+        gr0.style.cssText = "font:inherit;padding:6px;border-radius:8px;border:1px solid #cfd8e6";
+        ["السابع", "الثامن", "التاسع"].forEach(function (x) {
+          var o = document.createElement("option");
+          o.value = x; o.textContent = x;
+          if ((fv0.gr || "الثامن") === x) o.selected = true;
+          gr0.appendChild(o);
+        });
+        gr0.addEventListener("change", function () { setF0("gr", gr0.value); });
+        var sec0 = document.createElement("select");
+        sec0.style.cssText = gr0.style.cssText;
+        [["", "بدون شعبة"], ["أ", "شعبة أ"], ["ب", "شعبة ب"],
+         ["ج", "شعبة ج"], ["د", "شعبة د"], ["free", "نص حر..."]]
+          .forEach(function (x) {
+            var o = document.createElement("option");
+            o.value = x[0]; o.textContent = x[1];
+            if ((fv0.sec || "") === x[0]) o.selected = true;
+            sec0.appendChild(o);
+          });
+        sec0.addEventListener("change", function () {
+          setF0("sec", sec0.value); renderPanel();
+        });
+        clsWrap.appendChild(gr0); clsWrap.appendChild(sec0);
+        if (fv0.sec === "free") {
+          var free0 = textInput(fv0.clsFree, "اكتب الفصل كما تريد");
+          free0.addEventListener("input", function () { setF0("clsFree", free0.value); });
+          clsWrap.appendChild(free0);
+        }
+        fieldsDiv.appendChild(clsWrap);
+        var titleKey0 = "t:" + state.label + "|" + les.key;
+        var title0 = textInput(fv0[titleKey0] != null ? fv0[titleKey0] : les.title, "");
+        title0.addEventListener("input", function () { setF0(titleKey0, title0.value); });
+        fieldsDiv.appendChild(fieldRow("العنوان:", title0));
+        body.insertBefore(fieldsDiv, btns);
         if (!b64) return;
         tplInfoOf(bufOfB64(b64)).then(function (info) {
           var fv = storeGet("lab-plan.fields", {});
-          var fieldsDiv = el("div");
-          fieldsDiv.style.cssText = "background:#fff;border:1px solid #dbe4f0;" +
-            "border-radius:10px;padding:12px;margin-top:12px";
-          fieldsDiv.appendChild(el("b", null, "طباعة التحضير على نموذج المدرسة"));
-          var hint = el("p", null,
-            "اختر البيانات والخانات التي تريد تأشيرها، ثم عاين أو اطبع أو نزّل Word. " +
-            "الأهداف والتمهيد من بيانات الدرس، ومحتوى الدرس والتقويم يملآن باقي الورقة.");
-          hint.style.cssText = "margin:5px 0 10px;color:#4a5b73;font-size:13px;line-height:1.8";
-          fieldsDiv.appendChild(hint);
           function setF(k, v) {
             var all = storeGet("lab-plan.fields", {});
             all[k] = v; storeSet("lab-plan.fields", all);
           }
-          if (info.names.indexOf("المدرسة") >= 0) {
-            var sch = textInput(fv["المدرسة"],
-              "اكتب اسم المدرسة مرة واحدة، يبقى محفوظًا");
-            sch.addEventListener("input", function () { setF("المدرسة", sch.value); });
-            fieldsDiv.appendChild(fieldRow("اسم المدرسة:", sch));
-          } else {
-            var sn = el("p", null,
-              "لإظهار اسم المدرسة في الورقة، ضع {{المدرسة}} مكان اسم المدرسة في نموذج Word ثم أعد رفعه.");
-            sn.style.cssText = "margin:4px 0 8px;color:#8a5a00;font-size:13px";
-            fieldsDiv.appendChild(sn);
-          }
           info.names.forEach(function (n) {
             if (PREP_AUTO.indexOf(n) >= 0 || /^الهدف\d+$/.test(n) ||
-                n === "المدرسة") return;
+                ["المدرسة", "التاريخ", "الفصل", "العنوان"].indexOf(n) >= 0) return;
             if (n === "الفصل") {
               var wrap = el("div");
               wrap.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px";
@@ -1201,8 +1242,7 @@
             gd.appendChild(row);
             fieldsDiv.appendChild(gd);
           });
-          body.insertBefore(fieldsDiv, btns);
-        }).catch(function (e) {
+}).catch(function (e) {
           msg.textContent = "تعذر قراءة النموذج المحفوظ: " + e.message;
         });
       });
