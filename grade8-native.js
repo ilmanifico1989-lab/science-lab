@@ -70,7 +70,7 @@
       lcKey: function (k) { return k; }, media: false, videoDir: "quran8-videos",
       slidesDir: "quran8-slides",
       slides: function (x, door, lesson) { var id = door + "-" + lesson;
-        return { id: id, n: 0 }; },
+        return { id: id, n: 8 }; },
       hasVideo: function () { return false; } },
     /* الحاسوب: 16 درسًا بقرار عبدالله (15 درس التقسيم + الأمن
        السيبراني): 7 فصلًا أول و9 ثانيًا، والأمن السيبراني باب خامس
@@ -2545,6 +2545,109 @@
     };
     return box;
   }
+
+  /* عروض القرآن الكريم ثامن (القلم والملك) 2026-12-21 بقرار عبدالله:
+     8 شرائح لكل درس من أقسام درسه نفسه، بصور قرآنية مرسومة
+     (مصحف وقوس وقبة وفانوس ونجوم وقلم) بلا ذوات أرواح إطلاقًا،
+     خلفية فاتحة، مقدمة وشرح وتقويم عام بلا إجابات وخاتمة. */
+  function quranArt(kind) {
+    var arts = {
+      mushaf: '<path d="M60 92c-14-8-30-10-44-6V30c14-4 30-2 44 6 14-8 30-10 44-6v56c-14-4-30-2-44 6z" fill="#fff8e7" stroke="#b8860b" stroke-width="3"/><path d="M60 36v56" stroke="#b8860b" stroke-width="3"/><path d="M28 44c8-2 16-1 24 3M28 56c8-2 16-1 24 3M28 68c8-2 16-1 24 3M68 47c8-4 16-5 24-3M68 59c8-4 16-5 24-3M68 71c8-4 16-5 24-3" stroke="#0f766e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M42 96h36l-6 10H48z" fill="#0f766e"/>',
+      arch: '<path d="M28 104V52c0-22 14-38 32-44 18 6 32 22 32 44v52" fill="none" stroke="#0f766e" stroke-width="6"/><path d="M40 104V56c0-16 9-28 20-33 11 5 20 17 20 33v48" fill="#e6f4f1" stroke="#b8860b" stroke-width="3"/><circle cx="60" cy="52" r="10" fill="#f2c14e"/><path d="M60 30v-8M42 38l-6-6M78 38l6-6" stroke="#b8860b" stroke-width="3" stroke-linecap="round"/>',
+      dome: '<path d="M60 14c4 10 22 16 22 34H38c0-18 18-24 22-34z" fill="#0f766e"/><rect x="30" y="48" width="60" height="8" rx="3" fill="#b8860b"/><rect x="36" y="56" width="48" height="42" fill="#fff8e7" stroke="#b8860b" stroke-width="3"/><path d="M52 98V76c0-6 4-10 8-10s8 4 8 10v22" fill="#0f766e"/><rect x="18" y="34" width="8" height="64" fill="#0f766e"/><path d="M22 22l6 12H16z" fill="#b8860b"/><rect x="94" y="34" width="8" height="64" fill="#0f766e"/><path d="M98 22l6 12H92z" fill="#b8860b"/>',
+      lantern: '<path d="M60 8v12" stroke="#b8860b" stroke-width="4"/><path d="M42 34c6-8 12-12 18-14 6 2 12 6 18 14" fill="none" stroke="#b8860b" stroke-width="4"/><path d="M40 34h40l6 52c-16 8-36 8-52 0z" fill="#fff3cf" stroke="#b8860b" stroke-width="3"/><circle cx="60" cy="60" r="13" fill="#f2c14e"/><path d="M60 40v40M42 50h36M42 72h36" stroke="#b8860b" stroke-width="2"/><path d="M48 94h24l-4 12H52z" fill="#0f766e"/>',
+      stars: '<path d="M78 18a34 34 0 1 0 22 52A40 40 0 0 1 78 18z" fill="#f2c14e"/><path d="M34 26l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM96 66l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM48 82l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#0f766e"/>',
+      pen: '<path d="M84 14l22 22-52 52-24 8 8-24z" fill="#fff8e7" stroke="#b8860b" stroke-width="3"/><path d="M74 24l22 22M38 68L24 96l28-14" stroke="#0f766e" stroke-width="4" fill="none"/><path d="M18 108h84" stroke="#0f766e" stroke-width="4" stroke-linecap="round"/>',
+      beads: '<circle cx="60" cy="58" r="38" fill="none" stroke="#b8860b" stroke-width="3" stroke-dasharray="1 10" stroke-linecap="round"/><circle cx="60" cy="20" r="6" fill="#0f766e"/><circle cx="98" cy="58" r="6" fill="#0f766e"/><circle cx="22" cy="58" r="6" fill="#0f766e"/><path d="M60 96v14M52 110h16" stroke="#b8860b" stroke-width="4" stroke-linecap="round"/>',
+      kaaba: '<path d="M28 42l32-16 32 16v52l-32 14-32-14z" fill="#243447"/><path d="M28 42l32 14 32-14M60 56v52" fill="none" stroke="#111827" stroke-width="3"/><path d="M28 56l32 14 32-14v12L60 82 28 68z" fill="#b8860b"/><rect x="54" y="84" width="12" height="20" fill="#b8860b"/>'
+    };
+    return '<svg viewBox="0 0 120 120" width="100%" height="100%" aria-hidden="true">' + (arts[kind] || arts.mushaf) + '</svg>';
+  }
+  function quranSlides(lc) {
+    var secs = (lc.prep && (lc.prep.sections || []).length) ? lc.prep.sections : (lc.sections || []);
+    function sec(word) {
+      for (var i = 0; i < secs.length; i++)
+        if ((secs[i].h || "").indexOf(word) >= 0) return secs[i].b || [];
+      return [];
+    }
+    var title = state.door.lessons[state.lesson] || state.door.t;
+    var goals = (lc.goals || []).slice(0, 3);
+    var intro = Array.isArray(lc.intro) ? lc.intro.slice(0, 2) : (lc.intro ? [lc.intro] : []);
+    var verses = sec("الآيات"), ahkam = sec("أحكام"), vocab = sec("المفردات"),
+        meaning = sec("المعنى"), guide = sec("ترشد"), evals = sec("التقويم");
+    var qd = (window.__QR8_VERSES || {})[lessonKey()];
+    var verseText = (qd && qd.verses && qd.verses.length) ?
+      qd.verses.map(function (v) { return v.t + " ﴿" + v.n + "﴾"; }).join(" ") : "";
+    var half = Math.ceil(ahkam.length / 2);
+    return [
+      { h: title, sub: "القرآن الكريم — الصف الثامن — " + state.door.t, art: "mushaf",
+        items: goals.length ? goals : intro },
+      { h: "الآيات", art: "arch", verse: verseText,
+        items: verses.concat(intro).slice(0, 3) },
+      { h: "أحكام التلاوة (1)", art: "lantern", items: ahkam.slice(0, half) },
+      { h: "أحكام التلاوة (2)", art: "beads", items: ahkam.slice(half) },
+      { h: "معاني المفردات", art: "pen", items: vocab },
+      { h: "المعنى الإجمالي", art: "dome", items: meaning },
+      { h: "ما ترشد إليه الآيات", art: "stars", items: guide },
+      { h: "التقويم والخاتمة", art: "kaaba",
+        items: evals.slice(0, 3).concat(["خاتمة: تلاوة الآيات بتدبر، وتطبيق أحكامها، والعمل بما ترشد إليه."]) }
+    ];
+  }
+  function renderQuranSlides(lc) {
+    var slides = quranSlides(lc), n = slides.length;
+    if (state.slide >= n) state.slide = 0;
+    var viewer = el("div", "lab-viewer");
+    var stage = el("div");
+    stage.style.cssText = "position:relative;border-radius:16px;overflow:hidden;border:2px solid #d9b45b;" +
+      "background:linear-gradient(160deg,#fffdf4,#e9f5f1);min-height:400px;max-height:620px;overflow:auto;padding:22px;box-sizing:border-box";
+    var art = el("div");
+    art.style.cssText = "position:absolute;inset-inline-end:6px;top:44px;width:150px;height:150px;opacity:.20;pointer-events:none";
+    var head = el("div");
+    head.style.cssText = "color:#0f766e;font-weight:800;font-size:14px;margin-bottom:6px";
+    var h = el("h3");
+    h.style.cssText = "margin:0 0 14px;color:#123b36;font-size:26px;line-height:1.5";
+    var sub = el("p");
+    sub.style.cssText = "margin:-8px 0 12px;color:#6b5a2a;font-weight:700";
+    var verse = el("p");
+    verse.style.cssText = "font-size:21px;line-height:2.1;color:#123b36;background:#ffffffb8;border:1px solid #d9b45b;" +
+      "border-radius:12px;padding:12px 14px;margin:0 0 14px;max-height:190px;overflow:auto";
+    var ul = el("ul");
+    ul.style.cssText = "margin:0;padding-inline-start:22px;line-height:2;font-size:17px;color:#1f2937;position:relative";
+    stage.appendChild(art); stage.appendChild(head); stage.appendChild(h);
+    stage.appendChild(sub); stage.appendChild(verse); stage.appendChild(ul);
+    viewer.appendChild(stage);
+    var ctl = el("div", "lab-viewer-ctl");
+    var prev = el("button", "lab-btn", "‹ السابق"); prev.type = "button";
+    var counter = el("span", "g8-counter");
+    var next = el("button", "lab-btn is-primary", "التالي ›"); next.type = "button";
+    var fs = el("button", "lab-btn", "ملء الشاشة"); fs.type = "button";
+    ctl.appendChild(prev); ctl.appendChild(counter); ctl.appendChild(next); ctl.appendChild(fs);
+    viewer.appendChild(ctl);
+    function paint() {
+      var sl = slides[state.slide];
+      art.innerHTML = quranArt(sl.art);
+      head.textContent = "عرض تقديمي — شريحة " + (state.slide + 1) + " من " + n;
+      h.textContent = sl.h;
+      sub.textContent = sl.sub || "";
+      sub.style.display = sl.sub ? "" : "none";
+      verse.textContent = sl.verse || "";
+      verse.style.display = sl.verse ? "" : "none";
+      ul.innerHTML = "";
+      ul.style.fontSize = (sl.items || []).length > 8 ? "15px" : "17px";
+      (sl.items || []).forEach(function (t) { ul.appendChild(el("li", null, String(t).replace(/\*\*/g, ""))); });
+      if (!(sl.items || []).length) ul.appendChild(el("li", null, "تُستكمل من كتاب القرآن الكريم."));
+      counter.textContent = (state.slide + 1) + " / " + n;
+      prev.disabled = state.slide === 0;
+      next.disabled = state.slide === n - 1;
+    }
+    prev.addEventListener("click", function () { if (state.slide > 0) { state.slide--; paint(); } });
+    next.addEventListener("click", function () { if (state.slide < n - 1) { state.slide++; paint(); } });
+    fs.addEventListener("click", function () {
+      if (viewer.requestFullscreen) viewer.requestFullscreen().catch(function () {});
+    });
+    paint();
+    return viewer;
+  }
   function renderView(lc, x) {
     var st = el("div", "g8-view");
     if (state.view === "talqeen" || state.view === "tasmia") {
@@ -2554,6 +2657,7 @@
       return st;
     }
     if (state.view === "slides") {
+      if (state.label === "القرآن الكريم") { st.appendChild(renderQuranSlides(lc)); return st; }
       var sl = state.s.slides(x, state.door.n, state.lesson + 1);
       var n = sl.n;
       if (!n) { st.appendChild(el("div", "g8-soon", "العرض قيد الإعداد")); return st; }
