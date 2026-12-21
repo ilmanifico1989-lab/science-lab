@@ -3430,6 +3430,33 @@
       var h3 = card.querySelector("h3");
       if (!h3) return;
       var tab = h3.textContent.trim();
+      if (tab === "الاختبارات") {
+        card.querySelectorAll(".g8-sci-division,.g8-sci-printpicker,.g8-sci-planhead")
+          .forEach(function (x) { x.remove(); });
+        /* عبدالله 2026-12-21: إعداد الاختبار في تحضير الأستاذ يستعمل
+           نفس بنك أسئلة الدرس والتدريب، لا مجمّعًا منفصلًا */
+        if (!card.querySelector(".g8-sci-exambank")) {
+          var eb = el("div", "g8-sci-exambank");
+          eb.style.cssText = "background:#f4f8fc;border:1px solid #dbe4f0;" +
+            "border-radius:10px;padding:12px;margin:0 0 14px";
+          var bb = el("button", "lab-btn is-primary",
+            "إنشاء اختبار من البنك");
+          bb.type = "button";
+          bb.addEventListener("click", function () {
+            if (window.__QB8_UI) window.__QB8_UI.openExamBuilder("science");
+          });
+          eb.appendChild(bb);
+          var bn = el("p", null,
+            "نفس بنك أسئلة الدرس وخانة التدريب: اختر الأبواب والدروس " +
+            "والأنواع والعدد والدرجات، واطبع الاختبار ونسخة الإجابات النموذجية منفصلتين.");
+          bn.style.cssText = "color:#4a5b73;margin:8px 0 0;line-height:1.8";
+          eb.appendChild(bn);
+          card.insertBefore(eb, h3.nextSibling);
+        }
+        return;
+      }
+      card.querySelectorAll(".g8-sci-exambank")
+        .forEach(function (x) { x.remove(); });
       if (tab !== "الخطة الدراسية" && tab !== "تقسيم الدروس") {
         card.querySelectorAll(".g8-sci-division,.g8-sci-printpicker,.g8-sci-planhead")
           .forEach(function (x) { x.remove(); });
