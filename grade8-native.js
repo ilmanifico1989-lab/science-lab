@@ -150,6 +150,9 @@
     if (panel) { panel.remove(); panel = null; }
     if (hiddenCols) { hiddenCols.style.display = ""; hiddenCols = null; }
     state = null;
+    document.querySelectorAll(".tiles button").forEach(function (b) {
+      if (b.textContent.trim() === "أدوات تحضير الدرس") b.style.display = "";
+    });
     document.querySelectorAll(".ds-subj").forEach(function (b) { b.classList.remove("cur"); });
     var sci = document.querySelector(".ds-subj b");
     document.querySelectorAll(".ds-subj").forEach(function (b) { if (b.querySelector("b").textContent === "العلوم") b.classList.add("cur"); });
@@ -434,6 +437,9 @@
   }
   function openTools(tab) {
     if (state.soon || !state.s) { toast("هذه المادة قيد التجهيز"); return; }
+    /* عبدالله 2026-12-21: التحضير داخل الدرس فقط، مش في الرئيسية */
+    if (!state.door || state.lesson == null) {
+      toast("افتح درسًا أولًا، خانة التحضير داخل الدرس"); return; }
     var cur = (state.door && state.lesson != null) ?
       (state.term + 1) + ":" + state.door.n + "." + (state.lesson + 1) : null;
     state.tools = { tab: tab || "goals",
@@ -477,7 +483,7 @@
     var t = state.tools;
     var sec = el("section", "g8-tools");
     sec.style.cssText = "max-width:900px;margin:0 auto;padding:8px";
-    var back = el("button", "lab-btn", "العودة للمادة"); back.type = "button";
+    var back = el("button", "lab-btn", "العودة للدرس"); back.type = "button";
     back.addEventListener("click", function () { state.tools = null; render(); });
     sec.appendChild(back);
     var h2 = el("h2", null, "أدوات تحضير الدرس — " + state.label);
@@ -630,7 +636,14 @@
     sec.appendChild(card);
     panel.appendChild(sec);
   }
+  function syncPrepTile() {
+    document.querySelectorAll(".tiles button").forEach(function (b) {
+      if (b.textContent.trim() === "أدوات تحضير الدرس")
+        b.style.display = panel ? "none" : "";
+    });
+  }
   function render() {
+    if (state.tools && (!state.door || state.lesson == null)) state.tools = null;
     document.documentElement.classList.toggle("g8-tool", !!state.view);
     panel.innerHTML = "";
     panel.appendChild(hero());
@@ -642,6 +655,7 @@
     document.querySelectorAll(".g8-tree-wrap").forEach(function (w) { w.remove(); });
     document.body.classList.toggle("g8-tree-open", !!(state.tree && !state.soon));
     if (state.tree && !state.soon) document.body.appendChild(renderTree());
+    syncPrepTile();
     syncNav();
   }
   function renderDoors() {
@@ -718,6 +732,16 @@
         Object.keys(lc.open || {}).forEach(function (g) {
           (lc.open[g] || []).forEach(function (it) { if (it && it.q) evalQs.push(it.q); });
         });
+        if (!evalQs.length) {
+          try {
+            if (window.__QB8_UI && QBKEY[state.label])
+              evalQs = window.__QB8_UI.bank(QBKEY[state.label])
+                .filter(function (it) {
+                  return it._term === state.term + 1 &&
+                    it._doorNum === d.n && it._lessonNum === state.lesson + 1;
+                }).slice(0, 8).map(function (it) { return it.q; });
+          } catch (e) {}
+        }
         function prepList(items, ordered) {
           if (!items.length) return el("p", null, "لم تُعد بعد.");
           var ul = el(ordered ? "ol" : "ul");
@@ -744,6 +768,12 @@
           "margin:0 0 8px;padding:6px 0;font:inherit;font-size:17px;font-weight:800;color:#1a2b45;" +
           "cursor:pointer;touch-action:manipulation;position:relative;z-index:2";
         prep.appendChild(ph);
+        var toolsBtn = el("button", "lab-btn is-primary",
+          "فتح أدوات تحضير الدرس");
+        toolsBtn.type = "button";
+        toolsBtn.style.cssText = "display:block;margin:0 0 10px";
+        toolsBtn.addEventListener("click", function () { openTools("goals"); });
+        prep.appendChild(toolsBtn);
         var pgrid = el("div"); pgrid.style.cssText = "display:none;gap:8px";
         ph.addEventListener("click", function () {
           var hidden = pgrid.style.display === "none";
@@ -1619,6 +1649,9 @@
     if (toolTab && panel && state && !pb.closest(".g8-panel")) {
       e.preventDefault(); e.stopPropagation();
       document.body.classList.remove("ui-sheet-open");
+      if (toolTab === "goals" && (!state.door || state.lesson == null)) {
+        toast("افتح درسًا أولًا، خانة التحضير داخل الدرس"); return;
+      }
       openTools(toolTab);
       return;
     }
