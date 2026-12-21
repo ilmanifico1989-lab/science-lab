@@ -82,10 +82,6 @@
     return out;
   }
 
-  /* أسئلة محتملة منطقية مشتقة موثّقة من تحضير الدرس نفسه
-     (عبدالله 2026-12-21): كل سؤال من قسم عرض الدرس أو خريطة
-     مفاهيمه، وإجابته نص ذلك القسم، ومصدره موسوم. تجعل بنك كل
-     درس منتظمًا كما العلوم، وتجمع كلها في خانة التدريب. */
   var LC_GLOBALS = {
     math: "__MATH8_LC", arabic: "__AR8_LC", english: "__EN8_LC",
     islamic: "__IS8_LC", quran: "__QR8_LC", computer: "__C8_LC",
@@ -97,15 +93,31 @@
     if (key === "arabic") return "m8|ar|" + k;
     return k;
   }
+  /* تنويع بنك كل درس (عبدالله 2026-12-21): صح أو خطأ وأكمل وصل
+     وعرّف واختيار من متعدد في كل درس، ولكل مادة خاصيتها (رياضيات
+     مسائل، عربي إعراب، إنجليزية مفردات، قرآن مفردات وأحكام، حاسوب
+     تطبيق). كل سؤال مشتق من أزواج مصطلح/تعريف وعبارات عرض الدرس
+     وملخصه وخريطته نفسه، وإجابته نص ذلك الموضع، ومصدره موسوم؛
+     العبارة الخاطئة في صح/خطأ تبديل تعريفين من الدرس نفسه وتصويبها
+     في الإجابة. */
   function derivedItems(key, existing) {
     if (key === "science" || !LC_GLOBALS[key]) return [];
     var lcAll = window[LC_GLOBALS[key]] || {};
-    var have = {}, perLesson = {};
+    var have = {}, perLesson = {}, perTypes = {};
     existing.forEach(function (it) {
       have[norm(it.q)] = 1;
       var lk = it._term + ":" + it._doorNum + "." + it._lessonNum;
       perLesson[lk] = (perLesson[lk] || 0) + 1;
+      perTypes[lk] = perTypes[lk] || {};
+      perTypes[lk][it.type] = (perTypes[lk][it.type] || 0) + 1;
     });
+    var GENERIC = /^(طريقة أخرى|المعنى|مثال|ملاحظة|تنبيه|الحل|الإجابة|شرح الدرس|العرض|المقدمة|الخلاصة|أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا)$/;
+    function noisy(x) {
+      var w = x.split(" ");
+      return w.length > 6 && w.filter(function (v) {
+        return v.length === 1;
+      }).length / w.length > 0.32;
+    }
     var out = [];
     (TERM_GLOBALS[key] || []).forEach(function (g, ti) {
       (window[g] || []).forEach(function (door) {
@@ -113,46 +125,80 @@
           var term = ti + 1, lesson = li + 1;
           var lc = lcAll[lcKeyFor(key, term, door.n, lesson)] || {};
           var lk = term + ":" + door.n + "." + lesson;
-          var want = Math.max(0, 12 - (perLesson[lk] || 0));
-          if (!want) return;
-          var cand = [];
+          var haveTypes = perTypes[lk] || {};
+          var cand = {}, candSeen = {};
           function add(type, q, a, src) {
             q = clean(q); a = clean(a);
-            if (!q || !a || a.length > 420 || have[norm(q)]) return;
-            have[norm(q)] = 1;
-            cand.push({ type: type, q: q, a: a, src: src });
+            if (!q || !a || a.length > 520 || have[norm(q)] ||
+                candSeen[norm(q)]) return;
+            candSeen[norm(q)] = 1;
+            cand[type] = cand[type] || [];
+            cand[type].push({ type: type, q: q, a: a, src: src });
+          }
+          /* أزواج مصطلح/تعريف من أقسام العرض والخريطة */
+          var pairs = [], pairSeen = {};
+          function addPair(term, def, src) {
+            term = clean(term).replace(/^[0-9٠-٩]+[.、)\-]\s*/, "")
+              .replace(/^[«"']|[»"']$/g, "").trim();
+            def = clean(def).replace(/\*[^*]*\*/g, "").trim();
+            if (term.length < 2 || term.length > 45 || def.length < 8 ||
+                def.length > 200 || term.split(" ").length > 4 ||
+                GENERIC.test(term) || /[؟?]$/.test(def) ||
+                /^(تأمل|لاحظ|اكتب|أوجد|احسب|يعرب|يُعرب)(\s|$)/.test(term) || /^(شمالا|جنوبا|شرقا|غربا|اسمها|خبرها|عواملها|أنواعها|أقسامها)$/.test(term) ||
+                noisy(term + " " + def) || pairSeen[norm(term)]) return;
+            pairSeen[norm(term)] = 1;
+            pairs.push({ term: term, def: def, src: src });
           }
           var secs = (lc.prep && lc.prep.sections) || lc.sections || [];
+          var statements = [];
           secs.forEach(function (sec) {
             var head = clean(sec.h || "").replace(/^\d+\s*[.\-)]\s*/, "");
+            if (/تقويم/.test(head)) return;
             var src = "من تحضير الدرس" + (head ? " — قسم: " + head : "");
             [].concat(sec.p ? [sec.p] : [], sec.b || []).forEach(function (b) {
-              var x = clean(b);
-              if (x.length < 24 || x.length > 320 || /[؟?]\s*$/.test(x)) return;
-              var w = x.split(" ");
-              if (w.length > 6 && w.filter(function (v) { return v.length === 1; }).length / w.length > 0.32) return;
-              var m;
-              if (key === "english" && (m = /^([A-Za-z][A-Za-z' \-]{1,40}?)\s*(?:\([^)]*\))?\s*—\s*(.+)$/.exec(x))) {
-                add("مطابقة ومفردات", 'What is the meaning of "' + m[1].trim() + '"?', m[2], src);
-              } else if ((m = /^([^:：]{2,45}?)\s*(?:هو|هي|يسمى|تسمى)\s+(.+)$/.exec(x)) && m[1].split(" ").length <= 6) {
-                add("تعريف", "ما المقصود بـ«" + m[1].trim() + "»؟", x, src);
-              } else if ((m = /^([^:：]{2,45}?)[:：]\s*(.{12,})$/.exec(x)) && m[1].split(" ").length <= 5 &&
-                  !/^(أولا|ثانيا|ثالثا|رابعا|خامسا|مثال|ملاحظة|الإجابة|الحل|شرح الدرس|العرض)/.test(m[1].trim())) {
-                add("تعريف", "عرّف: " + m[1].trim() + ".", m[2], src);
-              } else if (/لأن/.test(x)) {
+              var x = clean(b), m;
+              if (x.length < 14 || x.length > 340 || noisy(x)) return;
+              if (key === "english" &&
+                  (m = /^([A-Za-z][A-Za-z' \-]{1,40}?)\s*(?:\([^)]*\))?\s*—\s*(.+)$/.exec(x)))
+                addPair(m[1], m[2], src);
+              else if ((m = /^([^:：]{2,45}?)[:：]\s*(.{10,})$/.exec(x)))
+                addPair(m[1], m[2], src);
+              else if ((m = /^([^:：.]{2,45}?)\s+(?:هو|هي)\s+(.{10,})$/.exec(x)))
+                addPair(m[1], m[2], src);
+              else if ((m = /(?:يسمى|تسمى|يُسمى|تُسمى)\s+([^،.]{2,40})/.exec(x)))
+                addPair(m[1], x, src);
+              if (x.length >= 30 && x.length <= 200 && !/[؟?]$/.test(x) &&
+                  !/^(س|ج)[:：]/.test(x))
+                statements.push({ x: x, src: src, head: head });
+              /* خاصية المادة من نص القسم نفسه */
+              if (key === "arabic" && /(مرفوع|منصوب|مجرور|مجزوم)/.test(x) &&
+                  /مثل[:：]/.test(x))
+                add("إعراب", "أعرب ما ورد في مثال الدرس وبيّن علامته: " +
+                  x.split(/مثل[:：]/)[1].trim().slice(0, 140), x, src);
+              if (key === "quran" && /أحكام/.test(head) &&
+                  (m = /^\d+\.\s*\(([^)]+)\)\s*(.+)$/.exec(x)))
+                add("استخراج وتعيين",
+                  "استخرج حكم التلاوة في قوله: «" + m[1] + "».", x, src);
+              if (key === "computer" && /نشاط عملي|تطبيق/.test(head) &&
+                  x.length <= 240)
+                add("تطبيق", "طبّق عمليًا كما في نشاط الدرس: " + x, x, src);
+              if (/لأن/.test(x)) {
                 var before = x.split(/لأن/)[0].replace(/[،,]\s*$/, "").trim();
                 if (before.length >= 18 && before.length <= 160)
                   add("تعليل", "علّل: " + before + ".", x, src);
-              } else if (key === "arabic" && /(مرفوع|منصوب|مجرور|مجزوم)/.test(x) && /مثل[:：]/.test(x)) {
-                add("إعراب", "أعرب ما ورد في مثال الدرس وبيّن علامته: " + x.split(/مثل[:：]/)[1].trim().slice(0, 140), x, src);
-              } else if (/(^|\s)(مثال|مثل)[:：]/.test(x) && head && !/^(شرح الدرس|العرض)$/.test(head)) {
-                add("ذكر وتعداد", "اذكر مثالًا على «" + head + "» من الدرس.", x, src);
               }
             });
           });
           var map = lc.map || {};
           (map.branches || []).forEach(function (br) {
             if (!br.t || !(br.kids || []).length) return;
+            (br.kids || []).forEach(function (k) {
+              var x = clean(k), m;
+              if ((m = /^([^:：]{2,45}?)[:：]\s*(.{6,})$/.exec(x)))
+                addPair(m[1], m[2], "من خريطة مفاهيم الدرس");
+              else if (x.length >= 8 && x.length <= 120)
+                addPair(br.t, x, "من خريطة مفاهيم الدرس");
+            });
             if (key === "english")
               add("ذكر وتعداد", 'List the points of "' + br.t + '" in this lesson.',
                 br.kids.join(" — "), "من خريطة مفاهيم الدرس");
@@ -160,7 +206,145 @@
               add("ذكر وتعداد", "اذكر نقاط «" + br.t + "» في هذا الدرس.",
                 br.kids.join(" — "), "من خريطة مفاهيم الدرس");
           });
-          cand.slice(0, want).forEach(function (c) {
+          (lc.summary || []).forEach(function (s) {
+            var x = clean(s), m;
+            if ((m = /^([^:：]{2,45}?)[:：]\s*(.{8,})$/.exec(x)))
+              addPair(m[1], m[2], "من ملخص الدرس");
+            if (x.length >= 30 && x.length <= 200 && !noisy(x))
+              statements.unshift({ x: x, src: "من ملخص الدرس", head: "" });
+          });
+          if (key === "math") {
+            var openList = (lc.open && lc.open["اذكر"]) || [];
+            openList.forEach(function (o) {
+              if (o && o.q && o.a && /[0-9٠-٩]/.test(o.q))
+                add("مسألة", String(o.q).replace(/^\([^)]*\)\s*/, ""),
+                  o.a, "من أسئلة الدرس المفتوحة");
+            });
+          }
+          var en = key === "english";
+          var sensitive = /صفات الله|الرسل|أبي بكر|الصحابة/.test(title || "");
+          /* عرّف / أكمل / اختيار من متعدد من الأزواج */
+          pairs.forEach(function (p, pi) {
+            if (en) {
+              add("مطابقة ومفردات", 'What is the meaning of "' + p.term + '"?',
+                p.def, p.src);
+              add("تعريف", 'Define: "' + p.term + '".', p.def, p.src);
+              add("إكمال", "Complete: The word ...... means «" + p.def + "».",
+                p.term, p.src);
+            } else {
+              add("تعريف", "عرّف: " + p.term + ".", p.def, p.src);
+              add("إكمال", "أكمل الفراغ: يُقصد بـ«......» : " + p.def,
+                p.term, p.src);
+              if (key === "quran" ||
+                  (key === "arabic" && /قراءة|نصوص/.test(door.t || "")))
+                add("مفردات ومعنى", "ما معنى: «" + p.term + "»؟", p.def, p.src);
+            }
+            var others = pairs.filter(function (o, oi) {
+              return oi !== pi && norm(o.def) !== norm(p.def) &&
+                o.def.length <= 140;
+            });
+            if (others.length >= 2 && p.def.length <= 140) {
+              var opts = [p.def, others[0].def, others[1].def];
+              var rot = (lesson + pi) % 3;
+              opts = opts.slice(rot).concat(opts.slice(0, rot));
+              var letters = en ? ["a", "b", "c"] : ["أ", "ب", "ج"];
+              var ansIdx = opts.indexOf(p.def);
+              add("اختيار من متعدد",
+                (en ? 'Choose the correct meaning of "' + p.term + '":\n'
+                    : "اختر التعريف الصحيح لـ«" + p.term + "»:\n") +
+                opts.map(function (o, oi) {
+                  return "(" + letters[oi] + ") " + o;
+                }).join("\n"),
+                "(" + letters[ansIdx] + ") " + p.def, p.src);
+            }
+          });
+          /* صل (مطابقة): ثلاثة أو أربعة أزواج بتعريفات قصيرة */
+          var matchPairs = pairs.filter(function (p) {
+            return p.def.length <= 110 && p.term.length <= 40;
+          }).slice(0, 4);
+          if (matchPairs.length < 3)
+            matchPairs = pairs.filter(function (p) {
+              return p.def.length <= 150 && p.term.length <= 40;
+            }).slice(0, 4);
+          if (matchPairs.length >= 3) {
+            var defs = matchPairs.map(function (p) { return p.def; });
+            var shifted = defs.slice(1).concat(defs.slice(0, 1));
+            var letters2 = en ? ["a", "b", "c", "d"] : ["أ", "ب", "ج", "د"];
+            add("مطابقة",
+              (en ? "Match each word with its meaning:\n"
+                  : "صِل كل مصطلح بمعناه الصحيح:\n") +
+              matchPairs.map(function (p, i) {
+                return (i + 1) + ") " + p.term + "        (" +
+                  letters2[i] + ") " + shifted[i];
+              }).join("\n"),
+              matchPairs.map(function (p, i) {
+                return (i + 1) + "–" +
+                  letters2[shifted.indexOf(p.def)] + " (" + p.term + ")";
+              }).join("، "),
+              matchPairs[0].src);
+          }
+          /* صح أو خطأ: عبارة صحيحة من الملخص/العرض، وخاطئة بتبديل
+             تعريفين من الدرس وتصويبها في الإجابة */
+          statements.slice(0, 3).forEach(function (st) {
+            if (en) return;
+            add("صح أو خطأ",
+              "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام الخاطئة: " +
+              st.x, "صحيحة (✓)", st.src);
+          });
+          if (pairs.length >= 2 && !sensitive) {
+            var p0 = pairs[0], p1 = pairs[1];
+            if (en)
+              add("صح أو خطأ", 'True or False: "' + p0.term + '" means «' +
+                p1.def + "».",
+                "False (✗) — \"" + p0.term + "\" means «" + p0.def + "».",
+                p0.src);
+            else
+              add("صح أو خطأ",
+                "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام الخاطئة مع تصحيح الخطأ: " +
+                p0.term + " : " + p1.def,
+                "خاطئة (✗)، والصواب: " + p0.term + " : " + p0.def, p0.src);
+            if (en)
+              add("صح أو خطأ", 'True or False: "' + p1.term + '" means «' +
+                p1.def + "».", "True (✓)", p1.src);
+          }
+          /* اختيار الأنواع: الأنواع الموحدة أولًا ثم خاصية المادة،
+             ثم تعبئة حتى 14 سؤالًا في الدرس على الأقل */
+          var targets = { "صح أو خطأ": 2, "إكمال": 2, "مطابقة": 1,
+            "تعريف": 2, "اختيار من متعدد": 1 };
+          if (en) { targets["تعريف"] = 1; targets["مطابقة ومفردات"] = 3; }
+          if (key === "math") targets["مسألة"] = 3;
+          if (key === "arabic" && /نحو/.test(door.t || ""))
+            targets["إعراب"] = 2;
+          if (key === "arabic" && /قراءة|نصوص/.test(door.t || ""))
+            targets["مفردات ومعنى"] = 2;
+          if (key === "quran") {
+            targets["مفردات ومعنى"] = 2; targets["استخراج وتعيين"] = 2;
+          }
+          if (key === "computer") targets["تطبيق"] = 1;
+          var picked = [], usedQ = {};
+          function take(type, n) {
+            var list = cand[type] || [], got = 0;
+            for (var i = 0; i < list.length && got < n; i++) {
+              if (usedQ[norm(list[i].q)]) continue;
+              usedQ[norm(list[i].q)] = 1;
+              picked.push(list[i]); got++;
+            }
+          }
+          Object.keys(targets).forEach(function (type) {
+            var need = targets[type] - (haveTypes[type] || 0);
+            if (need > 0) take(type, need);
+          });
+          var total = (perLesson[lk] || 0) + picked.length;
+          ["تعليل", "ذكر وتعداد", "تعريف", "إكمال", "صح أو خطأ",
+           "اختيار من متعدد", "مطابقة ومفردات", "إعراب", "مسألة"]
+            .forEach(function (type) {
+              if (total < 14) {
+                var before = picked.length;
+                take(type, 14 - total);
+                total += picked.length - before;
+              }
+            });
+          picked.slice(0, 9).forEach(function (c) {
             out.push(normalize(key, { door: door.t || door.n,
               lesson: lk, title: title, type: c.type, q: c.q, a: c.a,
               src: c.src }));

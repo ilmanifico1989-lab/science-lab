@@ -20,7 +20,7 @@
 .g8-soon h3{margin:0 0 8px;font-size:19px}
 .g8-view{max-width:760px;margin:0 auto}
 .g8-vtitle{font-size:18px;font-weight:900;margin:6px 2px}
-.g8-qtext{font-size:16px;line-height:2;color:#22374d}
+.g8-qtext{font-size:16px;line-height:2;color:#22374d;white-space:pre-wrap}
 .g8-q{background:#fffdf9;border:1px solid #f0ddcb;border-radius:20px;padding:14px 16px;margin:12px 0;line-height:1.95}
 .g8-q .lvl{display:inline-block;background:#dcf2f0;color:#0b5f68;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:900;margin-inline-end:8px}
 .g8-opt{display:block;width:100%;text-align:start;margin:8px 0;padding:11px 14px;border-radius:16px;border:1.5px solid #e8d9c8;background:#fff;font:inherit;font-weight:700;cursor:pointer;line-height:1.8}

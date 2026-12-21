@@ -16,6 +16,94 @@
     islamic: { label: "التربية الإسلامية", hint: "25 موضوعًا — فصلان", c: "#1d9e6c", bg: "#dcf5e7",
       data: function () { return window.__IS7; }, islamic: true }
   };
+
+  /* تنويع بنك سابع (عبدالله 2026-12-21): صِل وعرّف وصح أو خطأ
+     وأكمل في كل درس، مشتقة من أزواج مصطلح/تعريف في عرض الدرس
+     وملخصه وخريطته نفسه، وإجابتها نص ذلك الموضع. */
+  (function diversify7() {
+    function clean7(s) {
+      return String(s == null ? "" : s).replace(/\*\*/g, "")
+        .replace(/\s+/g, " ").trim();
+    }
+    [window.__SC7, window.__IS7].forEach(function (data) {
+      if (!data || !data.lessons) return;
+      Object.keys(data.lessons).forEach(function (k) {
+        var lc = data.lessons[k];
+        lc.bank = lc.bank || [];
+        var types = {};
+        lc.bank.forEach(function (b) { types[b.type] = 1; });
+        var pairs = [], seen = {};
+        function addPair(term, def) {
+          term = clean7(term).replace(/^[0-9٠-٩]+[.、)\-]\s*/, "");
+          def = clean7(def);
+          if (term.length < 2 || term.length > 40 || def.length < 8 ||
+              def.length > 180 || term.split(" ").length > 4 ||
+              /^(أولا|ثانيا|ثالثا|مثال|ملاحظة|تنبيه|شرح الدرس|العرض)$/.test(term) ||
+              seen[term]) return;
+          seen[term] = 1; pairs.push({ term: term, def: def });
+        }
+        (lc.sections || []).forEach(function (sec) {
+          if (/تقويم/.test(sec.h || "")) return;
+          (sec.b || []).forEach(function (b) {
+            var x = clean7(b), m;
+            if (x.length < 14 || x.length > 320) return;
+            if ((m = /^([^:：]{2,40}?)[:：]\s*(.{10,})$/.exec(x)))
+              addPair(m[1], m[2]);
+            else if ((m = /^([^:：.]{2,40}?)\s+(?:هو|هي)\s+(.{10,})$/.exec(x)))
+              addPair(m[1], m[2]);
+          });
+        });
+        ((lc.map || {}).branches || []).forEach(function (br) {
+          (br.kids || []).forEach(function (kid) {
+            var x = clean7(kid), m;
+            if ((m = /^([^:：]{2,40}?)[:：]\s*(.{6,})$/.exec(x)))
+              addPair(m[1], m[2]);
+            else if (br.t && x.length >= 8 && x.length <= 110)
+              addPair(br.t, x);
+          });
+        });
+        (lc.summary || []).forEach(function (s) {
+          var m = /^([^:：]{2,40}?)[:：]\s*(.{8,})$/.exec(clean7(s));
+          if (m) addPair(m[1], m[2]);
+        });
+        if (!pairs.length) return;
+        var haveQ = {};
+        lc.bank.forEach(function (b) { haveQ[b.q] = 1; });
+        function push(type, q, a) {
+          if (haveQ[q]) return; haveQ[q] = 1;
+          lc.bank.push({ type: type, q: q, a: a,
+            src: "من تحضير الدرس وملخصه" });
+        }
+        if (!types["عرّف"] && !types["تعريف"])
+          push("عرّف", "عرّف: " + pairs[0].term + ".", pairs[0].def);
+        if (!types["أكمل"] && !types["إكمال"])
+          push("أكمل", "أكمل الفراغ: يُقصد بـ«......» : " + pairs[0].def,
+            pairs[0].term);
+        if (!types["صح أو خطأ"] && !types["صح/خطأ"] && pairs.length >= 2)
+          push("صح أو خطأ",
+            "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام الخاطئة مع تصحيح الخطأ: " +
+            pairs[0].term + " : " + pairs[1].def,
+            "خاطئة (✗)، والصواب: " + pairs[0].term + " : " + pairs[0].def);
+        var mp = pairs.filter(function (p) { return p.def.length <= 110; })
+          .slice(0, 4);
+        if (!types["مطابقة"] && mp.length >= 3) {
+          var defs = mp.map(function (p) { return p.def; });
+          var shifted = defs.slice(1).concat(defs.slice(0, 1));
+          var letters = ["أ", "ب", "ج", "د"];
+          push("مطابقة", "صِل كل مصطلح بمعناه الصحيح:\n" +
+            mp.map(function (p, i) {
+              return (i + 1) + ") " + p.term + "        (" + letters[i] +
+                ") " + shifted[i];
+            }).join("\n"),
+            mp.map(function (p, i) {
+              return (i + 1) + "–" + letters[shifted.indexOf(p.def)] +
+                " (" + p.term + ")";
+            }).join("، "));
+        }
+      });
+    });
+  })();
+
   var panel = null, hiddenCols = null, state = null;
 
   function el(tag, cls, text) {
