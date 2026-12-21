@@ -525,7 +525,15 @@
       else {
         var ul = el(it[0] === "eval" ? "ol" : "ul");
         ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.95";
-        lines.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+        lines.forEach(function (t) {
+          if (t.indexOf("## ") === 0) {
+            body.appendChild(ul); ul = el("ul");
+            ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.95";
+            var hh = el("h4", null, t.slice(3));
+            hh.style.cssText = "margin:10px 0 4px;color:#1a2b45;font-size:15px";
+            body.appendChild(hh);
+          } else ul.appendChild(el("li", null, t));
+        });
         body.appendChild(ul);
       }
       var row = el("div");

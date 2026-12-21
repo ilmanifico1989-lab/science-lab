@@ -251,17 +251,17 @@
   }
   function lessonDoneCheck(lc, x) {
     var actN = ((x && x.activity && x.activity.items) || []).length;
-    var bankN = bankCount(lc);
+    var bankN = 0; try { bankN = qbItems().length; } catch (e) {} if (!bankN) bankN = bankCount(lc);
     var rec = ((progStore()[state.label] || {})[state.term]) || {};
     var k = lessonKey();
     var actDone = ((rec.act || {})[k] || []).length;
     var bankDone = ((rec.bank || {})[k] || []).length;
-    var measurable = actN > 0 && bankN > 0;
+    var measurable = bankN > 0;
     /* معيار عبدالله: 80% صحيحة من نشاطات الدرس وأسئلته معًا،
        وبشرط خوض النوعين، فيُؤشَّر مكتملًا ومؤهلًا للدرس التالي. */
     var total = actN + bankN, correct = actDone + bankDone;
     var pct = total ? Math.round(correct / total * 100) : 0;
-    var complete = measurable && actDone > 0 && bankDone > 0 && correct / total >= 0.8;
+    var complete = measurable && bankDone > 0 && (actN === 0 || actDone > 0) && correct / total >= 0.8;
     recMutate(function (r) {
       r.done = r.done || [];
       var at = r.done.indexOf(k);
@@ -478,7 +478,7 @@
       var lines = window.__prepShowLines ?
         window.__prepShowLines(lc.summary, prepSections(lc)) :
         (lc.summary || []).slice(0, 6);
-      return lines.map(function (x) { return "- " + x; }).join("\n");
+      return lines.map(function (x) { return x.indexOf("## ") === 0 ? x.slice(3) : "- " + x; }).join("\n");
     }
     return (evalQs || []).map(function (q, i) { return (i + 1) + ". " + q; }).join("\n");
   }
@@ -2100,10 +2100,19 @@
         var evalQs = prepEvalQs(lc, state.label, state.term, d.n, state.lesson);
         function prepList(items, ordered) {
           if (!items.length) return el("p", null, "لم تُعد بعد.");
-          var ul = el(ordered ? "ol" : "ul");
-          ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.9";
-          items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
-          return ul;
+          var wrap = el("div"), ul = null;
+          function newUl() { ul = el(ordered ? "ol" : "ul");
+            ul.style.cssText = "margin:0;padding-inline-start:20px;line-height:1.9";
+            wrap.appendChild(ul); }
+          newUl();
+          items.forEach(function (t) {
+            if (String(t).indexOf("## ") === 0) {
+              var hh = el("h4", null, String(t).slice(3));
+              hh.style.cssText = "margin:10px 0 4px;color:#1a2b45;font-size:15px";
+              wrap.appendChild(hh); newUl();
+            } else ul.appendChild(el("li", null, t));
+          });
+          return wrap;
         }
         function prepOrigEl(box) {
           if (box === "goals") return prepList((lc.goals || []).slice(0, 3));
@@ -2425,15 +2434,19 @@
   }
   function cleanTxt(t) { return String(t == null ? "" : t).replace(/\*\*/g, "").trim(); }
   function qbItems() {
-    var arr = (window.__QB8 || {})[QB_KEY[state.label]] || [];
-    return arr.filter(function (it) {
-      var m = /^(?:m8\|(?:math|ar)\|)?(\d+):(\d+)\.(\d+)$/.exec(String(it.lesson || ""));
-      return m && +m[1] === state.term + 1 && +m[2] === state.door.n &&
-        +m[3] === state.lesson + 1 && cleanTxt(it.q);
-    }).map(function (it) {
-      return { type: it.type || "أسئلة", q: cleanTxt(it.q),
-        a: it.a == null ? null : cleanTxt(it.a) };
-    });
+    /* بنك الدرس هو بنك خانة التدريب نفسه (عبدالله 2026-12-21):
+       أسئلة الدرس تحته، وتجمع كلها في التدريب العام */
+    try {
+      if (window.__QB8_UI && QB_KEY[state.label])
+        return window.__QB8_UI.bank(QB_KEY[state.label]).filter(function (it) {
+          return it._term === state.term + 1 && it._doorNum === state.door.n &&
+            it._lessonNum === state.lesson + 1 && cleanTxt(it.q);
+        }).map(function (it) {
+          return { type: it.type || "أسئلة", q: cleanTxt(it.q),
+            a: it.a == null ? null : cleanTxt(it.a), src: it.src || "" };
+        });
+    } catch (e) {}
+    return [];
   }
   function shuffleArr(a) {
     a = a.slice();
@@ -2772,6 +2785,7 @@
         st.appendChild(q);
       });
     } else if (state.view === "summary") {
+      st.appendChild(el("h3", "g8-vtitle", "ملخص الدرس: " + state.door.lessons[state.lesson]));
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
       var sumItems = (lc.summary || []).slice();
       if (!sumItems.length) {
@@ -2787,9 +2801,10 @@
         return st;
       }
       var ul = el("ul", "lab-summary");
-      sumItems.forEach(function (s) { ul.appendChild(el("li", null, s)); });
+      sumItems.forEach(function (s) { var li = el("li"); li.appendChild(el("span", "g8-sum-check", "✓ ")); li.appendChild(document.createTextNode(s)); ul.appendChild(li); });
       st.appendChild(ul);
     } else if (state.view === "map") {
+      st.appendChild(el("h3", "g8-vtitle", "خريطة مفاهيم الدرس: " + state.door.lessons[state.lesson]));
       var map = lc.map || {};
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
       if (!(map.branches || []).length) {
@@ -2808,13 +2823,14 @@
         return st;
       }
       var mapBox = el("div", "lab-map");
-      if (map.root) mapBox.appendChild(el("p", "g8-map-root", map.root));
-      (map.branches || []).forEach(function (br) {
-        var d = el("div", "lab-map-b");
-        d.appendChild(el("b", null, br.t));
-        var ul2 = el("ul");
-        (br.kids || []).forEach(function (k) { ul2.appendChild(el("li", null, k)); });
-        d.appendChild(ul2); mapBox.appendChild(d);
+      if (map.root) mapBox.appendChild(el("p", "lab-map-root", map.root));
+      mapBox.appendChild(el("div", "lab-map-lines"));
+      (map.branches || []).forEach(function (br, bi) {
+        var d = el("div", "lab-map-b c" + (bi % 3));
+        d.appendChild(el("div", "lab-map-t", br.t));
+        (br.kids || []).forEach(function (k) {
+          d.appendChild(el("div", "lab-map-k", k)); });
+        mapBox.appendChild(d);
       });
       st.appendChild(mapBox);
     } else if (state.view === "sol") {
@@ -2837,28 +2853,33 @@
         });
       });
     } else if (state.view === "bank") {
+      st.appendChild(el("h3", "g8-vtitle", "أسئلة وتدريبات الدرس: " + state.door.lessons[state.lesson]));
       var open = lc.open || {};
       var bannerB = doneBanner(lc, x); st.appendChild(bannerB);
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
-      if (!bankCount(lc)) {
+      if (true) {
         /* أسئلة بنك الدرس نفسه مصنفة بأنواعها */
         var qb = qbItems();
-        if (!qb.length) {
+        if (!qb.length && !bankCount(lc)) {
           st.appendChild(el("div", "g8-soon", "أسئلة تدريب هذا الدرس قيد الإعداد"));
           return st;
         }
+        if (qb.length) {
         qb.forEach(function (it, i) {
           var q = el("div", "g8-q");
           q.appendChild(el("span", "lvl", it.type));
           q.appendChild(el("span", "g8-qtext", it.q));
           var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
           var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+          if (it.src) ans.appendChild(el("div", "qb8-src", "المصدر: " + it.src));
           rb.addEventListener("click", function () { ans.classList.toggle("on"); });
           q.appendChild(document.createElement("br")); q.appendChild(rb);
+          q.appendChild(selfCheckBtn("bank", i, lc, x, bannerB._paint));
           q.appendChild(ans);
           st.appendChild(q);
         });
         return st;
+        }
       }
       var bi = 0;
       Object.keys(open).forEach(function (g) {
@@ -2925,41 +2946,56 @@
       st.appendChild(progP);
       st.appendChild(actBox);
     } else if (state.view === "game") {
+      st.appendChild(el("h3", "g8-vtitle", "لعبة تعليمية من درسك: " + state.door.lessons[state.lesson]));
       /* لعبة تعليمية: مطابقة مصطلحات الدرس بمعانيها، أو أسئلة
          اختيار من بنكه ونشاطه عند غياب المصطلحات */
       var pairs = shuffleArr(termPairs(lc)).slice(0, 6);
       if (pairs.length >= 3) {
-        st.appendChild(el("h3", "g8-vtitle", "طابق كل مصطلح بمعناه"));
+        /* لعبة ذاكرة مقلوبة كما العلوم: قلب بطاقتين ومطابقة
+           المصطلح بمعناه، عدّ محاولات وأزواج ولعبة جديدة */
+        st.appendChild(el("h3", "g8-vtitle", "لعبة الذاكرة: طابق كل مصطلح بمعناه"));
         var scoreG = scoreBox(pairs.length); st.appendChild(scoreG);
-        var cols = el("div", "lab-match-cols");
-        var colA = el("div"), colB = el("div");
-        var sel = null;
+        var tries = el("div", "g8-done-banner", "المحاولات: 0 — الأزواج: 0 من " + pairs.length);
+        st.appendChild(tries);
+        var grid = el("div", "lab-match-cols");
+        grid.style.cssText = "display:grid;grid-template-columns:repeat(3,1fr);gap:8px";
+        var cards = [];
         pairs.forEach(function (pr, i) {
-          var b = el("button", "lab-pill", pr[0]); b.type = "button";
-          b.addEventListener("click", function () {
-            if (b.classList.contains("ok")) return;
-            colA.querySelectorAll(".lab-pill").forEach(function (e) { e.classList.remove("sel"); });
-            b.classList.add("sel"); sel = { i: i, btn: b };
-          });
-          colA.appendChild(b);
+          cards.push({ i: i, text: pr[0] }); cards.push({ i: i, text: pr[1] });
         });
-        shuffleArr(pairs.map(function (pr, i) { return i; })).forEach(function (i) {
-          var b = el("button", "lab-pill", pairs[i][1]); b.type = "button";
+        var open = [], matched = 0, triesN = 0, lock = false;
+        shuffleArr(cards).forEach(function (c) {
+          var b = el("button", "lab-pill", "؟"); b.type = "button";
+          b.style.cssText = "min-height:64px;line-height:1.6";
           b.addEventListener("click", function () {
-            if (!sel || b.classList.contains("ok")) return;
-            if (sel.i === i) {
-              b.classList.add("ok"); sel.btn.classList.add("ok");
-              sel.btn.classList.remove("sel");
-              scoreG._hit(i, true); sel = null;
+            if (lock || b.classList.contains("ok") || open.indexOf(b) >= 0) return;
+            b.textContent = c.text; b.classList.add("sel"); open.push(b);
+            if (open.length < 2) return;
+            triesN++;
+            var a = open[0], bb = open[1]; open = [];
+            if (a._pair === bb._pair) {
+              a.classList.add("ok"); bb.classList.add("ok");
+              a.classList.remove("sel"); bb.classList.remove("sel");
+              matched++; scoreG._hit(c.i, true);
             } else {
-              b.classList.add("bad");
-              setTimeout(function () { b.classList.remove("bad"); }, 600);
+              lock = true;
+              setTimeout(function () {
+                a.textContent = "؟"; bb.textContent = "؟";
+                a.classList.remove("sel"); bb.classList.remove("sel");
+                lock = false;
+              }, 800);
             }
+            tries.textContent = "المحاولات: " + triesN + " — الأزواج: " +
+              matched + " من " + pairs.length +
+              (matched === pairs.length ? " — أحسنت، ما شاء الله 🎉" : "");
           });
-          colB.appendChild(b);
+          b._pair = c.i;
+          grid.appendChild(b);
         });
-        cols.appendChild(colA); cols.appendChild(colB);
-        st.appendChild(cols);
+        st.appendChild(grid);
+        var again = el("button", "lab-btn", "لعبة جديدة"); again.type = "button";
+        again.addEventListener("click", function () { render(); });
+        st.appendChild(again);
         return st;
       }
       var poolG = shuffleArr(quizPool(lc, x)).slice(0, 6);

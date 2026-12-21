@@ -81,6 +81,96 @@
       it.door : doorLabel(key, out._doorNum);
     return out;
   }
+
+  /* أسئلة محتملة منطقية مشتقة موثّقة من تحضير الدرس نفسه
+     (عبدالله 2026-12-21): كل سؤال من قسم عرض الدرس أو خريطة
+     مفاهيمه، وإجابته نص ذلك القسم، ومصدره موسوم. تجعل بنك كل
+     درس منتظمًا كما العلوم، وتجمع كلها في خانة التدريب. */
+  var LC_GLOBALS = {
+    math: "__MATH8_LC", arabic: "__AR8_LC", english: "__EN8_LC",
+    islamic: "__IS8_LC", quran: "__QR8_LC", computer: "__C8_LC",
+    geography: "__GE8_LC", history: "__HI8_LC"
+  };
+  function lcKeyFor(key, term, door, lesson) {
+    var k = term + ":" + door + "." + lesson;
+    if (key === "math") return "m8|math|" + k;
+    if (key === "arabic") return "m8|ar|" + k;
+    return k;
+  }
+  function derivedItems(key, existing) {
+    if (key === "science" || !LC_GLOBALS[key]) return [];
+    var lcAll = window[LC_GLOBALS[key]] || {};
+    var have = {}, perLesson = {};
+    existing.forEach(function (it) {
+      have[norm(it.q)] = 1;
+      var lk = it._term + ":" + it._doorNum + "." + it._lessonNum;
+      perLesson[lk] = (perLesson[lk] || 0) + 1;
+    });
+    var out = [];
+    (TERM_GLOBALS[key] || []).forEach(function (g, ti) {
+      (window[g] || []).forEach(function (door) {
+        (door.lessons || []).forEach(function (title, li) {
+          var term = ti + 1, lesson = li + 1;
+          var lc = lcAll[lcKeyFor(key, term, door.n, lesson)] || {};
+          var lk = term + ":" + door.n + "." + lesson;
+          var want = Math.max(0, 12 - (perLesson[lk] || 0));
+          if (!want) return;
+          var cand = [];
+          function add(type, q, a, src) {
+            q = clean(q); a = clean(a);
+            if (!q || !a || a.length > 420 || have[norm(q)]) return;
+            have[norm(q)] = 1;
+            cand.push({ type: type, q: q, a: a, src: src });
+          }
+          var secs = (lc.prep && lc.prep.sections) || lc.sections || [];
+          secs.forEach(function (sec) {
+            var head = clean(sec.h || "").replace(/^\d+\s*[.\-)]\s*/, "");
+            var src = "من تحضير الدرس" + (head ? " — قسم: " + head : "");
+            [].concat(sec.p ? [sec.p] : [], sec.b || []).forEach(function (b) {
+              var x = clean(b);
+              if (x.length < 24 || x.length > 320 || /[؟?]\s*$/.test(x)) return;
+              var w = x.split(" ");
+              if (w.length > 6 && w.filter(function (v) { return v.length === 1; }).length / w.length > 0.32) return;
+              var m;
+              if (key === "english" && (m = /^([A-Za-z][A-Za-z' \-]{1,40}?)\s*(?:\([^)]*\))?\s*—\s*(.+)$/.exec(x))) {
+                add("مطابقة ومفردات", 'What is the meaning of "' + m[1].trim() + '"?', m[2], src);
+              } else if ((m = /^([^:：]{2,45}?)\s*(?:هو|هي|يسمى|تسمى)\s+(.+)$/.exec(x)) && m[1].split(" ").length <= 6) {
+                add("تعريف", "ما المقصود بـ«" + m[1].trim() + "»؟", x, src);
+              } else if ((m = /^([^:：]{2,45}?)[:：]\s*(.{12,})$/.exec(x)) && m[1].split(" ").length <= 5 &&
+                  !/^(أولا|ثانيا|ثالثا|رابعا|خامسا|مثال|ملاحظة|الإجابة|الحل|شرح الدرس|العرض)/.test(m[1].trim())) {
+                add("تعريف", "عرّف: " + m[1].trim() + ".", m[2], src);
+              } else if (/لأن/.test(x)) {
+                var before = x.split(/لأن/)[0].replace(/[،,]\s*$/, "").trim();
+                if (before.length >= 18 && before.length <= 160)
+                  add("تعليل", "علّل: " + before + ".", x, src);
+              } else if (key === "arabic" && /(مرفوع|منصوب|مجرور|مجزوم)/.test(x) && /مثل[:：]/.test(x)) {
+                add("إعراب", "أعرب ما ورد في مثال الدرس وبيّن علامته: " + x.split(/مثل[:：]/)[1].trim().slice(0, 140), x, src);
+              } else if (/(^|\s)(مثال|مثل)[:：]/.test(x) && head && !/^(شرح الدرس|العرض)$/.test(head)) {
+                add("ذكر وتعداد", "اذكر مثالًا على «" + head + "» من الدرس.", x, src);
+              }
+            });
+          });
+          var map = lc.map || {};
+          (map.branches || []).forEach(function (br) {
+            if (!br.t || !(br.kids || []).length) return;
+            if (key === "english")
+              add("ذكر وتعداد", 'List the points of "' + br.t + '" in this lesson.',
+                br.kids.join(" — "), "من خريطة مفاهيم الدرس");
+            else
+              add("ذكر وتعداد", "اذكر نقاط «" + br.t + "» في هذا الدرس.",
+                br.kids.join(" — "), "من خريطة مفاهيم الدرس");
+          });
+          cand.slice(0, want).forEach(function (c) {
+            out.push(normalize(key, { door: door.t || door.n,
+              lesson: lk, title: title, type: c.type, q: c.q, a: c.a,
+              src: c.src }));
+            out[out.length - 1]._lessonTitle = title;
+          });
+        });
+      });
+    });
+    return out;
+  }
   var bankCache = {};
   function bank(key) {
     if (bankCache[key]) return bankCache[key];
@@ -89,6 +179,8 @@
     var out = Array.isArray(arr) ? arr.filter(function (it) {
       return it && it.q != null && String(it.q).trim() !== "";
     }).map(function (it) { return normalize(key, it); }) : [];
+    out.forEach(function (it) { it._lessonTitle = it.title || ""; });
+    try { out = out.concat(derivedItems(key, out)); } catch (e) {}
     bankCache[key] = out;
     return out;
   }
@@ -497,15 +589,20 @@
         "أسئلة بنك هذه المادة قيد الإعداد، ولا اختبار منها بعد."));
       return;
     }
-    var doors = doorsOf(items);
+    var doors = [];
+    items.forEach(function (it) {
+      var dk = it._term + ":" + it._doorId;
+      if (doors.indexOf(dk) < 0) doors.push(dk);
+    });
     var types = typesOf(items);
     /* دروس البنك كما هي في البيانات: باب ← دروس بعناوينها */
     var lessonsByDoor = {};
     items.forEach(function (it) {
-      var d = it._doorId, l = it._lessonNum;
+      var d = it._term + ":" + it._doorId, l = it._lessonNum;
       lessonsByDoor[d] = lessonsByDoor[d] || {};
       if (!lessonsByDoor[d][l])
-        lessonsByDoor[d][l] = { door: d, lesson: l, title: it.title || "", n: 0 };
+        lessonsByDoor[d][l] = { door: d, lesson: l, term: it._term,
+          doorNum: it._doorNum, title: it._lessonTitle || it.title || "", n: 0 };
       lessonsByDoor[d][l].n++;
     });
 
@@ -548,9 +645,13 @@
 
     sheet.appendChild(el("div", "qb8-label", "الأبواب"));
     var doorGroup = checkGroup(doors, function (d) {
+      var pp = d.split(":");
       var n = items.filter(function (it) {
-        return String(it._doorId) === String(d); }).length;
-      return esc(doorLabel(key, d, items)) + " <small>(" + n + " سؤالًا)</small>";
+        return it._term === +pp[0] && String(it._doorId) === pp[1]; }).length;
+      var sample = items.filter(function (it) {
+        return it._term === +pp[0] && String(it._doorId) === pp[1]; })[0];
+      return esc((+pp[0] === 1 ? "الفصل الأول — " : "الفصل الثاني — ") +
+        (sample ? sample._doorLabel : d)) + " <small>(" + n + " سؤالًا)</small>";
     });
     sheet.appendChild(groupTools(doorGroup));
     sheet.appendChild(doorGroup.node);
@@ -563,7 +664,8 @@
     });
     var lessonGroup = checkGroup(lessonValues, function (v) {
       var p = v.split("."), info = lessonsByDoor[p[0]][p[1]];
-      return esc(doorLabel(key, p[0], items)) + " • الدرس (" + p[1] + ")" +
+      return esc((info.term === 1 ? "الفصل الأول" : "الفصل الثاني") +
+        " • الباب (" + info.doorNum + ") • الدرس (" + p[1] + ")") +
         (info.title ? ": " + esc(info.title) : "") +
         " <small>(" + info.n + " سؤالًا)</small>";
     });
@@ -619,8 +721,8 @@
       var ls = lessonGroup.values();
       var ts = typeGroup.values();
       return items.filter(function (it) {
-        return ds.indexOf(String(it._doorId)) >= 0 &&
-          ls.indexOf(it._doorId + "." + it._lessonNum) >= 0 &&
+        return ds.indexOf(it._term + ":" + it._doorId) >= 0 &&
+          ls.indexOf(it._term + ":" + it._doorId + "." + it._lessonNum) >= 0 &&
           ts.indexOf(String(it.type || "أسئلة")) >= 0;
       });
     }
