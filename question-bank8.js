@@ -50,8 +50,11 @@
      _lessonNum رقم الدرس في بابه، _doorLabel اسمه المعروض. */
   function clean(s) { return String(s == null ? "" : s).replace(/\*\*/g, ""); }
   function normalize(key, it) {
+    var CANON = { "صح/خطأ": "صح أو خطأ", "إكمال": "أكمل",
+      "اختيار": "اختيار من متعدد", "صِل": "مطابقة", "عرّف": "تعريف",
+      "علل": "علّل" };
     var out = { door: it.door, lesson: it.lesson, title: it.title,
-      type: it.type, q: clean(it.q), a: it.a == null ? null : clean(it.a),
+      type: CANON[it.type] || it.type, q: clean(it.q), a: it.a == null ? null : clean(it.a),
       src: it.src, _term: 0, _doorId: null, _doorNum: 0, _lessonNum: 0,
       _doorLabel: "" };
     var lesson = String(it.lesson == null ? "" : it.lesson);
@@ -557,13 +560,34 @@
       localStorage.setItem("qb8-door-titles", JSON.stringify(cache));
     } catch (e) {}
   }
+  /* تصنيف ثابت (عبدالله 2026-12-21): صح وخطأ ثم اختر ثم أكمل
+     وصل وعرّف، وبعدها خصوصية المادة بترتيب ظهورها */
+  var TYPE_ORDER = ["صح أو خطأ", "صح/خطأ", "إكمال", "أكمل", "أكمل معادلة",
+    "اختيار من متعدد", "اختيار", "مطابقة", "صِل", "تعريف", "عرّف", "إعراب"];
+  function typeRank(t) {
+    t = String(t || "");
+    var i = TYPE_ORDER.indexOf(t);
+    if (i >= 0) return i;
+    if (/^صح/.test(t)) return 0;
+    if (/^أكمل|^إكمال/.test(t)) return 2;
+    if (/^اختيار/.test(t)) return 5;
+    if (/^مطابقة|^صِل|^صل/.test(t)) return 7;
+    if (/^تعريف|^عرّف|^عرف/.test(t)) return 9;
+    return TYPE_ORDER.length;
+  }
   function typesOf(items) {
     var seen = [], map = {};
     items.forEach(function (it) {
       var t = String(it.type || "أسئلة").trim() || "أسئلة";
       if (!map[t]) { map[t] = 1; seen.push(t); }
     });
-    return seen;
+    return seen.sort(function (a, b) { return typeRank(a) - typeRank(b); });
+  }
+  function byTypeOrder(items) {
+    return items.slice().sort(function (a, b) {
+      return typeRank(String(a.type || "أسئلة")) -
+        typeRank(String(b.type || "أسئلة"));
+    });
   }
   function doorsOf(items) {
     var seen = {}, out = [];
@@ -586,8 +610,469 @@
     return a;
   }
 
-  /* ---------- بطاقة سؤال واحدة: إجابة مخفية تظهر بضغطة ---------- */
-  function questionCard(it, key, showWhere) {
+  /* توليد متوازن متسلسل (عبدالله: امتحان 50 = 10 صح وخطأ ورا
+     بعضهم، 10 أكمل ورا بعضهم...): توزيع العدد بالتساوي على
+     الأنواع المختارة بترتيبها، والعجز من نوع يُعوَّض من الباقي،
+     والناتج مجموعات متتالية بالنوع لا مخلوطًا. */
+  function pickBalanced(pool, want, types) {
+    var byType = {};
+    types.forEach(function (t) { byType[t] = shuffle(pool.filter(function (it) {
+      return String(it.type || "أسئلة") === t; })); });
+    var avail = types.filter(function (t) { return byType[t].length; });
+    var quota = {}, left = Math.min(want, pool.length);
+    avail.forEach(function (t) { quota[t] = 0; });
+    var round = 0;
+    while (left > 0 && avail.some(function (t) {
+      return quota[t] < byType[t].length; })) {
+      avail.forEach(function (t) {
+        if (left > 0 && quota[t] < byType[t].length &&
+            quota[t] <= round) { quota[t]++; left--; }
+      });
+      round++;
+    }
+    var out = [];
+    avail.forEach(function (t) {
+      out = out.concat(byType[t].slice(0, quota[t])); });
+    return out;
+  }
+
+  /* ---------- تفاعل الطالب مع الإجابة (عبدالله 2026-12-21) ----------
+     لا «أظهر الإجابة» فقط: صح/خطأ أزرار، اختر خيارات، صِل نقطة
+     بنقطة بالضغط، وأكمل/عرّف/أعرب وباقي الأنواع خانة كتابة ثم
+     «صحّح إجابتي»، ويظهر صح أو خطأ فورًا مع الإجابة النموذجية. */
+  function ixStyles() {
+    if (document.getElementById("qb8-ix-css")) return;
+    var st = document.createElement("style"); st.id = "qb8-ix-css";
+    st.textContent =
+      ".qb8-ix{margin-top:10px}.qb8-ix-hint{font-size:13.5px;font-weight:800;color:#0b5f68;margin-bottom:8px}" +
+      ".qb8-ix-opts{display:grid;gap:8px}.qb8-ix-opt{display:block;width:100%;text-align:start;" +
+      "padding:11px 14px;border-radius:14px;border:1.5px solid #e3d3ba;background:#fffdf9;" +
+      "font:inherit;font-weight:700;line-height:1.8;cursor:pointer;color:#22374d}" +
+      ".qb8-ix-opt.sel{border-color:#0e7c86;background:#e6f4f4}" +
+      ".qb8-ix-opt.right{background:#dcf5e7;border-color:#1d9e6c;color:#0b6e4f}" +
+      ".qb8-ix-opt.wrong{background:#fde3ec;border-color:#d84f7e;color:#8c2340}" +
+      ".qb8-ix-opt:disabled{cursor:default;opacity:.92}" +
+      ".qb8-ix-tf{display:grid;grid-template-columns:1fr 1fr;gap:8px}" +
+      ".qb8-ix-match{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}" +
+      ".qb8-ix-col{display:grid;gap:8px}" +
+      ".qb8-ix-write{width:100%;box-sizing:border-box;border:1.5px solid #e3d3ba;border-radius:14px;" +
+      "padding:11px 14px;font:inherit;line-height:1.9;background:#fffdf9;color:#22374d;resize:vertical}" +
+      ".qb8-ix-feed{display:none;margin-top:10px;border-radius:12px;padding:10px 14px;font-weight:900;line-height:1.8}" +
+      ".qb8-ix-feed.on{display:block}.qb8-ix-feed.ok{background:#dcf5e7;color:#0b6e4f}" +
+      ".qb8-ix-feed.no{background:#fde3ec;color:#8c2340}" +
+      ".qb8-ix-feed.mid{background:#fff3d6;color:#8a5a00}" +
+      ".qb8-pick{border:1.5px solid #eed9bd;border-radius:16px;background:#fffdf9;padding:8px 10px;margin:8px 0}" +
+      ".qb8-pick-sum{font-weight:900;color:#0b5f68;margin:6px 2px}" +
+      ".qb8-pick-row{display:flex;gap:8px;align-items:center;margin:4px 0}" +
+      ".qb8-pick-row input{width:20px;height:20px;accent-color:#0e7c86;flex:none}" +
+      ".qb8-pick-toggle{flex:1;text-align:start;border:0;background:none;font:inherit;font-weight:900;" +
+      "color:#17365d;padding:9px 4px;cursor:pointer;line-height:1.6}" +
+      ".qb8-pick-door{margin-inline-start:14px}.qb8-pick-lesson{margin-inline-start:30px;" +
+      "display:flex;gap:8px;align-items:flex-start;padding:5px 0;line-height:1.7}" +
+      ".qb8-pick-lesson input{width:19px;height:19px;accent-color:#0e7c86;flex:none;margin-top:4px}" +
+      ".qb8-typechips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}" +
+      ".qb8-typechip{display:inline-flex;gap:6px;align-items:center;border:1.5px solid #e3d3ba;" +
+      "background:#fff;border-radius:99px;padding:7px 13px;font-weight:800;cursor:pointer;color:#33506e}" +
+      ".qb8-typechip input{accent-color:#0e7c86;width:17px;height:17px}" +
+      ".qb8-typechip:has(input:checked){background:#dcf2f0;border-color:#0e7c86;color:#0b5f68}";
+    document.head.appendChild(st);
+  }
+  function tfAnswer(it) {
+    var a = String(it.a == null ? "" : it.a).trim();
+    if (!a) return null;
+    if (/^(صحيحة|صح|True)/i.test(a)) return true;
+    if (/^(خاطئة|خطأ|False)/i.test(a)) return false;
+    if (a.indexOf("✓") >= 0 && a.indexOf("✗") < 0) return true;
+    if (a.indexOf("✗") >= 0 && a.indexOf("✓") < 0) return false;
+    return null;
+  }
+  function parseOpts(it) {
+    var a = String(it.a == null ? "" : it.a).trim();
+    if (!a) return null;
+    var stem = String(it.q || ""), opts = null;
+    if (it.opts && it.opts.length >= 2) opts = it.opts.slice();
+    else {
+      var re = /\(([أبجدabcd])\)\s*/g, marks = [], m;
+      while ((m = re.exec(stem))) marks.push({ i: m.index, end: re.lastIndex, L: m[1] });
+      if (marks.length >= 2) {
+        opts = marks.map(function (mk, i) {
+          return stem.slice(mk.end, i + 1 < marks.length ? marks[i + 1].i : stem.length)
+            .replace(/[\s—–-]+$/, "").trim();
+        });
+        stem = stem.slice(0, marks[0].i).trim();
+        if (opts.some(function (o) { return !o; })) opts = null;
+      }
+    }
+    if (!opts) return null;
+    var ans = -1, m2 = /^\(([أبجدabcd])\)/.exec(a);
+    if (m2) ans = "أبجد".indexOf(m2[1]) >= 0 ? "أبجد".indexOf(m2[1]) :
+      "abcd".indexOf(m2[1].toLowerCase());
+    if (ans < 0) {
+      var na = norm(a.split("\n")[0]);
+      opts.forEach(function (o, i) {
+        var no = norm(o);
+        if (ans < 0 && no && (no === na || na.indexOf(no) === 0 ||
+            (no.length > 3 && na.indexOf(no) >= 0))) ans = i;
+      });
+    }
+    if (ans < 0 || ans >= opts.length) return null;
+    return { stem: stem, opts: opts, ans: ans };
+  }
+  function parseMatch(it) {
+    var lines = String(it.q || "").split("\n"), pairs = [], rights = [];
+    lines.forEach(function (ln) {
+      var m = /^(\d+)\)\s*(.+?)\s{2,}\(([أبجدabcd])\)\s*(.+)$/.exec(ln.trim());
+      if (m) { pairs.push({ n: m[1], term: m[2].trim() });
+        rights.push({ L: m[3], def: m[4].trim() }); }
+    });
+    if (pairs.length < 3) return null;
+    var map = {}, re = /(\d+)\s*[–-]\s*([أبجدabcd])/g, m2;
+    while ((m2 = re.exec(String(it.a || "")))) map[m2[1]] = m2[2];
+    if (pairs.some(function (p) { return !map[p.n]; })) return null;
+    return { stem: lines[0], pairs: pairs, rights: rights, map: map };
+  }
+  var STOP = { "في":1,"من":1,"إلى":1,"الى":1,"على":1,"أن":1,"ان":1,"ما":1,"هو":1,"هي":1,
+    "لا":1,"لم":1,"لن":1,"مع":1,"عن":1,"بعد":1,"قبل":1,"عند":1,"بين":1,"غير":1,"كل":1,
+    "أي":1,"اي":1,"ذا":1,"ذو":1,"the":1,"a":1,"an":1,"is":1,"are":1,"of":1,"to":1,"in":1 };
+  function keyWords(s) {
+    var seen = {}, out = [];
+    norm(s).replace(/[^\w\u0600-\u06FF ]/g, " ").split(" ").forEach(function (w) {
+      if ((w.length >= 3 || /\d/.test(w)) && !STOP[w] && !seen[w]) {
+        seen[w] = 1; out.push(w); }
+    });
+    return out;
+  }
+  function gradeWriting(it, text) {
+    var a = String(it.a == null ? "" : it.a).trim();
+    if (!a) return { state: "none" };
+    var nt = norm(text), na = norm(a.split("\n")[0]);
+    if (nt && (nt === na || nt.indexOf(na) >= 0 ||
+        (nt.length >= 2 && na.indexOf(nt) >= 0 && a.length <= 60)))
+      return { state: "ok", ratio: 1 };
+    var kw = keyWords(a);
+    if (!kw.length) return { state: "mid", ratio: 0 };
+    var hit = kw.filter(function (w) { return nt.indexOf(w) >= 0; }).length;
+    var ratio = hit / kw.length;
+    var shortA = a.length <= 60 && kw.length <= 6;
+    if (ratio >= (shortA ? 0.8 : 0.45)) return { state: "ok", ratio: ratio };
+    if (ratio >= 0.25) return { state: "mid", ratio: ratio };
+    return { state: "no", ratio: ratio };
+  }
+  /* يبني تفاعل السؤال داخل البطاقة؛ qtEl يُختصر لنص السؤال بلا
+     الخيارات المكررة، وonResult(ok) عند أول حسم/كل محاولة. */
+  function interactive(it, pool, onResult, qtEl) {
+    ixStyles();
+    var box = el("div", "qb8-ix");
+    var feed = el("div", "qb8-ix-feed");
+    feed.setAttribute("aria-live", "polite");
+    var done = false;
+    function say(state, msg) {
+      feed.className = "qb8-ix-feed on " + state;
+      feed.textContent = msg;
+    }
+    function finish(ok) { if (onResult) onResult(ok); }
+    var type = String(it.type || "");
+    var en = /[A-Za-z]{4}/.test(String(it.q || "")) &&
+      !/[\u0600-\u06FF]{4}/.test(String(it.q || ""));
+    /* صِل متعدد الأزواج: اضغط المصطلح ثم معناه */
+    var match = /مطابقة|صِل/.test(type) ? parseMatch(it) : null;
+    if (match) {
+      if (qtEl) qtEl.textContent = match.stem;
+      box.appendChild(el("div", "qb8-ix-hint",
+        "صِل نقطة بنقطة: اضغط المصطلح، ثم اضغط معناه الصحيح."));
+      var grid = el("div", "qb8-ix-match");
+      var colL = el("div", "qb8-ix-col"), colR = el("div", "qb8-ix-col");
+      var sel = null, solved = 0;
+      match.pairs.forEach(function (p) {
+        var b = el("button", "qb8-ix-opt", p.term); b.type = "button";
+        b.dataset.n = p.n;
+        b.addEventListener("click", function () {
+          if (b.disabled) return;
+          colL.querySelectorAll(".qb8-ix-opt").forEach(function (x) {
+            x.classList.remove("sel"); });
+          b.classList.add("sel"); sel = p;
+        });
+        colL.appendChild(b);
+      });
+      match.rights.forEach(function (r) {
+        var b = el("button", "qb8-ix-opt", r.def); b.type = "button";
+        b.addEventListener("click", function () {
+          if (b.disabled) return;
+          if (!sel) { say("mid", "اضغط المصطلح أولًا، ثم معناه."); return; }
+          if (match.map[sel.n] === r.L) {
+            b.classList.add("right"); b.disabled = true;
+            var lb = colL.querySelector('[data-n="' + sel.n + '"]');
+            if (lb) { lb.classList.remove("sel"); lb.classList.add("right");
+              lb.disabled = true; }
+            solved++; sel = null;
+            if (solved === match.pairs.length) {
+              say("ok", "أحسنت، ما شاء الله — وصلت الكل صح ✓");
+              done = true; finish(true);
+            } else say("ok", "صح ✓ كمّل الباقي (" + solved + " من " +
+              match.pairs.length + ").");
+          } else {
+            b.classList.add("wrong");
+            say("no", "خطأ ✗ هذا المعنى لا يناسب «" + sel.term + "»؛ جرّب غيره.");
+            setTimeout(function () { b.classList.remove("wrong"); }, 900);
+            finish(false);
+          }
+        });
+        colR.appendChild(b);
+      });
+      grid.appendChild(colL); grid.appendChild(colR);
+      box.appendChild(grid); box.appendChild(feed);
+      box._ixDone = function () { return done; };
+      return box;
+    }
+    /* صح أو خطأ: زرّان */
+    var tf = (/صح/.test(type) || /True or False/i.test(it.q || "")) ?
+      tfAnswer(it) : null;
+    if (tf !== null) {
+      box.appendChild(el("div", "qb8-ix-hint",
+        en ? "Choose: True or False?" : "اختر: صحيحة أم خاطئة؟"));
+      var row = el("div", "qb8-ix-tf");
+      [[true, en ? "True ✓" : "صحيحة ✓"], [false, en ? "False ✗" : "خاطئة ✗"]]
+      .forEach(function (pair) {
+        var b = el("button", "qb8-ix-opt", pair[1]); b.type = "button";
+        b.style.textAlign = "center";
+        b.addEventListener("click", function () {
+          if (done) return;
+          if (pair[0] === tf) {
+            b.classList.add("right"); done = true;
+            row.querySelectorAll("button").forEach(function (x) {
+              x.disabled = true; });
+            say("ok", en ? "Correct ✓ Well done!" : "أحسنت، ما شاء الله — إجابتك صحيحة ✓");
+            finish(true);
+          } else {
+            b.classList.add("wrong"); b.disabled = true;
+            say("no", en ? "Wrong ✗ Try the other one." :
+              "خطأ ✗ جرّب الاختيار الثاني، وستظهر الإجابة النموذجية أسفل.");
+            finish(false);
+          }
+        });
+        row.appendChild(b);
+      });
+      box.appendChild(row); box.appendChild(feed);
+      return box;
+    }
+    /* اختر: خيارات قابلة للضغط (ومطابقة/تصنيف مفردة: صِل المصطلح
+       بمعناه من معاني أسئلة مجموعته نفسها) */
+    var mc = parseOpts(it);
+    var singleMatch = !mc && /مطابقة|تصنيف|صنّف/.test(type) && it.a &&
+      String(it.q || "").length <= 80 && pool && pool.length >= 3;
+    if (singleMatch) {
+      var others = [], seenA = {};
+      pool.forEach(function (o) {
+        var av = String(o.a == null ? "" : o.a).trim();
+        if (av && norm(av) !== norm(it.a) && !seenA[norm(av)] &&
+            av.length <= 140) { seenA[norm(av)] = 1; others.push(av); }
+      });
+      if (others.length >= 2) {
+        var opts2 = shuffle([String(it.a).trim()].concat(
+          shuffle(others).slice(0, 3)));
+        mc = { stem: (en ? "Match: " : "صِل «") + it.q +
+          (en ? "" : "» بمعناها الصحيح:"), opts: opts2,
+          ans: opts2.indexOf(String(it.a).trim()) };
+      }
+    }
+    if (mc) {
+      if (qtEl) qtEl.textContent = mc.stem;
+      box.appendChild(el("div", "qb8-ix-hint",
+        singleMatch ? "اضغط المعنى الصحيح:" :
+        (en ? "Choose the correct answer:" : "اختر الإجابة الصحيحة:")));
+      var optsBox = el("div", "qb8-ix-opts");
+      mc.opts.forEach(function (o, oi) {
+        var b = el("button", "qb8-ix-opt", o); b.type = "button";
+        b.setAttribute("dir", "auto");
+        b.addEventListener("click", function () {
+          if (done) return;
+          if (oi === mc.ans) {
+            b.classList.add("right"); done = true;
+            optsBox.querySelectorAll("button").forEach(function (x) {
+              x.disabled = true; });
+            say("ok", en ? "Correct ✓ Well done!" : "أحسنت، ما شاء الله — إجابتك صحيحة ✓");
+            finish(true);
+          } else {
+            b.classList.add("wrong"); b.disabled = true;
+            say("no", en ? "Wrong ✗ Try another option." :
+              "خطأ ✗ جرّب خيارًا آخر.");
+            finish(false);
+          }
+        });
+        optsBox.appendChild(b);
+      });
+      box.appendChild(optsBox); box.appendChild(feed);
+      return box;
+    }
+    /* كتابة: أكمل/عرّف/أعرب وباقي الأنواع */
+    box.appendChild(el("div", "qb8-ix-hint",
+      en ? "Write your answer, then check it:" :
+      "اكتب إجابتك هنا، ثم اضغط «صحّح إجابتي»:"));
+    var ta = document.createElement("textarea");
+    ta.className = "qb8-ix-write"; ta.rows = 2;
+    ta.setAttribute("dir", "auto");
+    ta.placeholder = en ? "Your answer…" : "إجابتك…";
+    box.appendChild(ta);
+    var chk = el("button", "qb8-btn primary", en ? "Check my answer" : "صحّح إجابتي");
+    chk.type = "button"; chk.style.marginTop = "8px";
+    chk.addEventListener("click", function () {
+      var text = ta.value.trim();
+      if (!text) { say("mid", en ? "Write your answer first." :
+        "اكتب إجابتك أولًا، ثم صحّحها."); ta.focus(); return; }
+      var g = gradeWriting(it, text);
+      if (g.state === "ok") {
+        say("ok", en ? "Correct ✓ Well done!" :
+          "أحسنت، ما شاء الله — إجابتك صحيحة ✓");
+        done = true; finish(true);
+      } else if (g.state === "mid") {
+        say("mid", "إجابتك ناقصة/قريبة — قارنها بالإجابة النموذجية أسفل وكمّل الناقص.");
+        finish(false);
+      } else if (g.state === "none") {
+        say("mid", "كتبت إجابتك؛ إجابتها النموذجية قيد الإعداد، فراجع درسك وقارن.");
+      } else {
+        say("no", en ? "Wrong ✗ Compare with the model answer below." :
+          "خطأ ✗ قارن إجابتك بالإجابة النموذجية أسفل، وجرّب من جديد.");
+        finish(false);
+      }
+      if (box._ixReveal) box._ixReveal();
+    });
+    box.appendChild(chk); box.appendChild(feed);
+    return box;
+  }
+
+  /* منتقي متدرج (عبدالله): فصلان فوق، اضغط الفصل تظهر أبوابه،
+     اضغط الباب تظهر دروسه، واختيار الكل في كل مستوى ودرس واحد
+     ممكن؛ لا كل الدروس مطروحة طويلة. */
+  function hierarchicalPicker(items, lessonKeyOf, allChecked) {
+    ixStyles();
+    var wrap = el("div"), boxes = [];
+    var sum = el("div", "qb8-pick-sum", "");
+    wrap.appendChild(sum);
+    function refreshSum() {
+      var sel = boxes.filter(function (cb) { return cb.checked; });
+      var qs = 0, keys = {};
+      sel.forEach(function (cb) { keys[cb.dataset.lesson] = 1; });
+      items.forEach(function (it) {
+        if (keys[lessonKeyOf(it)]) qs++; });
+      sum.textContent = "المختار: " + sel.length + " درسًا • " + qs +
+        " سؤالًا متاحًا. اضغط الفصل ثم الباب لاختيار دروس بعينها.";
+    }
+    [1, 2].forEach(function (term) {
+      var termItems = items.filter(function (it) { return it._term === term; });
+      if (!termItems.length) return;
+      var card = el("div", "qb8-pick");
+      var head = el("div", "qb8-pick-row");
+      var termCb = document.createElement("input"); termCb.type = "checkbox";
+      termCb.checked = !!allChecked;
+      termCb.setAttribute("aria-label", "اختيار كل الفصل");
+      var doorsBox = el("div"); doorsBox.style.display = "none";
+      var toggle = el("button", "qb8-pick-toggle",
+        (term === 1 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني") +
+        " (" + termItems.length + " سؤالًا) ▼");
+      toggle.type = "button";
+      toggle.addEventListener("click", function () {
+        var open = doorsBox.style.display === "none";
+        doorsBox.style.display = open ? "" : "none";
+        toggle.textContent = toggle.textContent.replace(open ? "▼" : "▲",
+          open ? "▲" : "▼");
+      });
+      head.appendChild(termCb); head.appendChild(toggle);
+      card.appendChild(head); card.appendChild(doorsBox);
+      var termBoxes = [];
+      doorsOf(termItems).forEach(function (doorId) {
+        var doorItems = termItems.filter(function (it) {
+          return String(it._doorId) === String(doorId); });
+        var dWrap = el("div", "qb8-pick-door");
+        var dHead = el("div", "qb8-pick-row");
+        var doorCb = document.createElement("input"); doorCb.type = "checkbox";
+        doorCb.checked = !!allChecked;
+        doorCb.setAttribute("aria-label", "اختيار كل الباب");
+        var lessonsBox = el("div"); lessonsBox.style.display = "none";
+        var dToggle = el("button", "qb8-pick-toggle",
+          doorLabel("", doorId, items) + " (" + doorItems.length + " سؤالًا) ▼");
+        dToggle.type = "button";
+        dToggle.addEventListener("click", function () {
+          var open = lessonsBox.style.display === "none";
+          lessonsBox.style.display = open ? "" : "none";
+          dToggle.textContent = dToggle.textContent.replace(open ? "▼" : "▲",
+            open ? "▲" : "▼");
+        });
+        dHead.appendChild(doorCb); dHead.appendChild(dToggle);
+        dWrap.appendChild(dHead); dWrap.appendChild(lessonsBox);
+        var mine = [], seen = {};
+        doorItems.forEach(function (it) {
+          var lk = lessonKeyOf(it);
+          if (seen[lk]) return; seen[lk] = true;
+          var n = doorItems.filter(function (x) {
+            return lessonKeyOf(x) === lk; }).length;
+          var lab = el("label", "qb8-pick-lesson");
+          var cb = document.createElement("input"); cb.type = "checkbox";
+          cb.checked = !!allChecked; cb.dataset.lesson = lk;
+          lab.appendChild(cb);
+          lab.appendChild(el("span", null, "الدرس (" + it._lessonNum + "): " +
+            (it._lessonTitle || it.title || "") + " (" + n + ")"));
+          lessonsBox.appendChild(lab);
+          boxes.push(cb); mine.push(cb); termBoxes.push(cb);
+          cb.addEventListener("change", function () {
+            doorCb.checked = mine.every(function (x) { return x.checked; });
+            doorCb.indeterminate = !doorCb.checked &&
+              mine.some(function (x) { return x.checked; });
+            termCb.checked = termBoxes.every(function (x) { return x.checked; });
+            termCb.indeterminate = !termCb.checked &&
+              termBoxes.some(function (x) { return x.checked; });
+            refreshSum();
+          });
+        });
+        doorCb.addEventListener("change", function () {
+          mine.forEach(function (cb) { cb.checked = doorCb.checked; });
+          doorCb.indeterminate = false;
+          termCb.checked = termBoxes.every(function (x) { return x.checked; });
+          termCb.indeterminate = !termCb.checked &&
+            termBoxes.some(function (x) { return x.checked; });
+          refreshSum();
+        });
+        doorsBox.appendChild(dWrap);
+      });
+      termCb.addEventListener("change", function () {
+        termBoxes.forEach(function (cb) { cb.checked = termCb.checked; });
+        termCb.indeterminate = false;
+        doorsBox.querySelectorAll('.qb8-pick-row input[type="checkbox"]')
+          .forEach(function (cb) { cb.checked = termCb.checked;
+            cb.indeterminate = false; });
+        refreshSum();
+      });
+      wrap.appendChild(card);
+    });
+    refreshSum();
+    return { node: wrap, boxes: boxes, refreshSum: refreshSum,
+      setAll: function (on) {
+        boxes.forEach(function (cb) { cb.checked = on; });
+        wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.checked = on; cb.indeterminate = false; });
+        refreshSum();
+      } };
+  }
+  function typeChips(items) {
+    ixStyles();
+    var wrap = el("div", "qb8-typechips"), boxes = [];
+    typesOf(items).forEach(function (t) {
+      var lab = el("label", "qb8-typechip");
+      var cb = document.createElement("input"); cb.type = "checkbox";
+      cb.checked = true; cb.dataset.type = t; cb.value = t;
+      lab.appendChild(cb);
+      lab.appendChild(el("span", null, t + " (" + items.filter(function (it) {
+        return String(it.type || "أسئلة") === t; }).length + ")"));
+      wrap.appendChild(lab); boxes.push(cb);
+    });
+    return { node: wrap, boxes: boxes,
+      values: function () { return boxes.filter(function (b) {
+        return b.checked; }).map(function (b) { return b.dataset.type; }); },
+      setAll: function (on) { boxes.forEach(function (b) {
+        b.checked = on; }); } };
+  }
+
+  /* ---------- بطاقة سؤال واحدة: تفاعل ثم إجابة نموذجية ---------- */
+  function questionCard(it, key, showWhere, pool, onResult) {
     var q = el("div", "qb8-q");
     var top = el("div", "qb8-qtop");
     top.appendChild(el("span", "qb8-type", String(it.type || "أسئلة")));
@@ -601,19 +1086,27 @@
     q.appendChild(qt);
     var ans = el("div", "qb8-ans");
     ans.setAttribute("dir", "auto");
-    ans.appendChild(el("b", null, "الإجابة: "));
+    ans.appendChild(el("b", null, "الإجابة النموذجية: "));
     ans.appendChild(document.createTextNode(
       it.a != null && String(it.a).trim() !== "" ? String(it.a) :
       "إجابتها النموذجية قيد الإعداد."));
     if (it.src) ans.appendChild(el("div", "qb8-src", "المصدر: " + it.src));
-    var btn = el("button", "qb8-btn qb8-reveal", "أظهر الإجابة");
+    var btn = el("button", "qb8-btn qb8-reveal", "أظهر الإجابة النموذجية");
     btn.type = "button";
     btn.setAttribute("aria-expanded", "false");
-    btn.addEventListener("click", function () {
-      var on = ans.classList.toggle("on");
-      btn.textContent = on ? "أخفِ الإجابة" : "أظهر الإجابة";
+    function setAns(on) {
+      ans.classList.toggle("on", on);
+      btn.textContent = on ? "أخفِ الإجابة النموذجية" : "أظهر الإجابة النموذجية";
       btn.setAttribute("aria-expanded", on ? "true" : "false");
-    });
+    }
+    btn.addEventListener("click", function () {
+      setAns(!ans.classList.contains("on")); });
+    var ix = interactive(it, pool, function (ok) {
+      if (ok) setAns(true);
+      if (onResult) onResult(ok);
+    }, qt);
+    ix._ixReveal = function () { setAns(true); };
+    q.appendChild(ix);
     q.appendChild(btn);
     q.appendChild(ans);
     q._qbAns = ans; q._qbBtn = btn;
@@ -623,7 +1116,7 @@
     root.querySelectorAll(".qb8-q").forEach(function (q) {
       if (q._qbAns) q._qbAns.classList.toggle("on", on);
       if (q._qbBtn) {
-        q._qbBtn.textContent = on ? "أخفِ الإجابة" : "أظهر الإجابة";
+        q._qbBtn.textContent = on ? "أخفِ الإجابة النموذجية" : "أظهر الإجابة النموذجية";
         q._qbBtn.setAttribute("aria-expanded", on ? "true" : "false");
       }
     });
@@ -667,7 +1160,7 @@
       return;
     }
     box.appendChild(el("p", "qb8-sub",
-      "أسئلة هذا الدرس مصنفة بالنوع. فكّر في الإجابة أولًا، ثم اضغط لإظهارها."));
+      "أسئلة هذا الدرس مصنفة ومتسلسلة بالنوع: أجب بنفسك — اختر أو صِل أو اكتب — ويظهر لك صح أو خطأ فورًا."));
     var list = el("div", "qb8-list");
     var chips = el("div", "qb8-chips");
     var filters = ["الكل"].concat(typesOf(items));
@@ -681,10 +1174,10 @@
             return String(it.type || "أسئلة") === t;
           });
           list.appendChild(el("div", "qb8-group", t + " (" + group.length + ")"));
-          group.forEach(function (it) { list.appendChild(questionCard(it, key, false)); });
+          group.forEach(function (it) { list.appendChild(questionCard(it, key, false, group)); });
         });
       } else {
-        shown.forEach(function (it) { list.appendChild(questionCard(it, key, false)); });
+        shown.forEach(function (it) { list.appendChild(questionCard(it, key, false, shown)); });
       }
     }
     filters.forEach(function (f, i) {
@@ -748,64 +1241,24 @@
   /* ---------- 2) التدريب العام ---------- */
   function openTraining(key) {
     var items = bank(key);
-    var sheet = openOverlay("التدريب العام — " + LABEL[key]);
+    var sheet = openOverlay("التدريب العام — أنشئ أسئلتك لنفسك — " + LABEL[key]);
     sheet.appendChild(el("p", "qb8-sub",
-      "اختر أبوابًا ودروسًا أو حدّد الكل، ونوع الأسئلة وعددها، ثم ولّد التدريب."));
+      "أنشئ أسئلة أو اختبارًا لنفسك: اضغط الفصل الدراسي فتظهر أبوابه، واضغط الباب فتظهر دروسه — أو حدّد الكل — واختر الأنواع والعدد، فتتولد متسلسلة بالنوع وتجيبها بنفسك فيظهر صح أو خطأ فورًا."));
     if (!items.length) {
       sheet.appendChild(el("div", "qb8-soon",
         "أسئلة بنك هذه المادة قيد الإعداد، ويفتح تدريبها العام هنا عند اكتمالها."));
       return;
     }
-    var lessonBoxes = [], typeBoxes = [];
     var list = el("div", "qb8-list");
     var count = el("span", "qb8-count", "");
-    function checkLab(text, checked) {
-      var lab = el("label", "qb8-check");
-      lab.style.cssText = "display:flex;gap:6px;align-items:center;margin:3px 0;line-height:1.7";
-      var cb = document.createElement("input"); cb.type = "checkbox";
-      cb.checked = !!checked;
-      lab.appendChild(cb);
-      lab.appendChild(el("span", null, text));
-      return { lab: lab, cb: cb };
-    }
-    [1, 2].forEach(function (term) {
-      var termItems = items.filter(function (it) { return it._term === term; });
-      if (!termItems.length) return;
-      sheet.appendChild(el("div", "qb8-label",
-        term === 1 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني"));
-      doorsOf(termItems).forEach(function (doorId) {
-        var doorItems = termItems.filter(function (it) {
-          return String(it._doorId) === String(doorId); });
-        if (!doorItems.length) return;
-        var dh = checkLab(doorLabel(key, doorId, items) +
-          " (" + doorItems.length + " سؤالًا)", true);
-        dh.lab.style.fontWeight = "800";
-        sheet.appendChild(dh.lab);
-        var mine = [];
-        var seen = {};
-        doorItems.forEach(function (it) {
-          var lk = it._term + ":" + it._doorNum + "." + it._lessonNum;
-          if (seen[lk]) return; seen[lk] = true;
-          var n = doorItems.filter(function (x) {
-            return x._lessonNum === it._lessonNum; }).length;
-          var row = checkLab("الدرس (" + it._lessonNum + "): " +
-            it._lessonTitle + " (" + n + ")", true);
-          row.lab.style.marginInlineStart = "18px";
-          row.cb.dataset.lesson = lk;
-          sheet.appendChild(row.lab);
-          lessonBoxes.push(row.cb); mine.push(row.cb);
-        });
-        dh.cb.addEventListener("change", function () {
-          mine.forEach(function (cb) { cb.checked = dh.cb.checked; }); });
-      });
-    });
+    sheet.appendChild(el("div", "qb8-label",
+      "اختر نطاق أسئلتك: الفصل، ثم الباب، ثم الدرس"));
+    var picker = hierarchicalPicker(items, function (it) {
+      return it._term + ":" + it._doorNum + "." + it._lessonNum; }, true);
+    sheet.appendChild(picker.node);
     sheet.appendChild(el("div", "qb8-label", "نوع السؤال"));
-    typesOf(items).forEach(function (t) {
-      var row = checkLab(t + " (" + items.filter(function (it) {
-        return String(it.type || "أسئلة") === t; }).length + ")", true);
-      row.cb.dataset.type = t;
-      sheet.appendChild(row.lab); typeBoxes.push(row.cb);
-    });
+    var typePick = typeChips(items);
+    sheet.appendChild(typePick.node);
     var tools = el("div", "qb8-tools");
     tools.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0";
     var numLab = el("label", null, "عدد الأسئلة: ");
@@ -819,37 +1272,48 @@
       tools.appendChild(b); return b;
     }
     mk("تحديد الكل", "", function () {
-      lessonBoxes.concat(typeBoxes).forEach(function (cb) { cb.checked = true; }); });
+      picker.setAll(true); typePick.setAll(true); });
     mk("إلغاء الكل", "", function () {
-      lessonBoxes.concat(typeBoxes).forEach(function (cb) { cb.checked = false; }); });
-    var allOn = false;
-    var showAll = mk("إظهار كل الإجابات", "", function () {
-      allOn = !allOn; setAllAnswers(list, allOn);
-      showAll.textContent = allOn ? "إخفاء كل الإجابات" : "إظهار كل الإجابات";
-    });
+      picker.setAll(false); typePick.setAll(false); });
+    var score = el("span", "qb8-count", "");
     function generate() {
-      var lessons = lessonBoxes.filter(function (cb) { return cb.checked; })
+      var lessons = picker.boxes.filter(function (cb) { return cb.checked; })
         .map(function (cb) { return cb.dataset.lesson; });
-      var types = typeBoxes.filter(function (cb) { return cb.checked; })
-        .map(function (cb) { return cb.dataset.type; });
+      var types = typePick.values();
       var pool = items.filter(function (it) {
         return lessons.indexOf(it._term + ":" + it._doorNum + "." +
           it._lessonNum) >= 0 &&
           types.indexOf(String(it.type || "أسئلة")) >= 0;
       });
       var want = Math.max(1, parseInt(num.value, 10) || 20);
-      var picked = shuffle(pool).slice(0, want);
+      /* متسلسلة بالنوع ومتوازنة: صح وخطأ ورا بعضهم، ثم أكمل... */
+      var picked = pickBalanced(pool, want, typesOf(pool));
       count.textContent = picked.length + " سؤالًا من " + pool.length + " متاحًا";
+      var hit = {};
+      score.textContent = picked.length ? "نتيجتك: 0 من " + picked.length : "";
       list.innerHTML = "";
       if (!picked.length)
         list.appendChild(el("div", "qb8-soon",
           "لا أسئلة بهذا الاختيار؛ حدّد دروسًا وأنواعًا أولًا."));
-      picked.forEach(function (it) {
-        list.appendChild(questionCard(it, key, true)); });
-      allOn = false; showAll.textContent = "إظهار كل الإجابات";
+      typesOf(picked).forEach(function (t) {
+        var group = picked.filter(function (it) {
+          return String(it.type || "أسئلة") === t; });
+        list.appendChild(el("div", "qb8-group",
+          t + " (" + group.length + ")"));
+        group.forEach(function (it) {
+          var card = questionCard(it, key, true, group, function (ok) {
+            if (ok) hit[picked.indexOf(it)] = 1;
+            var n = Object.keys(hit).length;
+            score.textContent = "نتيجتك: " + n + " من " + picked.length +
+              (n === picked.length && picked.length ?
+                " — أحسنت، ما شاء الله" : "");
+          });
+          list.appendChild(card);
+        });
+      });
     }
-    mk("توليد التدريب", "primary", generate);
-    tools.appendChild(count);
+    mk("توليد أسئلتي", "primary", generate);
+    tools.appendChild(count); tools.appendChild(score);
     sheet.appendChild(tools);
     sheet.appendChild(list);
     generate();
@@ -895,7 +1359,7 @@
     if (!withAnswers)
       h += "<div class=\"head\"><span>الاسم: ........................</span>" +
         "<span>الفصل: ............</span><span>التاريخ: ............</span></div>";
-    picked.forEach(function (it, i) {
+    byTypeOrder(picked).forEach(function (it, i) {
       h += "<div class=\"q\"><div class=\"qt\"><b>س" + (i + 1) + ":</b> " +
         esc(it.q) + " <span class=\"mark\">(" + points + ")</span></div>";
       if (withAnswers) {
@@ -979,43 +1443,13 @@
       return row;
     }
 
-    sheet.appendChild(el("div", "qb8-label", "الأبواب"));
-    var doorGroup = checkGroup(doors, function (d) {
-      var pp = d.split(":");
-      var n = items.filter(function (it) {
-        return it._term === +pp[0] && String(it._doorId) === pp[1]; }).length;
-      var sample = items.filter(function (it) {
-        return it._term === +pp[0] && String(it._doorId) === pp[1]; })[0];
-      return esc((+pp[0] === 1 ? "الفصل الأول — " : "الفصل الثاني — ") +
-        (sample ? sample._doorLabel : d)) + " <small>(" + n + " سؤالًا)</small>";
-    });
-    sheet.appendChild(groupTools(doorGroup));
-    sheet.appendChild(doorGroup.node);
-
-    sheet.appendChild(el("div", "qb8-label", "الدروس"));
-    var lessonValues = [];
-    doors.forEach(function (d) {
-      Object.keys(lessonsByDoor[d]).sort(function (a, b) { return a - b; })
-        .forEach(function (l) { lessonValues.push(d + "." + l); });
-    });
-    var lessonGroup = checkGroup(lessonValues, function (v) {
-      var p = v.split("."), info = lessonsByDoor[p[0]][p[1]];
-      return esc((info.term === 1 ? "الفصل الأول" : "الفصل الثاني") +
-        " • الباب (" + info.doorNum + ") • الدرس (" + p[1] + ")") +
-        (info.title ? ": " + esc(info.title) : "") +
-        " <small>(" + info.n + " سؤالًا)</small>";
-    });
-    sheet.appendChild(groupTools(lessonGroup));
-    sheet.appendChild(lessonGroup.node);
-
+    sheet.appendChild(el("div", "qb8-label",
+      "اختر نطاق الاختبار: الفصل، ثم الباب، ثم الدرس"));
+    var picker = hierarchicalPicker(items, function (it) {
+      return it._term + ":" + it._doorId + "." + it._lessonNum; }, true);
+    sheet.appendChild(picker.node);
     sheet.appendChild(el("div", "qb8-label", "أنواع الأسئلة"));
-    var typeGroup = checkGroup(types, function (t) {
-      var n = items.filter(function (it) {
-        return String(it.type || "أسئلة") === t;
-      }).length;
-      return esc(t) + " <small>(" + n + " سؤالًا)</small>";
-    });
-    sheet.appendChild(groupTools(typeGroup));
+    var typeGroup = typeChips(items);
     sheet.appendChild(typeGroup.node);
 
     var fields = el("div", "qb8-fields");
@@ -1053,12 +1487,12 @@
     sheet.appendChild(result);
 
     function pool() {
-      var ds = doorGroup.values();
-      var ls = lessonGroup.values();
+      var ls = picker.boxes.filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.dataset.lesson; });
       var ts = typeGroup.values();
       return items.filter(function (it) {
-        return ds.indexOf(it._term + ":" + it._doorId) >= 0 &&
-          ls.indexOf(it._term + ":" + it._doorId + "." + it._lessonNum) >= 0 &&
+        return ls.indexOf(it._term + ":" + it._doorId + "." +
+            it._lessonNum) >= 0 &&
           ts.indexOf(String(it.type || "أسئلة")) >= 0;
       });
     }
@@ -1075,7 +1509,7 @@
         "لا أسئلة مطابقة لاختيارك؛ وسّع الأبواب أو الدروس أو الأنواع.";
       genBtn.disabled = !p.length;
     }
-    [doorGroup, lessonGroup, typeGroup].forEach(function (g) {
+    [picker, typeGroup].forEach(function (g) {
       g.node.addEventListener("change", refresh);
     });
     countInput.addEventListener("input", refresh);
@@ -1088,7 +1522,7 @@
       var want = Math.max(1, parseInt(countInput.value, 10) || 1);
       var points = Math.max(1, parseInt(pointsInput.value, 10) || 1);
       var title = titleInput.value.trim() || ("اختبار " + LABEL[key]);
-      var picked = shuffle(p).slice(0, Math.min(want, p.length));
+      var picked = pickBalanced(p, want, typesOf(p));
       result.innerHTML = "";
       result.appendChild(el("div", "qb8-label",
         "الاختبار المولَّد (" + picked.length + " سؤالًا، الدرجة الكلية " +
@@ -1227,6 +1661,16 @@
     box.style.display = box.dataset.qbOpen === sig ? "" : "none";
     renderLessonBank(box, key, items);
   }
+  /* علوم ثامن: خانة التدريب نفسها بمنتقيها المتدرج (فصل ثم باب
+     ثم درس) وتوليدها المتسلسل التفاعلي، لا قائمة الأبواب والدروس
+     كلها مطروحة طويلة (عبدالله 2026-12-21) */
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".lab-nav button") : null;
+    if (!btn || btn.textContent.trim() !== "تدريب") return;
+    if (document.querySelector(".g8-panel") || !scienceGrade8()) return;
+    e.preventDefault(); e.stopPropagation();
+    openTraining("science");
+  }, true);
   document.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("button") : null;
     if (!btn || btn.textContent.indexOf("أسئلة وتدريبات") < 0) return;
@@ -1257,5 +1701,7 @@
 
   /* للاختبار الآلي فقط */
   window.__QB8_UI = { sync: sync, openTraining: openTraining,
-    openExamBuilder: openExamBuilder, bank: bank };
+    openExamBuilder: openExamBuilder, bank: bank,
+    interactive: interactive, ixStyles: ixStyles, typeRank: typeRank,
+    pickBalanced: pickBalanced, typesOf: typesOf };
 })();

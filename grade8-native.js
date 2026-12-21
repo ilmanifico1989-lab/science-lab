@@ -2865,19 +2865,73 @@
           return st;
         }
         if (qb.length) {
-        qb.forEach(function (it, i) {
+        /* مصنفة ومتسلسلة بالنوع: صح وخطأ ورا بعضهم، ثم أكمل،
+           اختر، صل، عرّف، أعرب/خصوصية المادة (عبدالله 2026-12-21) */
+        var ORDER8 = ["صح أو خطأ", "صح/خطأ", "إكمال", "أكمل", "أكمل معادلة",
+          "اختيار من متعدد", "اختيار", "مطابقة", "صِل", "تعريف", "عرّف", "إعراب"];
+        var rank8 = function (t) {
+          if (window.__QB8_UI && window.__QB8_UI.typeRank)
+            return window.__QB8_UI.typeRank(t);
+          var i = ORDER8.indexOf(t);
+          return i < 0 ? ORDER8.length : i; };
+        var types8 = [];
+        qb.forEach(function (it) {
+          if (types8.indexOf(it.type) < 0) types8.push(it.type); });
+        types8.sort(function (a, b) { return rank8(a) - rank8(b); });
+        var chips8 = el("div", "g7-chips");
+        var list8 = el("div");
+        st.appendChild(chips8); st.appendChild(list8);
+        var paint8 = function (filter) {
+          list8.innerHTML = "";
+          types8.forEach(function (t) {
+            if (filter && t !== filter) return;
+            var group = [];
+            qb.forEach(function (it, i) {
+              if (it.type === t) group.push([it, i]); });
+            list8.appendChild(el("div", "qb8-group",
+              t + " (" + group.length + ")"));
+            var gItems = group.map(function (pr) { return pr[0]; });
+            group.forEach(function (pair) { paintQ8(pair[0], pair[1], gItems); });
+          });
+          chips8.querySelectorAll(".g7-chip").forEach(function (c) {
+            c.classList.toggle("on", (c.dataset.t || "") === (filter || "")); });
+        };
+        var paintQ8 = function (it, i, group) {
           var q = el("div", "g8-q");
           q.appendChild(el("span", "lvl", it.type));
-          q.appendChild(el("span", "g8-qtext", it.q));
-          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
+          var qt8 = el("span", "g8-qtext", it.q);
+          q.appendChild(qt8);
           var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
           if (it.src) ans.appendChild(el("div", "qb8-src", "المصدر: " + it.src));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
           rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          /* تفاعل: اختر/صِل/اكتب ويظهر صح أو خطأ فورًا، والصح
+             يؤشّر السؤال منجزًا في نسبة إكمال الدرس */
+          if (window.__QB8_UI && window.__QB8_UI.interactive) {
+            var ix = window.__QB8_UI.interactive(it, group || qb,
+              function (ok) {
+                if (ok) { markItem("bank", i, true); ans.classList.add("on");
+                  if (bannerB._paint) bannerB._paint(); }
+              }, qt8);
+            ix._ixReveal = function () { ans.classList.add("on"); };
+            q.appendChild(ix);
+          }
           q.appendChild(document.createElement("br")); q.appendChild(rb);
           q.appendChild(selfCheckBtn("bank", i, lc, x, bannerB._paint));
           q.appendChild(ans);
-          st.appendChild(q);
+          list8.appendChild(q);
+        };
+        var all8 = el("button", "g7-chip on", "كل الأنواع");
+        all8.type = "button"; all8.dataset.t = "";
+        all8.addEventListener("click", function () { paint8(""); });
+        chips8.appendChild(all8);
+        types8.forEach(function (t) {
+          var c = el("button", "g7-chip", t);
+          c.type = "button"; c.dataset.t = t;
+          c.addEventListener("click", function () { paint8(t); });
+          chips8.appendChild(c);
         });
+        paint8("");
         return st;
         }
       }
@@ -2888,10 +2942,20 @@
           var q = el("div", "g8-q");
           var m = /^\(([^)]+)\)\s*/.exec(it.q || "");
           if (m) q.appendChild(el("span", "lvl", m[1]));
-          q.appendChild(el("span", "g8-qtext", m ? it.q.slice(m[0].length) : it.q));
+          var qtO = el("span", "g8-qtext", m ? it.q.slice(m[0].length) : it.q);
+          q.appendChild(qtO);
           var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
           var ans = el("div", "g8-ans", it.a || "");
           rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          if (window.__QB8_UI && window.__QB8_UI.interactive) {
+            var ixO = window.__QB8_UI.interactive(
+              { type: m ? m[1] : g, q: qtO.textContent, a: it.a }, null,
+              function (ok) { if (ok) { markItem("bank", myIdx, true);
+                ans.classList.add("on"); if (bannerB._paint) bannerB._paint(); } },
+              qtO);
+            ixO._ixReveal = function () { ans.classList.add("on"); };
+            q.appendChild(ixO);
+          }
           q.appendChild(document.createElement("br")); q.appendChild(rb);
           q.appendChild(selfCheckBtn("bank", myIdx, lc, x, bannerB._paint));
           q.appendChild(ans);

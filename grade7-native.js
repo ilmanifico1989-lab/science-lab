@@ -478,7 +478,7 @@
         var lc = data.lessons[(state.term + 1) + ":" + d.n + "." + (li + 1)] || {};
         (lc.bank || []).forEach(function (b) {
           out.push({ door: d.n, doorTitle: d.t, lesson: li + 1, title: t,
-            type: b.type, q: b.q, a: b.a, opts: b.opts });
+            type: canonType(b.type), q: b.q, a: b.a, opts: b.opts });
         });
       });
     });
@@ -492,7 +492,7 @@
           var lc = data.lessons[(term + 1) + ":" + d.n + "." + (li + 1)] || {};
           (lc.bank || []).forEach(function (b) {
             out.push({ term: term, door: d.n, doorTitle: d.t, lesson: li + 1,
-              title: t, type: b.type, q: b.q, a: b.a, opts: b.opts });
+              title: t, type: canonType(b.type), q: b.q, a: b.a, opts: b.opts });
           });
         });
       });
@@ -560,13 +560,24 @@
     q.appendChild(el("div", "g8-ans", "أحسنت، ما شاء الله — الإجابة: " + it.a));
     return q;
   }
-  function revealCard(it, i, selfKind, banner) {
+  function revealCard(it, i, selfKind, banner, pool) {
     var q = el("div", "g8-q");
     if (it.type) q.appendChild(el("span", "lvl", it.type));
-    q.appendChild(el("span", "g8-qtext", (i + 1) + ". " + it.q));
+    var qt7 = el("span", "g8-qtext", it.q);
+    q.appendChild(qt7);
     var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
     var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
     rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+    /* تفاعل: اختر/صِل/اكتب ويظهر صح أو خطأ فورًا */
+    if (window.__QB8_UI && window.__QB8_UI.interactive) {
+      var ix7 = window.__QB8_UI.interactive(it, pool || [it], function (ok) {
+        if (ok) { ans.classList.add("on");
+          if (selfKind) { markItem(selfKind, i, true);
+            if (banner && banner._paint) banner._paint(); } }
+      }, qt7);
+      ix7._ixReveal = function () { ans.classList.add("on"); };
+      q.appendChild(ix7);
+    }
     q.appendChild(document.createElement("br")); q.appendChild(rb);
     if (selfKind) {
       var sb = el("button", "lab-btn g8-selfcheck"); sb.type = "button";
@@ -722,20 +733,45 @@
     prep.appendChild(toolsBtn);
     return prep;
   }
+  function canonType(t) {
+    return ({ "صح/خطأ": "صح أو خطأ", "إكمال": "أكمل",
+      "اختيار": "اختيار من متعدد", "صِل": "مطابقة", "عرّف": "تعريف",
+      "علل": "علّل" })[t] || t;
+  }
+  var TYPE_ORDER7 = ["صح أو خطأ", "صح/خطأ", "إكمال", "أكمل", "أكمل معادلة",
+    "اختيار من متعدد", "اختيار", "مطابقة", "صِل", "تعريف", "عرّف", "إعراب"];
+  function orderedTypes(items) {
+    var seen = [];
+    items.forEach(function (b) {
+      var t = canonType(b.type);
+      if (seen.indexOf(t) < 0) seen.push(t); });
+    return seen.sort(function (a, b) {
+      var rank = (window.__QB8_UI && window.__QB8_UI.typeRank) ||
+        function (t) { var i = TYPE_ORDER7.indexOf(t);
+          return i < 0 ? 99 : i; };
+      return rank(a) - rank(b); });
+  }
   function bankBox(lc) {
     var box = el("section", "g7-bankbox");
     box.setAttribute("aria-label", "بنك أسئلة الدرس");
     box.appendChild(el("h3", null, "بنك أسئلة الدرس — " + (lc.bank || []).length + " سؤالًا"));
     var banner = doneBanner(lc); box.appendChild(banner);
-    var types = [];
-    (lc.bank || []).forEach(function (b) { if (types.indexOf(b.type) < 0) types.push(b.type); });
+    var types = orderedTypes(lc.bank || []);
     var chips = el("div", "g7-chips");
     var listWrap = el("div");
     function paint(filter) {
       listWrap.innerHTML = "";
-      (lc.bank || []).forEach(function (b, i) {
-        if (filter && b.type !== filter) return;
-        listWrap.appendChild(revealCard(b, i, "bank", banner));
+      types.forEach(function (t) {
+        if (filter && t !== filter) return;
+        var group = [];
+        (lc.bank || []).forEach(function (b, i) {
+          if (canonType(b.type) === t)
+            group.push([Object.assign({}, b, { type: t }), i]); });
+        listWrap.appendChild(el("div", "qb8-group",
+          t + " (" + group.length + ")"));
+        var gItems7 = group.map(function (pr) { return pr[0]; });
+        group.forEach(function (pair) {
+          listWrap.appendChild(revealCard(pair[0], pair[1], "bank", banner, gItems7)); });
       });
       chips.querySelectorAll(".g7-chip").forEach(function (c) {
         c.classList.toggle("on", (c.dataset.t || "") === (filter || "")); });
@@ -1039,32 +1075,108 @@
     lab.appendChild(cb); lab.appendChild(el("span", null, text));
     return { lab: lab, cb: cb };
   }
-  /* اختيار أبواب ودروس الفصلين مع تحديد الكل */
+  /* اختيار متدرج (عبدالله): فصلان فوق، اضغط الفصل تظهر أبوابه،
+     اضغط الباب تظهر دروسه، واختيار الكل في كل مستوى ودرس واحد
+     ممكن؛ لا كل الدروس مطروحة طويلة. */
   function lessonPicker(allChecked) {
     var wrap = el("div"), boxes = [], data = SUBJ[state.key].data();
+    if (window.__QB8_UI && window.__QB8_UI.ixStyles) window.__QB8_UI.ixStyles();
+    var sum = el("div", "qb8-pick-sum", "");
+    wrap.appendChild(sum);
+    function refreshSum() {
+      var sel = boxes.filter(function (cb) { return cb.checked; }).length;
+      sum.textContent = "المختار: " + sel + " درسًا. اضغط الفصل ثم الباب لاختيار دروس بعينها، أو حدّد الكل.";
+    }
     [0, 1].forEach(function (term) {
-      var hh = el("h4", null, term === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني");
-      hh.style.cssText = "color:#1a2b45;margin:12px 0 6px";
-      wrap.appendChild(hh);
-      (data.terms[term] || []).forEach(function (d) {
-        var dh = checkLab("الباب " + (ORD[d.n - 1] || d.n) + ": " + d.t, allChecked);
-        dh.lab.style.fontWeight = "800";
-        wrap.appendChild(dh.lab);
+      var doors = data.terms[term] || [];
+      if (!doors.length) return;
+      var card = el("div", "qb8-pick");
+      var head = el("div", "qb8-pick-row");
+      var termCb = document.createElement("input"); termCb.type = "checkbox";
+      termCb.checked = !!allChecked;
+      termCb.setAttribute("aria-label", "اختيار كل الفصل");
+      var doorsBox = el("div"); doorsBox.style.display = "none";
+      var toggle = el("button", "qb8-pick-toggle",
+        (term === 0 ? "الفصل الدراسي الأول" : "الفصل الدراسي الثاني") +
+        " (" + doors.length + " أبواب) ▼");
+      toggle.type = "button";
+      toggle.addEventListener("click", function () {
+        var open = doorsBox.style.display === "none";
+        doorsBox.style.display = open ? "" : "none";
+        toggle.textContent = toggle.textContent.replace(open ? "▼" : "▲",
+          open ? "▲" : "▼");
+      });
+      head.appendChild(termCb); head.appendChild(toggle);
+      card.appendChild(head); card.appendChild(doorsBox);
+      var termBoxes = [], doorCbs = [];
+      doors.forEach(function (d) {
+        var dWrap = el("div", "qb8-pick-door");
+        var dHead = el("div", "qb8-pick-row");
+        var doorCb = document.createElement("input"); doorCb.type = "checkbox";
+        doorCb.checked = !!allChecked;
+        doorCb.setAttribute("aria-label", "اختيار كل الباب");
+        doorCbs.push(doorCb);
+        var lessonsBox = el("div"); lessonsBox.style.display = "none";
+        var dToggle = el("button", "qb8-pick-toggle",
+          "الباب " + (ORD[d.n - 1] || d.n) + ": " + d.t +
+          " (" + d.lessons.length + " دروس) ▼");
+        dToggle.type = "button";
+        dToggle.addEventListener("click", function () {
+          var open = lessonsBox.style.display === "none";
+          lessonsBox.style.display = open ? "" : "none";
+          dToggle.textContent = dToggle.textContent.replace(open ? "▼" : "▲",
+            open ? "▲" : "▼");
+        });
+        dHead.appendChild(doorCb); dHead.appendChild(dToggle);
+        dWrap.appendChild(dHead); dWrap.appendChild(lessonsBox);
         var mine = [];
         d.lessons.forEach(function (t, li) {
-          var row = checkLab("الدرس (" + (li + 1) + "): " + t,
-            allChecked || (state.door && state.term === term &&
-              state.door.n === d.n && state.lesson === li));
-          row.lab.style.marginInlineStart = "18px";
-          row.cb.dataset.term = term; row.cb.dataset.door = d.n;
-          row.cb.dataset.lesson = li; row.cb.dataset.title = t;
-          row.cb.dataset.doorTitle = d.t;
-          wrap.appendChild(row.lab); boxes.push(row.cb); mine.push(row.cb);
+          var lab = el("label", "qb8-pick-lesson");
+          var cb = document.createElement("input"); cb.type = "checkbox";
+          cb.checked = !!allChecked || (state.door && state.term === term &&
+            state.door.n === d.n && state.lesson === li);
+          cb.dataset.term = term; cb.dataset.door = d.n;
+          cb.dataset.lesson = li; cb.dataset.title = t;
+          cb.dataset.doorTitle = d.t;
+          lab.appendChild(cb);
+          lab.appendChild(el("span", null, "الدرس (" + (li + 1) + "): " + t));
+          lessonsBox.appendChild(lab); boxes.push(cb); mine.push(cb);
+          termBoxes.push(cb);
+          cb.addEventListener("change", function () {
+            doorCb.checked = mine.every(function (x) { return x.checked; });
+            doorCb.indeterminate = !doorCb.checked &&
+              mine.some(function (x) { return x.checked; });
+            termCb.checked = termBoxes.every(function (x) { return x.checked; });
+            termCb.indeterminate = !termCb.checked &&
+              termBoxes.some(function (x) { return x.checked; });
+            refreshSum();
+          });
         });
-        dh.cb.addEventListener("change", function () {
-          mine.forEach(function (cb) { cb.checked = dh.cb.checked; }); });
+        doorCb.addEventListener("change", function () {
+          mine.forEach(function (cb) { cb.checked = doorCb.checked; });
+          doorCb.indeterminate = false;
+          termCb.checked = termBoxes.every(function (x) { return x.checked; });
+          termCb.indeterminate = !termCb.checked &&
+            termBoxes.some(function (x) { return x.checked; });
+          refreshSum();
+        });
+        doorsBox.appendChild(dWrap);
       });
+      termCb.addEventListener("change", function () {
+        termBoxes.forEach(function (cb) { cb.checked = termCb.checked; });
+        doorCbs.forEach(function (cb) { cb.checked = termCb.checked;
+          cb.indeterminate = false; });
+        termCb.indeterminate = false;
+        refreshSum();
+      });
+      /* حالة ابتدائية صادقة لمربعي الفصل والباب */
+      termCb.checked = termBoxes.every(function (x) { return x.checked; });
+      termCb.indeterminate = !termCb.checked &&
+        termBoxes.some(function (x) { return x.checked; });
+      wrap.appendChild(card);
     });
+    refreshSum();
+    wrap.addEventListener("change", refreshSum);
     return { wrap: wrap, boxes: boxes };
   }
   function pickerTools(boxes, extra) {
@@ -1103,14 +1215,15 @@
     head.appendChild(el("h3", null, "التدريب العام — " + SUBJ[state.key].label));
     wrap.appendChild(head);
     wrap.appendChild(el("p", null,
-      "اختر أبوابًا ودروسًا أو حدّد الكل، ونوع الأسئلة وعددها، ثم ولّد التدريب."));
+      "أنشئ أسئلة أو اختبارًا لنفسك: اضغط الفصل الدراسي فتظهر أبوابه، واضغط الباب فتظهر دروسه — أو حدّد الكل — واختر الأنواع والعدد، فتتولد متسلسلة بالنوع وتجيبها بنفسك فيظهر صح أو خطأ فورًا."));
     var picker = lessonPicker(true);
     wrap.appendChild(picker.wrap);
-    var all = allBankAll(), types = [], typeBoxes = [];
-    all.forEach(function (b) { if (types.indexOf(b.type) < 0) types.push(b.type); });
+    var all = allBankAll(), types = orderedTypes(all), typeBoxes = [];
     wrap.appendChild(el("h4", null, "نوع السؤال"));
     types.forEach(function (t) {
-      var row = checkLab(t, true); row.cb.dataset.type = t;
+      var row = checkLab(t + " (" + all.filter(function (b) {
+        return b.type === t; }).length + ")", true);
+      row.cb.dataset.type = t;
       wrap.appendChild(row.lab); typeBoxes.push(row.cb);
     });
     var numLab = el("label", null, "عدد الأسئلة: ");
@@ -1118,7 +1231,7 @@
     num.type = "number"; num.min = "1"; num.value = "20";
     num.style.cssText = "width:80px;font:inherit;padding:6px;border-radius:8px";
     numLab.appendChild(num);
-    var gen = el("button", "lab-btn is-primary", "توليد التدريب"); gen.type = "button";
+    var gen = el("button", "lab-btn is-primary", "توليد أسئلتي"); gen.type = "button";
     var count = el("span", null, "");
     wrap.appendChild(pickerTools(picker.boxes.concat(typeBoxes), [numLab, gen, count]));
     var list = el("div"); wrap.appendChild(list);
@@ -1134,18 +1247,26 @@
           tys.indexOf(b.type) >= 0;
       });
       var want = Math.max(1, parseInt(num.value, 10) || 20);
-      var shown = shuffle(pool).slice(0, want);
+      var shown = (window.__QB8_UI && window.__QB8_UI.pickBalanced) ?
+        window.__QB8_UI.pickBalanced(pool, want, orderedTypes(pool)) :
+        shuffle(pool).slice(0, want);
       count.textContent = shown.length + " سؤالًا من " + pool.length + " متاحًا";
       list.innerHTML = "";
       if (!shown.length)
         list.appendChild(el("div", "g8-soon", "لا أسئلة بهذا الاختيار."));
-      shown.forEach(function (b, i) {
-        var card = revealCard(b, i, null, null);
+      var gi = 0;
+      orderedTypes(shown).forEach(function (t) {
+        var group = shown.filter(function (b) { return b.type === t; });
+        list.appendChild(el("div", "qb8-group",
+          t + " (" + group.length + ")"));
+        group.forEach(function (b) { var i = gi++;
+        var card = revealCard(b, i, null, null, group);
         card.insertBefore(el("small", null,
           (b.term === 0 ? "الفصل الأول" : "الفصل الثاني") + " • " +
           b.doorTitle + " — الدرس (" + b.lesson + "): " + b.title),
           card.firstChild);
         list.appendChild(card);
+        });
       });
     }
     gen.addEventListener("click", generate);
@@ -1161,8 +1282,7 @@
       "اختر الأبواب والدروس أو حدّد الكل، ونوع الأسئلة وعددها ودرجة كل سؤال، ثم أنشئ الاختبار بنموذجه واطبعه مع إجاباته."));
     var picker = lessonPicker(true);
     wrap.appendChild(picker.wrap);
-    var all = allBankAll(), types = [], typeBoxes = [];
-    all.forEach(function (b) { if (types.indexOf(b.type) < 0) types.push(b.type); });
+    var all = allBankAll(), types = orderedTypes(all), typeBoxes = [];
     wrap.appendChild(el("h4", null, "نوع السؤال"));
     types.forEach(function (t) {
       var row = checkLab(t, true); row.cb.dataset.type = t;
@@ -1200,7 +1320,9 @@
       });
       var n = Math.max(1, parseInt(countIn.value, 10) || 10);
       var marks = Math.max(1, parseInt(marksIn.value, 10) || 1);
-      var qs = shuffle(pool).slice(0, n);
+      var qs = (window.__QB8_UI && window.__QB8_UI.pickBalanced) ?
+        window.__QB8_UI.pickBalanced(pool, n, orderedTypes(pool)) :
+        shuffle(pool).slice(0, n);
       sheetWrap.innerHTML = "";
       if (!qs.length) {
         sheetWrap.appendChild(el("div", "g8-soon", "لا أسئلة مطابقة لاختيارك."));
