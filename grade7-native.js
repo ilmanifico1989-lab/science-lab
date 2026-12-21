@@ -25,7 +25,8 @@
       return String(s == null ? "" : s).replace(/\*\*/g, "")
         .replace(/\s+/g, " ").trim();
     }
-    [window.__SC7, window.__IS7].forEach(function (data) {
+    [[window.__SC7, "science"], [window.__IS7, "islamic"]].forEach(function (pair) {
+      var data = pair[0], subj7 = pair[1];
       if (!data || !data.lessons) return;
       Object.keys(data.lessons).forEach(function (k) {
         var lc = data.lessons[k];
@@ -100,6 +101,34 @@
                 " (" + p.term + ")";
             }).join("، "));
         }
+
+        /* خصوصية المادة في سابع: علوم تجربة وقانون، إسلامية حكم ودليل */
+        var SPEC7 = subj7 === "science" ? [
+          ["تجربة واستنتاج", /تجربة|ملاحظة|استنتاج|نتيجة|محاكاة/,
+           function (h) { return "ماذا تلاحظ وتستنتج من «" + h + "»؟ بيّن الملاحظة ثم الاستنتاج."; }],
+          ["قانون وتطبيق", /قانون|معادلة|حساب|قياس|كثافة|سرعة|كتلة|حجم|حرارة/,
+           function (h) { return "اذكر قانون أو طريقة قياس «" + h + "» وطبّقها على مثال من الدرس."; }]]
+        : [
+          ["حكم وفائدة", /حكم|فضل|فائدة|ثمرة|حكمة|أهمية/,
+           function (h) { return "بيّن الحكم أو الفائدة في «" + h + "» كما ورد في الدرس."; }],
+          ["دليل واستدلال", /دليل|آية|حديث|قال تعالى|قال رسول|استدل/,
+           function (h) { return "ما الدليل الوارد في الدرس على «" + h + "»؟ اذكره وبيّن وجه الاستدلال."; }]];
+        var secs7 = (lc.sections || []).filter(function (sec) {
+          return !/تقويم/.test(sec.h || "");
+        }).map(function (sec) {
+          return { head: clean7(sec.h || "").replace(/^\d+\s*[.\-)]\s*/, ""),
+            body: (sec.b || []).map(clean7).filter(function (b) {
+              return b.length >= 12 && b.length <= 300; }) };
+        }).filter(function (sec) { return sec.head && sec.body.length; });
+        SPEC7.forEach(function (sp, si) {
+          var sec = null;
+          for (var i = 0; i < secs7.length; i++)
+            if (sp[1].test(secs7[i].head) ||
+                sp[1].test(secs7[i].body.join(" "))) { sec = secs7[i]; break; }
+          if (!sec) sec = secs7[si % Math.max(1, secs7.length)];
+          if (sec) push(sp[0], sp[2](sec.head),
+            sec.body.slice(0, 4).join("\n"));
+        });
       });
     });
   })();

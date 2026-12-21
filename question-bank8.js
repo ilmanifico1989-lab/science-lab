@@ -355,6 +355,157 @@
     });
     return out;
   }
+
+  /* خصوصية كل مادة (عبدالله 2026-12-21): فوق الأنواع العامة
+     (صح أو خطأ، أكمل، اختر، صِل، عرّف) لكل مادة أسئلتها الخاصة
+     بها: حاسوب خطوات وموقف عملي ووظيفة أداة، إسلامية حكم وفائدة
+     ودليل وشروط وأركان، قرآن حكم تلاوة ومعنى وإرشاد، جغرافيا
+     موقع وخريطة وظاهرة ومقارنة، تاريخ أسباب ونتائج وترتيب زمني،
+     إنجليزية Grammar واستعمال مفردة وفهم، عربي استخراج وضبط،
+     رياضيات خطوات حل وقانون وتطبيق. كل سؤال من أقسام عرض الدرس
+     وملخصه وخريطته نفسه وإجابته نص الموضع ومصدره موسوم. */
+  function specialtyItems(key, existing) {
+    if (key === "science" || !LC_GLOBALS[key]) return [];
+    var lcAll = window[LC_GLOBALS[key]] || {};
+    var have = {};
+    existing.forEach(function (it) { have[norm(it.q)] = 1; });
+    var SPEC = {
+      computer: [
+        ["خطوات تنفيذ", /خطوات|طريقة|إنشاء|حفظ|فتح|إغلاق|تثبيت|تشغيل|استخدام|استعمال/,
+         function (h) { return "رتّب واشرح خطوات تنفيذ «" + h + "» كما في الدرس، خطوة خطوة."; }],
+        ["موقف عملي", /نشاط|تطبيق|عملي|مثال|حالة/,
+         function (h) { return "موقف عملي: طبّق ما تعلمته في «" + h + "» على جهازك، وبيّن ما تفعله وما النتيجة المتوقعة."; }],
+        ["وظيفة وأداة", /وظيفة|أداة|زر|أيقونة|قائمة|اختصار|مفتاح|برنامج|جهاز/,
+         function (h) { return "ما وظيفة ما ورد في «" + h + "»؟ ومتى تستعمله؟"; }]],
+      islamic: [
+        ["حكم وفائدة", /حكم|فضل|فائدة|ثمرة|حكمة|مشروعية|أهمية/,
+         function (h) { return "بيّن الحكم أو الفائدة في «" + h + "» كما ورد في الدرس."; }],
+        ["دليل واستدلال", /دليل|آية|حديث|قال تعالى|قال رسول|استدل/,
+         function (h) { return "ما الدليل الوارد في الدرس على «" + h + "»؟ اذكره وبيّن وجه الاستدلال."; }],
+        ["شروط وأركان", /شروط|أركان|فرائض|سنن|مبطلات|واجبات|أقسام|أنواع/,
+         function (h) { return "عدّد ما ورد في «" + h + "» مرتبًا، وميّز بين أقسامه إن وُجدت."; }]],
+      quran: [
+        ["حكم تلاوة وسبب", /أحكام|تلاوة|تجويد|مد|إدغام|إخفاء|إظهار|قلقلة/,
+         function (h) { return "استخرج حكم التلاوة في «" + h + "» وبيّن سببه كما في الدرس."; }],
+        ["معنى وإرشاد", /معنى|إرشاد|هداية|تفسير|مفردات|شرح/,
+         function (h) { return "اشرح المعنى وما ترشد إليه الآيات في «" + h + "»."; }],
+        ["مفردة في سياقها", /مفردات|كلمات|غريب/,
+         function (h) { return "بيّن معنى المفردات الواردة في «" + h + "» في سياق آياتها."; }]],
+      geography: [
+        ["موقع وخريطة", /موقع|حدود|اتجاه|شمال|جنوب|شرق|غرب|خريطة|قارة|محيط|بحر/,
+         function (h) { return "حدّد موقع ما ورد في «" + h + "» واتجاهاته وحدوده كما في الدرس، كأنك تقرأ خريطة."; }],
+        ["ظاهرة وتفسير", /سبب|نتيجة|يؤدي|ظاهرة|مناخ|حرارة|رياح|مطر|ضغط/,
+         function (h) { return "فسّر الظاهرة الواردة في «" + h + "»: ما سببها وما نتيجتها؟"; }],
+        ["مقارنة جغرافية", /مقارنة|بينما|أما|يختلف|تشابه|خصائص|أنواع/,
+         function (h) { return "قارن بين ما ورد في «" + h + "» من حيث الخصائص والاختلاف."; }]],
+      history: [
+        ["أسباب ونتائج", /سبب|أسباب|نتيجة|نتائج|أدى|آثار|عوامل/,
+         function (h) { return "بيّن أسباب ما ورد في «" + h + "» ونتائجه كما في الدرس."; }],
+        ["ترتيب زمني", /هـ|ميلاد|قرن|عام|سنة|خلافة|عهد|مراحل|تطور/,
+         function (h) { return "رتّب أحداث «" + h + "» ترتيبًا زمنيًا كما وردت في الدرس."; }],
+        ["حدث وشخصية", /شخصية|قائد|خليفة|ملك|معركة|فتح|دولة|حضارة/,
+         function (h) { return "من الشخصية أو ما الحدث البارز في «" + h + "»؟ وما دوره أو أثره؟"; }]],
+      english: [
+        ["Grammar in use", /grammar|rule|tense|present|past|future|verb|noun|adjective|قاعدة/i,
+         function (h) { return 'Use the grammar rule in "' + h + '" in your own sentence, and explain the rule.'; }],
+        ["Use the word", /vocabulary|words|meaning|مفردات|كلمات/i,
+         function (h) { return 'Use the new words in "' + h + '" in sentences of your own, giving their meanings.'; }],
+        ["Reading comprehension", /reading|listening|dialogue|story|text|passage/i,
+         function (h) { return 'Answer from the text in "' + h + '": what is it about, and what are its main points?'; }]],
+      arabic: [
+        ["استخراج من مثال", /مثال|أمثلة|نحو|إعراب|فاعل|مفعول|مبتدأ|خبر|حال|تمييز/,
+         function (h) { return "استخرج من أمثلة «" + h + "» المطلوب وبيّن علامته أو نوعه."; }],
+        ["ضبط وإملاء", /إملاء|همزة|تاء|ألف|حذف|زيادة|ضبط|ترقيم|خط/,
+         function (h) { return "اضبط واكتب صوابًا ما ورد في «" + h + "»، مع بيان القاعدة."; }],
+        ["معنى وضد", /مفردات|معنى|ضد|جمع|مفرد|مرادف|نص|قصيدة|قراءة/,
+         function (h) { return "بيّن معنى ما ورد في «" + h + "» وضده أو جمعه إن وُجد في الدرس."; }]],
+      math: [
+        ["خطوات الحل", /حل|مسألة|مثال|طريقة|خطوات|احسب|أوجد/,
+         function (h) { return "حلّ مسألة «" + h + "» خطوة خطوة، وبيّن من أين جاء كل رقم."; }],
+        ["قانون وتطبيق", /قانون|قاعدة|نظرية|مساحة|محيط|حجم|نسبة|تناسب|معادلة/,
+         function (h) { return "اذكر قانون أو قاعدة «" + h + "» وطبّقها على مثال من الدرس."; }],
+        ["مسألة تطبيقية", /تطبيق|حيات|سعر|مسافة|زمن|سرعة|كمية/,
+         function (h) { return "مسألة تطبيقية من «" + h + "»: حلّها وفسّر النتيجة في سياقها."; }]]
+    };
+    var spec = SPEC[key];
+    if (!spec) return [];
+    var out = [];
+    (TERM_GLOBALS[key] || []).forEach(function (g, ti) {
+      (window[g] || []).forEach(function (door) {
+        (door.lessons || []).forEach(function (title, li) {
+          var term = ti + 1, lesson = li + 1;
+          var lc = lcAll[lcKeyFor(key, term, door.n, lesson)] || {};
+          var lk = term + ":" + door.n + "." + lesson;
+          var secs = ((lc.prep && lc.prep.sections) || lc.sections || [])
+            .filter(function (sec) { return !/تقويم/.test(sec.h || ""); })
+            .map(function (sec) {
+              var head = clean(sec.h || "").replace(/^\d+\s*[.\-)]\s*/, "").trim();
+              var body = [].concat(sec.p ? [sec.p] : [], sec.b || [])
+                .map(function (b) { return clean(b).trim(); })
+                .filter(function (b) { return b.length >= 12 && b.length <= 300; });
+              return { head: head, body: body };
+            }).filter(function (sec) { return sec.head && sec.body.length; });
+          var summary = (lc.summary || []).map(function (x) {
+            return clean(x).trim();
+          }).filter(function (x) { return x.length >= 20 && x.length <= 300; });
+          var usedLines = {};
+          spec.forEach(function (sp, si) {
+            var type = sp[0], re = sp[1], mk = sp[2];
+            var lines = [], head = "";
+            secs.forEach(function (sec) {
+              sec.body.forEach(function (b) {
+                if (re.test(b) && !usedLines[norm(b)] &&
+                    b.length >= 25) {
+                  lines.push(b);
+                  if (!head && !/^(شرح الدرس|العرض|المقدمة|الخلاصة)$/.test(sec.head))
+                    head = sec.head;
+                }
+              });
+            });
+            if (!lines.length) {
+              var sec2 = secs[si % Math.max(1, secs.length)];
+              if (sec2) {
+                head = /^(شرح الدرس|العرض|المقدمة|الخلاصة)$/.test(sec2.head) ?
+                  title : sec2.head;
+                lines = sec2.body.filter(function (b) {
+                  return !usedLines[norm(b)] && b.length >= 25;
+                });
+                if (!lines.length) lines = sec2.body.slice();
+              }
+            }
+            var q, a, src;
+            if (lines.length) {
+              q = mk(head || title) + (key === "english" ?
+                " (Lesson: " + title + ")" : " — في درس: " + title);
+              a = lines.slice(0, 4).join("\n");
+              lines.slice(0, 4).forEach(function (b) {
+                usedLines[norm(b)] = 1;
+              });
+              src = "من تحضير الدرس" + (head ? " — قسم: " + head : "");
+            } else if (summary.length) {
+              q = mk(title) + (key === "english" ?
+                " (Lesson: " + title + ")" : " — في درس: " + title);
+              a = summary.slice(si, si + 3).join("\n") ||
+                summary.slice(0, 3).join("\n");
+              src = "من ملخص الدرس";
+            } else return;
+            if (a.length < 40 && summary.length) {
+              a = summary.slice(si, si + 3).join("\n") ||
+                summary.slice(0, 3).join("\n");
+              src = "من ملخص الدرس";
+            }
+            if (have[norm(q)] || a.length > 900 || a.length < 40) return;
+            have[norm(q)] = 1;
+            var it = normalize(key, { door: door.t || door.n, lesson: lk,
+              title: title, type: type, q: q, a: a, src: src });
+            it._lessonTitle = title;
+            out.push(it);
+          });
+        });
+      });
+    });
+    return out;
+  }
   var bankCache = {};
   function bank(key) {
     if (bankCache[key]) return bankCache[key];
@@ -365,6 +516,7 @@
     }).map(function (it) { return normalize(key, it); }) : [];
     out.forEach(function (it) { it._lessonTitle = it.title || ""; });
     try { out = out.concat(derivedItems(key, out)); } catch (e) {}
+    try { out = out.concat(specialtyItems(key, out)); } catch (e) {}
     bankCache[key] = out;
     return out;
   }
