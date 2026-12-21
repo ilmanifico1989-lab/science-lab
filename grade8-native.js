@@ -502,10 +502,18 @@
         ];
         var prep = el("section", "g8-prep");
         prep.setAttribute("aria-label", "أدوات تحضير الدرس");
-        var ph = el("h3", null, "أدوات تحضير الدرس (للأستاذ فقط)");
-        ph.style.cssText = "margin:0 0 8px;font-size:17px;color:#1a2b45";
+        var ph = el("button", null, "أدوات تحضير الدرس (للأستاذ فقط) ◀");
+        ph.type = "button";
+        ph.style.cssText = "display:block;width:100%;text-align:right;background:none;border:0;" +
+          "margin:0 0 8px;padding:6px 0;font:inherit;font-size:17px;font-weight:800;color:#1a2b45;" +
+          "cursor:pointer;touch-action:manipulation;position:relative;z-index:2";
         prep.appendChild(ph);
-        var pgrid = el("div"); pgrid.style.cssText = "display:grid;gap:8";
+        var pgrid = el("div"); pgrid.style.cssText = "display:none;gap:8px";
+        ph.addEventListener("click", function () {
+          var hidden = pgrid.style.display === "none";
+          pgrid.style.display = hidden ? "grid" : "none";
+          ph.textContent = "أدوات تحضير الدرس (للأستاذ فقط) " + (hidden ? "▼" : "◀");
+        });
         prepItems.forEach(function (it) {
           var wrap = el("div");
           var btn = el("button"); btn.type = "button";
@@ -513,7 +521,7 @@
           btn.style.cssText = "display:flex;width:100%;align-items:center;gap:8;" +
             "background:#eef3fb;border:1px solid #cfd8e6;border-radius:10px;" +
             "padding:10px 12px;font:inherit;font-weight:800;color:#1a2b45;" +
-            "cursor:pointer;text-align:right";
+            "cursor:pointer;text-align:right;touch-action:manipulation;position:relative;z-index:2";
           var lab = el("span", null, it[0]); lab.style.flex = "1";
           var arrow = el("span", null, "▼");
           btn.appendChild(lab); btn.appendChild(arrow);
@@ -537,6 +545,8 @@
           pgrid.appendChild(wrap);
         });
         prep.appendChild(pgrid);
+        var firstBtn = pgrid.querySelector("button");
+        if (firstBtn) firstBtn.click();
         lmain.appendChild(prep);
       }
       var secs = el("div", "lab-sections");
@@ -981,6 +991,18 @@
   /* لمس أي زر في الشريط الأسفل يغلق ورقة «المزيد» أولًا حتى لا
      تحجب الشريط فيبان ميتًا (ملاحظة عبدالله 2026-12-18) */
   document.addEventListener("click", function (e) {
+    var pb = e.target.closest && e.target.closest("button");
+    if (pb && panel && state && pb.textContent.trim() === "أدوات تحضير الدرس") {
+      e.preventDefault(); e.stopPropagation();
+      document.body.classList.remove("ui-sheet-open");
+      var prepBox = panel.querySelector(".g8-prep");
+      if (prepBox) {
+        prepBox.scrollIntoView({ behavior: "smooth", block: "start" });
+        var grid = prepBox.querySelector("div");
+        if (grid && grid.style.display === "none") prepBox.querySelector("button").click();
+      } else if (state.door && state.lesson != null) { state.view = null; render(); }
+      return;
+    }
     var nb = e.target.closest && e.target.closest(".lab-nav button");
     if (nb && !nb.classList.contains("ui-more"))
       document.body.classList.remove("ui-sheet-open");
