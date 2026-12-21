@@ -3,7 +3,7 @@
    QuranTalqeen.mount(container, {name, from, to, audio, verses:[{n,t}]}, mode)
    mode: "talqeen" | "tasmia". إضافة سورة جديدة (القلم والملك مثلًا)
    تكون بإدخال آياتها في البيانات فقط، بلا إعادة بناء.
-   الصوت تلاوة وليد النائحي قالون مقسمة آية آية في quran8-audio-67/68.js؛ لا يُستعمل نطق الجهاز للقرآن أبدًا.
+   audio: رابط تلاوة موثقة للدرس أو null؛ لا يُستعمل نطق الجهاز للقرآن.
    التسميع أساسه آلية قرآن صف أول في المنهل (تطبيع المصحف، بدائل
    التعرف، إعادة الجلسة تلقائيًا) مع تحسين: صرامة الترتيب فلا تُكشف
    كلمة لم تُنطق إلا بزر مساعدة، وتمييز الكلمة التالية، ورقم الآية
@@ -24,6 +24,7 @@
      صور الحروف، حتى لا يتعثر الالتقاط من أول كلمة لاختلاف الرسم */
   function norm(w) {
     return (w || "")
+      .replace(/ىٰ/g, "ى") /* علىٰ/إلىٰ تُنطق وتُكتب في التعرف على/إلى */
       .replace(/ٰ/g, "ا")
       .replace(/[ً-ٰٟۖ-ۭـ]/g, "")
       .replace(/[إأآٱ]/g, "ا")
@@ -34,21 +35,9 @@
   function wordsOf(verses) {
     var out = [];
     verses.forEach(function (v) {
-      var ayah = [], leading = [];
-      v.t.split(/\s+/).filter(Boolean).forEach(function (w) {
-        var expected = normFull(w);
-        if (expected) {
-          ayah.push({ w: leading.concat(w).join(" "), expected: expected, n: v.n });
-          leading = [];
-        } else if (ayah.length) {
-          // Keep standalone stop marks in the displayed text, not in the speech comparison.
-          ayah[ayah.length - 1].w += " " + w;
-        } else {
-          leading.push(w);
-        }
+      v.t.split(/\s+/).filter(Boolean).forEach(function (w, i, arr) {
+        out.push({ w: w, n: v.n, last: i === arr.length - 1 });
       });
-      if (ayah.length) ayah[ayah.length - 1].last = true;
-      ayah.forEach(function (word) { out.push(word); });
     });
     return out;
   }
@@ -68,273 +57,120 @@
       ".qr-tasmia .qr-w.on{color:#0b6e4f;border-bottom-color:transparent}" +
       ".qr-tasmia .qr-w.hint{color:#b7791f;border-bottom-color:transparent}" +
       ".qr-tasmia .qr-w.next{border-bottom:3px solid #0f766e;background:#0f766e14}" +
+      ".qr-tasmia .qr-w.err{border-bottom:3px solid #c0392b;background:#c0392b1f}" +
+      ".qr-status.qr-err{color:#a93226;font-weight:700}" +
       ".qr-tasmia .qr-num{color:#0f766e;font-size:1rem;vertical-align:super}" +
       ".qr-status{text-align:center;margin-top:10px;color:#345;min-height:1.4em}" +
       ".qr-rep{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}" +
       ".qr-rep button{min-height:40px;min-width:44px;border-radius:10px;border:1.5px solid #0f766e66;background:#fff;font-size:1rem}" +
-      ".qr-rep button.on{background:#0f766e;color:#fff}" +
-      ".qr-vcard{border:1.5px solid #0f766e2e;border-radius:14px;padding:10px 12px;margin:10px 0;background:#ffffffb8}" +
-      ".qr-vcard.playing{border-color:#0f766e;background:#0f766e14}" +
-      ".qr-vhead{display:flex;justify-content:space-between;align-items:center;gap:8px}" +
-      ".qr-vnum{font-weight:700;color:#0f766e}" +
-      ".qr-vhead .lab-btn{min-height:44px;padding:8px 16px}" +
-      ".qr-mark{background:#f59e0b33;border-bottom:3px solid #d97706;border-radius:6px;padding:0 3px;cursor:pointer}" +
-      ".qr-mark-n{color:#b45309;font-size:.72rem;font-weight:700;margin-inline-start:2px}" +
-      ".qr-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}" +
-      ".qr-chips .lab-btn{min-height:40px;padding:6px 12px}" +
-      ".qr-panel{border:2px solid #d9770666;background:#fffbeb;border-radius:14px;padding:14px;margin:12px 0;line-height:1.9}" +
-      ".qr-panel-h{font-weight:700;color:#92400e;margin-bottom:8px;font-size:1.05rem}" +
-      ".qr-theory{margin:8px 0;color:#333}" +
-      "";
+      ".qr-rep button.on{background:#0f766e;color:#fff}";
     document.head.appendChild(s);
-  }
-
-  /* تلقين صوتي آية آية بصوت وليد النائحي برواية قالون عن نافع
-     (ملفات صوت مضمنة تُحمّل عند فتح التلقين فقط)، وأحكام التلاوة
-     المرقمة من الكتاب مميزة على مواضعها في الآية: الضغط عليها أو
-     على زر الآية يسمع الآية وحدها ويظهر الحكم وشرحه النظري. */
-  var audioLoading = {};
-  function loadSurahAudio(surah, cb) {
-    if ((window.__QR8_AUDIO || {})[surah]) return cb(true);
-    if (audioLoading[surah]) { audioLoading[surah].push(cb); return; }
-    audioLoading[surah] = [cb];
-    var s = document.createElement("script");
-    s.src = "grade8/quran8-audio-" + surah + ".js?v=1";
-    s.onload = function () {
-      var q = audioLoading[surah]; delete audioLoading[surah];
-      q.forEach(function (f) { f(!!(window.__QR8_AUDIO || {})[surah]); });
-    };
-    s.onerror = function () {
-      var q = audioLoading[surah]; delete audioLoading[surah];
-      q.forEach(function (f) { f(false); });
-    };
-    document.head.appendChild(s);
-  }
-  function ahkamFor(data) {
-    var verses = window.__QR8_VERSES || {}, ahkam = window.__QR8_AHKAM || {};
-    for (var k in verses) {
-      var v = verses[k];
-      if (v.surah === data.surah && v.from === data.from && v.to === data.to)
-        return ahkam[k] || [];
-    }
-    return [];
   }
 
   function mountTalqeen(box, data) {
     var verses = data.verses || [];
-    var ahkam = ahkamFor(data);
-    var theory = window.__QR8_THEORY || {};
-    var hideLevel = 0, repeats = 1;
-    var meta = el("div", "qr-meta",
-      "سورة " + data.name + " — الآيات " + data.from + "–" + data.to +
-      " • اضغط أي آية لتسمعها وحدها بصوت وليد النائحي (قالون)، " +
-      "والمواضع الملونة المرقمة أحكام تلاوة: اضغطها ليظهر شرحها");
+    var idx = 0, hideLevel = 0; /* 0 إظهار كامل، ثم إخفاء تدريجي من الآخر */
+    var meta = el("div", "qr-meta");
+    var verseEl = el("div", "qr-verse");
     var ctl = el("div", "qr-ctl");
-    var rep = el("div", "qr-rep");
-    rep.appendChild(el("span", null, "تكرار الآية:"));
-    [1, 3, 5, 10].forEach(function (r) {
-      var b = btn(String(r), false, function () {
-        repeats = r;
-        rep.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
-        b.classList.add("on");
-      });
-      if (r === 1) b.classList.add("on");
-      rep.appendChild(b);
-    });
-    var status = el("div", "qr-status");
-    var listEl = el("div");
-    var panel = el("div", "qr-panel");
-    panel.style.display = "none";
-    box.appendChild(meta); box.appendChild(rep); box.appendChild(ctl);
-    box.appendChild(status); box.appendChild(listEl); box.appendChild(panel);
-    if (!ahkam.length)
-      box.appendChild(el("div", "qr-note",
-        "أحكام التلاوة المرقمة لهذا الجزء تُضاف عند توفر صفحات الكتاب؛ " +
-        "التلقين الصوتي آية آية يعمل الآن."));
-
-    var player = document.createElement("audio");
-    player.preload = "auto";
-    var playingVerse = null, playedCount = 0, verseEls = {};
-    player.addEventListener("ended", function () {
-      playedCount++;
-      if (playingVerse != null && playedCount < repeats) {
-        player.currentTime = 0; player.play();
-      } else {
-        if (verseEls[playingVerse]) verseEls[playingVerse].classList.remove("playing");
-        playingVerse = null; playedCount = 0;
-        status.textContent = "";
-      }
-    });
-    function playVerse(n) {
-      status.textContent = "نجهّز صوت الآية " + n + "…";
-      loadSurahAudio(data.surah, function (ok) {
-        var src = ok && window.__QR8_AUDIO[data.surah][n];
-        if (!src) {
-          status.textContent = "تعذر تحميل صوت الآية؛ تأكد من الاتصال ثم اضغط مرة ثانية";
-          return;
-        }
-        if (verseEls[playingVerse]) verseEls[playingVerse].classList.remove("playing");
-        playingVerse = n; playedCount = 0;
-        player.src = src;
-        player.currentTime = 0;
-        var p = player.play();
-        if (p && p.catch) p.catch(function () {
-          status.textContent = "اضغط زر الآية مرة ثانية لتشغيل الصوت";
-        });
-        if (verseEls[n]) verseEls[n].classList.add("playing");
-        status.textContent = "تسمع الآية " + n + " بصوت وليد النائحي — ردّد معها";
-      });
-    }
-    function showAhkam(a) {
-      panel.innerHTML = "";
-      panel.style.display = "";
-      panel.appendChild(el("div", "qr-panel-h",
-        "الحكم " + a.n + " — الآية " + a.verse + ": " + a.text));
-      a.rules.forEach(function (key) {
-        var t = theory[key]; if (!t) return;
-        var d = el("div", "qr-theory");
-        d.appendChild(el("b", null, t.t + ": "));
-        d.appendChild(document.createTextNode(t.d + " "));
-        d.appendChild(el("b", null, "حروفه وموضعه: "));
-        d.appendChild(document.createTextNode(t.letters + " "));
-        d.appendChild(el("b", null, "كيف تنطقه: "));
-        d.appendChild(document.createTextNode(t.how + " "));
-        d.appendChild(el("b", null, "مثاله من الآية: "));
-        d.appendChild(document.createTextNode("«" + a.phrase + "»"));
-        panel.appendChild(d);
-      });
-      panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    }
-
+    var audioBox = el("div");
+    box.appendChild(meta); box.appendChild(verseEl);
+    box.appendChild(audioBox); box.appendChild(ctl);
     function paint() {
-      listEl.innerHTML = ""; verseEls = {};
-      verses.forEach(function (v) {
-        var card = el("div", "qr-vcard");
-        verseEls[v.n] = card;
-        var head = el("div", "qr-vhead");
-        head.appendChild(el("span", "qr-vnum", "الآية " + v.n));
-        head.appendChild(btn("▶ اسمع الآية", true, function () { playVerse(v.n); }));
-        card.appendChild(head);
-        var verseEl = el("div", "qr-verse");
-        var ws = v.t.split(/\s+/).filter(Boolean);
-        var hideCount = Math.round(ws.length * hideLevel / 4);
-        var marks = {};
-        ahkam.filter(function (a) { return a.verse === v.n; }).forEach(function (a) {
-          for (var i = a.span[0]; i <= a.span[1]; i++)
-            (marks[i] = marks[i] || []).push(a);
-        });
-        ws.forEach(function (w, i) {
-          var hidden = hideCount && i >= ws.length - hideCount;
-          var sp = el("span", hidden ? "qr-hidden" : "", w);
-          if (marks[i] && !hidden) {
-            sp.className = "qr-mark";
-            sp.title = marks[i].map(function (a) { return "الحكم " + a.n; }).join("، ");
-            sp.addEventListener("click", function () {
-              showAhkam(marks[i][0]); playVerse(v.n);
-            });
-            var sup = el("sup", "qr-mark-n",
-              marks[i].map(function (a) { return a.n; }).join("،"));
-            sp.appendChild(sup);
-          }
-          verseEl.appendChild(sp);
-          verseEl.appendChild(document.createTextNode(" "));
-        });
-        var num = el("span", null, "﴿" + v.n + "﴾");
-        num.style.color = "#0f766e"; num.style.fontSize = "1.05rem";
-        verseEl.appendChild(num);
-        card.appendChild(verseEl);
-        var chips = ahkam.filter(function (a) { return a.verse === v.n; });
-        if (chips.length) {
-          var chipRow = el("div", "qr-chips");
-          chips.forEach(function (a) {
-            chipRow.appendChild(btn("الحكم " + a.n, false, function () {
-              showAhkam(a); playVerse(v.n);
-            }));
-          });
-          card.appendChild(chipRow);
-        }
-        listEl.appendChild(card);
+      var v = verses[idx];
+      meta.textContent = "سورة " + data.name + " — الآية " + v.n +
+        " (" + (idx + 1) + " من " + verses.length + ")";
+      verseEl.innerHTML = "";
+      var ws = v.t.split(/\s+/).filter(Boolean);
+      var hideCount = Math.round(ws.length * hideLevel / 4);
+      ws.forEach(function (w, i) {
+        var sp = el("span", i >= ws.length - hideCount && hideCount ? "qr-hidden" : "", w);
+        verseEl.appendChild(sp);
+        verseEl.appendChild(document.createTextNode(" "));
       });
+      var num = el("span", null, "﴿" + v.n + "﴾");
+      num.style.color = "#0f766e"; num.style.fontSize = "1.05rem";
+      verseEl.appendChild(num);
     }
-    ctl.appendChild(btn("اسمع الدرس آية آية", true, function () {
-      var i = 0;
-      (function next() {
-        if (i >= verses.length) return;
-        var n = verses[i++].n, saved = repeats;
-        repeats = 1; playVerse(n);
-        var iv = setInterval(function () {
-          if (playingVerse === null) {
-            clearInterval(iv); repeats = saved; next();
-          }
-        }, 400);
-      })();
+    if (data.audio) {
+      var repeats = 1, played = 0;
+      var audio = document.createElement("audio");
+      audio.controls = true; audio.preload = "metadata"; audio.src = data.audio;
+      audio.style.cssText = "width:100%;margin-top:8px";
+      audio.addEventListener("ended", function () {
+        played++;
+        if (played < repeats) { audio.currentTime = 0; audio.play(); }
+        else played = 0;
+      });
+      var rep = el("div", "qr-rep");
+      rep.appendChild(el("span", null, "عدد التكرار:"));
+      [1, 3, 5, 10].forEach(function (r) {
+        var b = btn(String(r), false, function () {
+          repeats = r;
+          rep.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); });
+          b.classList.add("on");
+        });
+        if (r === 1) b.classList.add("on");
+        rep.appendChild(b);
+      });
+      audioBox.appendChild(audio); audioBox.appendChild(rep);
+      ctl.appendChild(btn("استمع وأعد", true, function () {
+        played = 0; audio.currentTime = 0; audio.play();
+      }));
+    } else {
+      audioBox.appendChild(el("div", "qr-note",
+        "التلقين الصوتي متوقف على إدخال تلاوة موثقة لهذه السورة؛ " +
+        "التلقين البصري بالتدرج يعمل الآن: اقرأ الآية ثم أخفِ كلماتها تدريجيًا وردّدها من حفظك."));
+    }
+    ctl.appendChild(btn("الآية السابقة", false, function () {
+      if (idx > 0) { idx--; hideLevel = 0; paint(); }
     }));
-    ctl.appendChild(btn("أخفِ تدريجيًا", false, function () {
+    ctl.appendChild(btn("أخفِ تدريجيًا", true, function () {
       hideLevel = Math.min(4, hideLevel + 1); paint();
     }));
     ctl.appendChild(btn("أظهر الكل", false, function () { hideLevel = 0; paint(); }));
+    ctl.appendChild(btn("الآية التالية", false, function () {
+      if (idx < verses.length - 1) { idx++; hideLevel = 0; paint(); }
+    }));
     paint();
   }
+
   /* تطبيع المصحف كما في تسميع صف أول بالمنهل، مع استثناءات الرسم */
   function normFull(w) {
     return norm(w)
       .replace(/الرحمان/g, "الرحمن").replace(/هاذا/g, "هذا")
       .replace(/ذالك/g, "ذلك").replace(/الالاه/g, "الله")
-      .replace(/ادريك/g, "ادراك").replace(/لاكن/g, "لكن");
+      .replace(/ادريك/g, "ادراك").replace(/اولايك/g, "اوليك").replace(/لاكن/g, "لكن");
   }
-  function lev(a, b) {
-    if (Math.abs(a.length - b.length) > 1) return 2;
-    var prev = [], i, j;
-    for (j = 0; j <= b.length; j++) prev[j] = j;
-    for (i = 1; i <= a.length; i++) {
-      var cur = [i];
-      for (j = 1; j <= b.length; j++)
-        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1,
-          prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
-    }
-    return prev[b.length];
-  }
-  function variants(w) {
-    var s = [w];
-    if (w.length > 3 && w.indexOf("وال") === 0) s.push(w.slice(3));
-    if (w.length > 2 && w.indexOf("ال") === 0) s.push(w.slice(2));
-    if (w.length > 1 && w[0] === "و") s.push(w.slice(1));
-    return s;
-  }
+  /* مطابقة صارمة: الكلمة المنطوقة يجب أن تطابق المطلوبة بعد تطبيع
+     الرسم فقط (تشكيل وهمزات وصور حروف). لا تقارب حرفي ولا حذف «ال»
+     ولا تجاوز: أي كلمة غير مطابقة خطأ يوقف التسميع عند موضعها،
+     فلا يستمر الطالب على خطأ ولا تُكشف كلمة لم ينطقها صح. */
   function wordMatch(rec, exp) {
-    if (!rec || !exp) return false;
-    if (rec === exp) return true;
-    var rv = variants(rec), ev = variants(exp), i, j;
-    for (i = 0; i < rv.length; i++)
-      for (j = 0; j < ev.length; j++)
-        if (rv[i].length >= 2 && rv[i] === ev[j]) return true;
-    if (rec.length >= 4 && exp.length >= 4 && lev(rec, exp) <= 1) return true;
-    if (rec.length === 3 && exp.length === 3 && rec[0] === exp[0] && lev(rec, exp) <= 1) return true;
-    return false;
+    return !!rec && !!exp && rec === exp;
   }
-  /* تقدم صارم في الترتيب والمواضع: لا تُكشف كلمة لم ينطقها الطالب.
-     إن نطق كلمة لاحقة قبل التي قبلها لا نتقدم ونرشده بلطف،
-     والإظهار بلا نطق لا يكون إلا بزر المساعدة الصريح. */
+  var FILLER = { "يعني": 1, "اه": 1, "امم": 1, "طيب": 1, "باهي": 1 };
   function advance(exp, start, rec) {
-    var pos = start, skipped = false, i;
+    var pos = start, i;
     for (i = 0; i < rec.length && pos < exp.length; i++) {
       var r = rec[i];
-      if (!r) continue;
+      if (!r || FILLER[r]) continue;
+      /* تكرار الكلمة الصحيحة السابقة (تردد) لا يُحسب خطأ */
+      if (pos > start && r === exp[pos - 1]) continue;
+      /* التعرف قد يقسم كلمة أو يدمج كلمتين؛ هذا اختلاف تقطيع لا خطأ */
       if (i + 1 < rec.length && wordMatch(r + rec[i + 1], exp[pos])) { pos++; i++; continue; }
       if (pos + 1 < exp.length && r === exp[pos] + exp[pos + 1]) { pos += 2; continue; }
       if (wordMatch(r, exp[pos])) { pos++; continue; }
-      if ((pos + 1 < exp.length && wordMatch(r, exp[pos + 1])) ||
-          (pos + 2 < exp.length && wordMatch(r, exp[pos + 2]))) skipped = true;
+      return { pos: pos, error: { at: pos, heard: r } };
     }
-    return { pos: pos, skipped: skipped };
+    return { pos: pos, error: null };
   }
 
   function mountTasmia(box, data) {
     var words = wordsOf(data.verses || []);
-    var exp = words.map(function (it) { return it.expected; });
+    var exp = words.map(function (it) { return normFull(it.w); });
     var pos = 0, hintSet = {}, rec = null, listening = false, want = false;
-    var sessStart = 0, segs = [], langIdx = 0, fails = 0, timer = null, watch = null;
+    var langIdx = 0, fails = 0, timer = null, watch = null, errAt = -1;
     var langs = ["ar-SA", "ar", "ar-EG"];
     var meta = el("div", "qr-meta",
       "سورة " + data.name + " — الآيات " + data.from + "–" + data.to +
@@ -363,7 +199,8 @@
       spans.forEach(function (s, i) {
         s.classList.toggle("on", i < pos);
         s.classList.toggle("hint", !!hintSet[i]);
-        s.classList.toggle("next", i === pos);
+        s.classList.toggle("next", i === pos && i !== errAt);
+        s.classList.toggle("err", i === errAt);
       });
       nums.forEach(function (n) {
         n.el.style.visibility = pos > n.upto ? "visible" : "hidden";
@@ -373,22 +210,32 @@
         ? "أحسنت، ما شاء الله — أكملت التسميع، وظهرت الآيات كاملة في مواضعها"
         : "ظهرت " + pos + " من " + words.length + " كلمة — أكمل على مهلك");
     }
-    function applySegs() {
-      var u = sessStart, skipped = false;
-      segs.forEach(function (seg) {
-        var best = u;
-        seg.forEach(function (alt) {
-          var recWords = alt.split(/\s+/).map(normFull).filter(Boolean);
-          var r = advance(exp, u, recWords);
-          if (r.pos > best) best = r.pos;
-          if (r.skipped) skipped = true;
-        });
-        u = best;
+    /* كل مقطع نهائي يُعالج مرة واحدة ضد الموضع الحالي. من بدائل
+       التعرف نأخذ أطول تقدم بلا خطأ؛ فإن أخطأت كلها وقفنا عند
+       أبعد موضع وصلته، وأوقفنا الاستماع فورًا فلا استمرار على خطأ. */
+    function applyFinal(alts) {
+      var best = null;
+      alts.forEach(function (alt) {
+        var recWords = alt.split(/\s+/).map(normFull).filter(Boolean);
+        var r = advance(exp, pos, recWords);
+        if (!best || r.pos > best.pos ||
+            (r.pos === best.pos && best.error && !r.error)) best = r;
       });
-      if (u !== pos) { pos = u; }
-      paint(skipped && pos < words.length
-        ? "في كلمة قبلها لم تظهر بعد — ارجع لها وأكمل بالترتيب، أو اضغط «أظهر الكلمة التالية» للمساعدة"
-        : null);
+      if (!best) return;
+      pos = best.pos;
+      if (best.error && pos < words.length) {
+        errAt = best.error.at;
+        want = false; clearTimers();
+        try { rec && rec.stop(); } catch (e) {}
+        listening = false;
+        if (micBtn) micBtn.textContent = "كمّل من نفس الموضع";
+        status.classList.add("qr-err");
+        paint("وقف التسميع: سمعنا «" + best.error.heard +
+          "» وهي مش الكلمة المطلوبة في هذا الموضع. راجع موضعك، ثم اضغط «كمّل من نفس الموضع» وعاود الكلمة صح، أو «أظهر الكلمة التالية» للمساعدة");
+        return;
+      }
+      errAt = -1; status.classList.remove("qr-err");
+      paint();
       if (pos >= words.length && want) stopAll();
     }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -399,34 +246,8 @@
       if (watch) clearTimeout(watch);
       timer = watch = null;
     }
-    var exitObserver = null;
-    function unwatchExit() {
-      if (exitObserver) exitObserver.disconnect();
-      exitObserver = null;
-      window.removeEventListener("pagehide", stopOnExit);
-    }
-    function stopOnExit() {
-      want = false; listening = false; clearTimers(); unwatchExit();
-      if (rec) {
-        rec.onstart = rec.onresult = rec.onerror = rec.onend = null;
-        try { rec.abort(); } catch (e) {}
-        rec = null;
-      }
-      if (box.isConnected && micBtn) {
-        micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
-        paint();
-      }
-    }
-    function watchExit() {
-      if (exitObserver) return;
-      exitObserver = new MutationObserver(function () {
-        if (!box.isConnected) stopOnExit();
-      });
-      exitObserver.observe(document.documentElement, { childList: true, subtree: true });
-      window.addEventListener("pagehide", stopOnExit);
-    }
     function stopAll() {
-      want = false; clearTimers(); unwatchExit();
+      want = false; clearTimers();
       try { rec && rec.stop(); } catch (e) {}
       listening = false;
       if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
@@ -434,11 +255,9 @@
     }
     function startSession() {
       if (!want) return;
-      if (!box.isConnected) { stopOnExit(); return; }
-      sessStart = pos; segs = [];
       try { rec = new SR(); } catch (e) {
         status.textContent = "المايك ما اشتغلش في هذا المتصفح؛ جرّب الإظهار اليدوي أو متصفح Chrome";
-        want = false; unwatchExit(); return;
+        want = false; return;
       }
       rec.lang = langs[langIdx];
       rec.continuous = true; rec.interimResults = true;
@@ -452,17 +271,20 @@
       };
       rec.onresult = function (e) {
         fails = 0;
-        var all = [];
-        for (var c = 0; c < e.results.length; c++) {
+        /* المؤقت يُعرض للطالب فقط ولا يُحكم به: كلماته تتغير أثناء
+           النطق، والحكم والوقف عند الخطأ على النتيجة النهائية وحدها */
+        var shown = [];
+        for (var c = 0; c < e.results.length; c++)
+          shown.push(e.results[c][0].transcript);
+        heard.textContent = "سمعناك تقول: " + shown.join(" ").trim();
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (!e.results[i].isFinal) continue;
           var alts = [];
-          for (var k = 0; k < e.results[c].length; k++)
-            alts.push(e.results[c][k].transcript);
-          all.push(alts);
+          for (var k = 0; k < e.results[i].length; k++)
+            alts.push(e.results[i][k].transcript);
+          applyFinal(alts);
+          if (!want) break;
         }
-        segs = all;
-        heard.textContent = "سمعناك تقول: " +
-          all.map(function (x) { return x[0]; }).join(" ").trim();
-        applySegs();
       };
       rec.onerror = function (e) {
         var err = e && e.error || "";
@@ -499,15 +321,13 @@
         listening = false;
         if (want && pos < words.length)
           timer = setTimeout(startSession, 350);
-        else {
-          unwatchExit();
-          if (micBtn) micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
-        }
+        else if (micBtn)
+          micBtn.textContent = pos > 0 ? "كمّل التسميع بالمايك" : "ابدأ التسميع بالمايك";
       };
       try { rec.start(); } catch (e) {
         fails++;
         if (want && fails < 4) timer = setTimeout(startSession, 600);
-        else { want = false; unwatchExit(); status.textContent = "المايك ما اشتغلش؛ اضغط الزر وجرّب مرة ثانية"; }
+        else { want = false; status.textContent = "المايك ما اشتغلش؛ اضغط الزر وجرّب مرة ثانية"; }
         return;
       }
       watch = setTimeout(function () {
@@ -521,8 +341,8 @@
     if (!unsupported) {
       micBtn = btn("ابدأ التسميع بالمايك", true, function () {
         if (want) { stopAll(); return; }
-        langIdx = 0; fails = 0; want = true;
-        watchExit();
+        langIdx = 0; fails = 0; want = true; errAt = -1;
+        status.classList.remove("qr-err");
         heard.textContent = "";
         status.textContent = "نجهّز المايك… لو طلب الإذن اضغط «سماح»";
         startSession();
@@ -536,13 +356,14 @@
     }
     ctl.appendChild(btn("أظهر الكلمة التالية", false, function () {
       if (pos < words.length) {
-        hintSet[pos] = true; pos++;
-        sessStart = pos; segs = [];
+        hintSet[pos] = true; pos++; errAt = -1;
+        status.classList.remove("qr-err");
         paint();
       }
     }));
     ctl.appendChild(btn("إعادة من الأول", false, function () {
-      stopAll(); pos = 0; hintSet = {}; heard.textContent = "";
+      stopAll(); pos = 0; hintSet = {}; errAt = -1;
+      status.classList.remove("qr-err"); heard.textContent = "";
       paint();
     }));
     paint();
