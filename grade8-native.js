@@ -123,8 +123,11 @@
     ex: ico('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
     summary: ico('<path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>'),
     map: ico('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 10.5 15M15.5 7.5 13.5 15M9 6h6"/>'),
-    sol: ico('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 0 4 4.5z"/><path d="M8 7h8M8 11h5"/>'),
     bank: ico('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v1.5M12 17h.01"/>'),
+    practical: ico('<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/>'),
+    game: ico('<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 12v3M6.5 13.5h3M16 12h.01M18 15h.01"/>'),
+    review: ico('<path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4"/>'),
+    test: ico('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
     target: ico('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>'),
     book: ico('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>')
   };
@@ -453,7 +456,8 @@
     setTimeout(function(){t.remove();},3200);
   }
   var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو المفهوم العام", video2: "شرح الكتاب خطوة خطوة",
-    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات", sol: "حلول التمارين",
+    summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول", bank: "أسئلة وتدريبات",
+    practical: "نشاط عملي", game: "لعبة تعليمية", review: "لعبة مراجعة", test: "اختبار الدرس",
     talqeen: "تلقين القرآن", tasmia: "تسميع القرآن" };
   function renderLesson() {
     markStarted();
@@ -612,10 +616,10 @@
     });
     lmain.appendChild(media);
     var actions = el("div", "lab-actions");
-    var actBtns = [["summary", "ملخص الدرس", "a-blue"], ["map", "خريطة مفاهيم", "a-pink"],
-     ["ex", "مثال محلول", "a-green"], ["bank", "أسئلة وتدريبات", "a-sky"]];
-    if (state.label === "الرياضيات") actBtns.push(["sol", "حلول التمارين", "a-green"]);
-    actBtns.forEach(function (df) {
+    [["summary", "ملخص الدرس", "a-blue"], ["map", "خريطة مفاهيم", "a-pink"],
+     ["ex", "مثال محلول", "a-green"], ["practical", "نشاط عملي", "a-orange"],
+     ["game", "لعبة تعليمية", "a-purple"], ["review", "لعبة مراجعة", "a-orange"],
+     ["bank", "أسئلة وتدريبات", "a-sky"], ["test", "اختبار الدرس", "a-purple"]].forEach(function (df) {
       var t = el("button", "lab-act-btn " + df[2] + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.innerHTML = ICONS[df[0]];
       t.appendChild(document.createTextNode(df[1]));
@@ -697,6 +701,128 @@
     tree.appendChild(close);
     wrap.appendChild(tree);
     return wrap;
+  }
+
+  /* أيقونات العلوم كلها في باقي المواد (قرار عبدالله 2026-12-21):
+     نشاط عملي ولعبة تعليمية ولعبة مراجعة واختبار الدرس، محتواها
+     من بيانات الدرس نفسه: أقسامه وبنك أسئلته ونشاطه، بلا اختراع
+     سؤال أو إجابة؛ وغياب المصدر يظهر «قيد الإعداد» بصدق. */
+  var QB_KEY = { "الرياضيات": "math", "اللغة العربية": "arabic",
+    "اللغة الإنجليزية": "english", "التربية الإسلامية": "islamic",
+    "القرآن الكريم": "quran", "الحاسوب": "computer",
+    "الجغرافيا": "geography", "التاريخ": "history" };
+  function lessonSections(lc) {
+    return (lc.prep && (lc.prep.sections || []).length) ?
+      lc.prep.sections : (lc.sections || []);
+  }
+  function cleanTxt(t) { return String(t == null ? "" : t).replace(/\*\*/g, "").trim(); }
+  function qbItems() {
+    var arr = (window.__QB8 || {})[QB_KEY[state.label]] || [];
+    return arr.filter(function (it) {
+      var m = /^(?:m8\|(?:math|ar)\|)?(\d+):(\d+)\.(\d+)$/.exec(String(it.lesson || ""));
+      return m && +m[1] === state.term + 1 && +m[2] === state.door.n &&
+        +m[3] === state.lesson + 1 && cleanTxt(it.q);
+    }).map(function (it) {
+      return { type: it.type || "أسئلة", q: cleanTxt(it.q),
+        a: it.a == null ? null : cleanTxt(it.a) };
+    });
+  }
+  function shuffleArr(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  /* أزواج مصطلح/معنى من أقسام الدرس (مفردات الإنجليزية والقرآن
+     وأشباهها: «كلمة — معنى» أو «كلمة: معنى») */
+  function termPairs(lc) {
+    var out = [], seen = {};
+    lessonSections(lc).forEach(function (sec) {
+      (sec.b || []).forEach(function (b) {
+        var m = /^([^—:：]{2,60}?)\s*(?:—|:|：)\s*(.{3,160})$/.exec(cleanTxt(b));
+        var term = m ? m[1].trim() : "";
+        if (m && !seen[term] && term.split(/\s+/).length <= 4 &&
+            !/^(أولا|ثانيا|ثالثا|رابعا|خامسا|سادسا|سابعا|ثامنا|الإجابة|أكمل|أ-|ب-|ج-|السؤال|شرح الدرس|العرض|مثال|ملاحظة)/.test(term) &&
+            term.indexOf("؟") < 0 && m[2].trim().length <= 90 &&
+            !/^(شمالا|جنوبا|شرقا|غربا|أيضا|لذلك|لكن|حيث|عندما|بينما)$/.test(term)) {
+          seen[term] = 1; out.push([term, m[2].trim()]);
+        }
+      });
+    });
+    return out;
+  }
+  /* مجموعة أسئلة اختيار قابلة للتصحيح الفوري من مصادر الدرس:
+     نشاطه الاختياري، صح/خطأ بنكه بإجابته، ومطابقة مصطلحاته */
+  function quizPool(lc, x) {
+    var pool = [];
+    ((x.activity && x.activity.items) || []).forEach(function (it) {
+      if (it.opts && it.opts[it.ans] != null)
+        pool.push({ q: it.q, opts: it.opts.slice(), ans: it.ans, why: it.why || "" });
+    });
+    qbItems().forEach(function (it) {
+      if (it.type === "صح أو خطأ" && it.a) {
+        var t = /صحيح|✓/.test(it.a) && !/✗/.test(it.a),
+            f = /خاطئ|خطأ|✗/.test(it.a) && !/✓/.test(it.a);
+        if (t !== f) pool.push({ q: it.q, opts: ["صحيحة ✓", "خاطئة ✗"],
+          ans: t ? 0 : 1, why: it.a });
+      }
+    });
+    var pairs = termPairs(lc);
+    if (pairs.length >= 3) pairs.slice(0, 8).forEach(function (pr, i) {
+      var others = shuffleArr(pairs.filter(function (_, j) { return j !== i; }))
+        .slice(0, 3).map(function (o) { return o[1]; });
+      var opts = shuffleArr([pr[1]].concat(others));
+      pool.push({ q: "ما معنى: " + pr[0] + "؟", opts: opts,
+        ans: opts.indexOf(pr[1]), why: pr[0] + " — " + pr[1] });
+    });
+    /* مطابقة نقطة شرح بعنوان قسمها من أقسام الدرس نفسه */
+    var secs = lessonSections(lc).filter(function (sec) {
+      return sec.h && (sec.b || []).length && cleanTxt(sec.b[0]).length > 25;
+    });
+    if (secs.length >= 3) secs.slice(0, 6).forEach(function (sec, i) {
+      var heads = shuffleArr(secs.map(function (o) { return o.h; }));
+      pool.push({ q: "إلى أي قسم من الدرس تنتمي هذه النقطة؟ «" +
+          cleanTxt(sec.b[0]).slice(0, 180) + "»",
+        opts: heads, ans: heads.indexOf(sec.h), why: "قسم: " + sec.h });
+    });
+    return pool;
+  }
+  function quizCard(it, i, onDone) {
+    var q = el("div", "g8-q");
+    q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+    var done = false;
+    it.opts.forEach(function (o, oi) {
+      var ob = el("button", "g8-opt", o); ob.type = "button";
+      ob.addEventListener("click", function () {
+        if (done) return;
+        ob.classList.add(oi === it.ans ? "right" : "wrong");
+        if (oi === it.ans) {
+          done = true;
+          q.querySelectorAll(".g8-opt").forEach(function (e, ei) {
+            if (ei === it.ans) e.classList.add("right"); });
+          var w = q.querySelector(".g8-ans"); if (w) w.classList.add("on");
+          if (onDone) onDone(true);
+        } else if (onDone) onDone(false);
+      });
+      q.appendChild(ob);
+    });
+    if (it.why) q.appendChild(el("div", "g8-ans", "أحسنت، ما شاء الله — " + it.why));
+    return q;
+  }
+  function scoreBox(total) {
+    var box = el("div", "g8-done-banner");
+    box.textContent = "نتيجتك: 0 من " + total;
+    var right = 0, answered = {};
+    box._hit = function (i, ok) {
+      if (!ok || answered[i]) return;
+      answered[i] = 1; right++;
+      box.textContent = right === total ?
+        "أحسنت، ما شاء الله — أكملتها كلها: " + right + " من " + total + " 🎉" :
+        "نتيجتك: " + right + " من " + total;
+      box.classList.toggle("complete", right === total);
+    };
+    return box;
   }
   function renderView(lc, x) {
     var st = el("div", "g8-view");
@@ -812,6 +938,7 @@
                /^video\d+$/.test(state.view) || state.view.indexOf("answers") === 0) {
       var vid = state.view.indexOf("answers") === 0 ?
         (((lc.answers || [])[+state.view.slice(7)] || {}).file || null) :
+        state.view === "video2" ? (state.s.media ? x.id : null) :
         /^video\d+$/.test(state.view) ?
         ((((state.s.videoParts || {})[state.door.n + "-" + (state.lesson + 1)] || [])
           [+state.view.slice(5)] || {}).file || null) :
@@ -832,8 +959,13 @@
     } else if (state.view === "ex") {
       var ex = x.example || {};
       if (!ex.q && !(ex.steps || []).length) {
-        st.appendChild(el("div", "g8-soon", "المثال المحلول لهذا الدرس قيد الإعداد"));
-        return st;
+        /* تطبيق محلول من بنك أسئلة الدرس نفسه بإجابته النموذجية */
+        var solved = qbItems().filter(function (it) { return it.a; })[0];
+        if (!solved) {
+          st.appendChild(el("div", "g8-soon", "المثال المحلول لهذا الدرس قيد الإعداد"));
+          return st;
+        }
+        ex = { q: solved.q, steps: [solved.a] };
       }
       st.appendChild(el("p", "g8-qtext", ex.q || ""));
       var steps = (ex.steps || []).map(function (s, i) {
@@ -852,8 +984,34 @@
     } else if (state.view === "act") {
       var a = x.activity || {};
       var bannerA = doneBanner(lc, x); st.appendChild(bannerA);
-      if (!(a.items || []).length)
-        st.appendChild(el("div", "g8-soon", "نشاط هذا الدرس قيد الإعداد"));
+      if (!(a.items || []).length && !a.simId) {
+        /* نشاط تفاعلي من بنك الدرس ومصطلحاته وأقسامه */
+        var poolA = quizPool(lc, x).slice(0, 8);
+        if (!poolA.length) {
+          var qbA = qbItems().slice(0, 8);
+          if (!qbA.length) {
+            st.appendChild(el("div", "g8-soon", "نشاط هذا الدرس قيد الإعداد"));
+            return st;
+          }
+          st.appendChild(el("h3", "g8-vtitle", "نشاط تفاعلي من بنك درسك: أجب ثم أظهر الإجابة وقارن"));
+          qbA.forEach(function (it, i) {
+            var q = el("div", "g8-q");
+            q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+            var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة"); rb.type = "button";
+            var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+            rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+            q.appendChild(rb); q.appendChild(ans);
+            st.appendChild(q);
+          });
+          return st;
+        }
+        st.appendChild(el("h3", "g8-vtitle", "نشاط تفاعلي من درسك"));
+        var scoreA = scoreBox(poolA.length); st.appendChild(scoreA);
+        poolA.forEach(function (it, i) {
+          st.appendChild(quizCard(it, i, function (ok) { scoreA._hit(i, ok); }));
+        });
+        return st;
+      }
       if (a.title || a.kind) st.appendChild(el("h3", "g8-vtitle", a.title || a.kind));
       if (a.desc) st.appendChild(el("p", "g8-qtext", a.desc));
       if (a.simId) {
@@ -907,16 +1065,36 @@
       });
     } else if (state.view === "summary") {
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
-      if (!(lc.summary || []).length) {
+      var sumItems = (lc.summary || []).slice();
+      if (!sumItems.length) {
+        /* ملخص من أقسام شرح الدرس نفسه: عنوان كل قسم وأولى نقاطه */
+        lessonSections(lc).forEach(function (sec) {
+          var first = cleanTxt((sec.b || [])[0] || "");
+          if (sec.h && first && first.indexOf("شاهد فيديو") !== 0)
+            sumItems.push(sec.h + ": " + first.slice(0, 220));
+        });
+      }
+      if (!sumItems.length) {
         st.appendChild(el("div", "g8-soon", "ملخص هذا الدرس قيد الإعداد"));
         return st;
       }
       var ul = el("ul", "lab-summary");
-      (lc.summary || []).forEach(function (s) { ul.appendChild(el("li", null, s)); });
+      sumItems.forEach(function (s) { ul.appendChild(el("li", null, s)); });
       st.appendChild(ul);
     } else if (state.view === "map") {
       var map = lc.map || {};
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
+      if (!(map.branches || []).length) {
+        /* خريطة من أقسام شرح الدرس نفسه: الدرس جذرًا وأقسامه فروعًا */
+        var branches = lessonSections(lc).filter(function (sec) {
+          return sec.h && cleanTxt((sec.b || [])[0] || "").indexOf("شاهد فيديو") !== 0;
+        }).map(function (sec) {
+          return { t: sec.h, kids: (sec.b || []).slice(0, 4).map(function (b) {
+            return cleanTxt(b).slice(0, 90); }) };
+        });
+        if (branches.length)
+          map = { root: state.door.lessons[state.lesson], branches: branches };
+      }
       if (!(map.branches || []).length) {
         st.appendChild(el("div", "g8-soon", "خريطة مفاهيم هذا الدرس قيد الإعداد"));
         return st;
@@ -931,31 +1109,30 @@
         d.appendChild(ul2); mapBox.appendChild(d);
       });
       st.appendChild(mapBox);
-    } else if (state.view === "sol") {
-      var exs = (window.__MATH8_EXERCISES || {})[lessonKey()] || [];
-      if (!exs.length) {
-        st.appendChild(el("div", "g8-soon", "لا تمرين كتاب تحت هذا الدرس؛ تمارين الباب تحت دروسها في الكتاب"));
-        return st;
-      }
-      exs.forEach(function (ex) {
-        st.appendChild(el("h3", "g8-vtitle", "تمرين " + ex.id + (ex.page ? " — صفحة " + ex.page : "")));
-        (ex.items || []).forEach(function (it, i) {
-          var q = el("div", "g8-q");
-          q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
-          var rb = el("button", "lab-btn g8-reveal", "أظهر الحل"); rb.type = "button";
-          var ans = el("div", "g8-ans");
-          (it.steps || []).forEach(function (st2) { ans.appendChild(el("div", null, st2)); });
-          if (it.a) { var fin = el("div", null); fin.innerHTML = "<b>الإجابة: </b>"; fin.appendChild(document.createTextNode(it.a)); ans.appendChild(fin); }
-          rb.addEventListener("click", function () { ans.classList.toggle("on"); });
-          q.appendChild(rb); q.appendChild(ans); st.appendChild(q);
-        });
-      });
     } else if (state.view === "bank") {
       var open = lc.open || {};
       var bannerB = doneBanner(lc, x); st.appendChild(bannerB);
       if (lc.sourceNote) st.appendChild(el("div", "g8-soon", lc.sourceNote));
-      if (!bankCount(lc))
-        st.appendChild(el("div", "g8-soon", "أسئلة تدريب هذا الدرس قيد الإعداد"));
+      if (!bankCount(lc)) {
+        /* أسئلة بنك الدرس نفسه مصنفة بأنواعها */
+        var qb = qbItems();
+        if (!qb.length) {
+          st.appendChild(el("div", "g8-soon", "أسئلة تدريب هذا الدرس قيد الإعداد"));
+          return st;
+        }
+        qb.forEach(function (it, i) {
+          var q = el("div", "g8-q");
+          q.appendChild(el("span", "lvl", it.type));
+          q.appendChild(el("span", "g8-qtext", it.q));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
+          var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+          rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          q.appendChild(document.createElement("br")); q.appendChild(rb);
+          q.appendChild(ans);
+          st.appendChild(q);
+        });
+        return st;
+      }
       var bi = 0;
       Object.keys(open).forEach(function (g) {
         (open[g] || []).forEach(function (it) {
@@ -972,6 +1149,175 @@
           q.appendChild(ans);
           st.appendChild(q);
         });
+      });
+    } else if (state.view === "practical") {
+      /* نشاط عملي: مهام تطبيقية من أهداف الدرس وأقسامه وبنكه،
+         يؤشر الطالب إتمام كل مهمة بنفسه */
+      var tasks = [];
+      (lc.goals || []).forEach(function (g) {
+        tasks.push("طبّق بنفسك: " + cleanTxt(g).replace(/^أن\s+/, ""));
+      });
+      lessonSections(lc).slice(0, 4).forEach(function (sec) {
+        if (sec.h && cleanTxt((sec.b || [])[0] || "").indexOf("شاهد فيديو") !== 0)
+          tasks.push("لخّص بلسانك قسم «" + sec.h + "» في جملتين، واكتبهما في دفترك.");
+      });
+      var applyQ = qbItems().filter(function (it) { return it.a; })[0];
+      if (applyQ) tasks.push("حلّ تطبيقًا من بنك درسك: " + applyQ.q);
+      if (x.activity && x.activity.simId)
+        tasks.unshift("نفّذ محاكاة الدرس من خانة «نشاط تفاعلي» خطوة خطوة حتى إتمامها.");
+      if (state.label === "القرآن الكريم") {
+        tasks.unshift("اقرأ آيات الدرس من خانة «تلقين القرآن» آية آية، ثم سمّعها من خانة «تسميع القرآن».");
+        tasks.push("استخرج من آيات الدرس حكمين من أحكام التلاوة وطبّقهما عند القراءة.");
+      }
+      if (!tasks.length) {
+        st.appendChild(el("div", "g8-soon", "النشاط العملي لهذا الدرس قيد الإعداد"));
+        return st;
+      }
+      var actBox = el("div", "lab-act");
+      actBox.appendChild(el("h4", null, "مهام عملية من درسك — أشر إتمام كل مهمة"));
+      var ol = el("ol");
+      var doneN = 0;
+      var progP = el("div", "g8-done-banner", "أنجزت 0 من " + tasks.length + " مهام");
+      tasks.slice(0, 8).forEach(function (t) {
+        var li = el("li");
+        var lab = el("label");
+        var cb = document.createElement("input"); cb.type = "checkbox";
+        cb.addEventListener("change", function () {
+          lab.classList.toggle("done", cb.checked);
+          doneN += cb.checked ? 1 : -1;
+          progP.textContent = doneN === Math.min(tasks.length, 8) ?
+            "أحسنت، ما شاء الله — أنجزت مهام الدرس كلها 🎉" :
+            "أنجزت " + doneN + " من " + Math.min(tasks.length, 8) + " مهام";
+          progP.classList.toggle("complete", doneN === Math.min(tasks.length, 8));
+        });
+        lab.appendChild(cb);
+        lab.appendChild(el("span", null, t));
+        li.appendChild(lab); ol.appendChild(li);
+      });
+      actBox.appendChild(ol);
+      st.appendChild(progP);
+      st.appendChild(actBox);
+    } else if (state.view === "game") {
+      /* لعبة تعليمية: مطابقة مصطلحات الدرس بمعانيها، أو أسئلة
+         اختيار من بنكه ونشاطه عند غياب المصطلحات */
+      var pairs = shuffleArr(termPairs(lc)).slice(0, 6);
+      if (pairs.length >= 3) {
+        st.appendChild(el("h3", "g8-vtitle", "طابق كل مصطلح بمعناه"));
+        var scoreG = scoreBox(pairs.length); st.appendChild(scoreG);
+        var cols = el("div", "lab-match-cols");
+        var colA = el("div"), colB = el("div");
+        var sel = null;
+        pairs.forEach(function (pr, i) {
+          var b = el("button", "lab-pill", pr[0]); b.type = "button";
+          b.addEventListener("click", function () {
+            if (b.classList.contains("ok")) return;
+            colA.querySelectorAll(".lab-pill").forEach(function (e) { e.classList.remove("sel"); });
+            b.classList.add("sel"); sel = { i: i, btn: b };
+          });
+          colA.appendChild(b);
+        });
+        shuffleArr(pairs.map(function (pr, i) { return i; })).forEach(function (i) {
+          var b = el("button", "lab-pill", pairs[i][1]); b.type = "button";
+          b.addEventListener("click", function () {
+            if (!sel || b.classList.contains("ok")) return;
+            if (sel.i === i) {
+              b.classList.add("ok"); sel.btn.classList.add("ok");
+              sel.btn.classList.remove("sel");
+              scoreG._hit(i, true); sel = null;
+            } else {
+              b.classList.add("bad");
+              setTimeout(function () { b.classList.remove("bad"); }, 600);
+            }
+          });
+          colB.appendChild(b);
+        });
+        cols.appendChild(colA); cols.appendChild(colB);
+        st.appendChild(cols);
+        return st;
+      }
+      var poolG = shuffleArr(quizPool(lc, x)).slice(0, 6);
+      if (!poolG.length) {
+        var qbG = qbItems().slice(0, 6);
+        if (!qbG.length) {
+          st.appendChild(el("div", "g8-soon", "لعبة هذا الدرس قيد الإعداد"));
+          return st;
+        }
+        st.appendChild(el("h3", "g8-vtitle", "لعبة أسئلة درسك: أجب ثم أظهر الإجابة وقارن"));
+        qbG.forEach(function (it, i) {
+          var q = el("div", "g8-q");
+          q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة"); rb.type = "button";
+          var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+          rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          q.appendChild(rb); q.appendChild(ans);
+          st.appendChild(q);
+        });
+        return st;
+      }
+      st.appendChild(el("h3", "g8-vtitle", "لعبة أسئلة درسك — اجمع النقاط"));
+      var scoreG2 = scoreBox(poolG.length); st.appendChild(scoreG2);
+      poolG.forEach(function (it, i) {
+        st.appendChild(quizCard(it, i, function (ok) { scoreG2._hit(i, ok); }));
+      });
+    } else if (state.view === "review") {
+      /* لعبة مراجعة: أسئلة الدرس مخلوطة بنقاط، كل صحيحة نقطة */
+      var poolR = shuffleArr(quizPool(lc, x)).slice(0, 8);
+      if (!poolR.length) {
+        var qbR = qbItems().slice(0, 8);
+        if (!qbR.length) {
+          st.appendChild(el("div", "g8-soon", "لعبة مراجعة هذا الدرس قيد الإعداد"));
+          return st;
+        }
+        st.appendChild(el("h3", "g8-vtitle", "راجع درسك: أجب ثم أظهر الإجابة وقارن"));
+        qbR.forEach(function (it, i) {
+          var q = el("div", "g8-q");
+          q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+          var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة"); rb.type = "button";
+          var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+          rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+          q.appendChild(rb); q.appendChild(ans);
+          st.appendChild(q);
+        });
+        return st;
+      }
+      st.appendChild(el("h3", "g8-vtitle", "لعبة مراجعة درسك — كل إجابة صحيحة بنقطة"));
+      var scoreR = scoreBox(poolR.length); st.appendChild(scoreR);
+      poolR.forEach(function (it, i) {
+        st.appendChild(quizCard(it, i, function (ok) { scoreR._hit(i, ok); }));
+      });
+    } else if (state.view === "test") {
+      /* اختبار الدرس: أسئلة من بنكه ونشاطه، تصحيح فوري ونتيجة */
+      var poolT = shuffleArr(quizPool(lc, x)).slice(0, 10);
+      var openT = qbItems().filter(function (it) {
+        return it.type !== "صح أو خطأ";
+      }).slice(0, Math.max(0, 10 - poolT.length));
+      if (!poolT.length && !openT.length) {
+        st.appendChild(el("div", "g8-soon", "اختبار هذا الدرس قيد الإعداد"));
+        return st;
+      }
+      var totalT = poolT.length + openT.length;
+      st.appendChild(el("h3", "g8-vtitle",
+        "اختبار الدرس — " + totalT + " أسئلة من بنك درسك"));
+      var scoreT = scoreBox(totalT); st.appendChild(scoreT);
+      poolT.forEach(function (it, i) {
+        st.appendChild(quizCard(it, i, function (ok) { scoreT._hit(i, ok); }));
+      });
+      openT.forEach(function (it, j) {
+        var i = poolT.length + j;
+        var q = el("div", "g8-q");
+        q.appendChild(el("div", "g8-qtext", (i + 1) + ". " + it.q));
+        var rb = el("button", "lab-btn g8-reveal", "أظهر الإجابة النموذجية"); rb.type = "button";
+        var ans = el("div", "g8-ans", it.a || "إجابتها النموذجية قيد الإعداد.");
+        rb.addEventListener("click", function () { ans.classList.toggle("on"); });
+        var selfB = el("button", "lab-btn g8-selfcheck", "جاوبتها صح بنفسي؟");
+        selfB.type = "button";
+        selfB.addEventListener("click", function () {
+          selfB.textContent = "✓ جاوبتها صح بنفسي";
+          selfB.classList.add("on");
+          scoreT._hit(i, true);
+        });
+        q.appendChild(rb); q.appendChild(selfB); q.appendChild(ans);
+        st.appendChild(q);
       });
     }
     return st;
