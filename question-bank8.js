@@ -1544,12 +1544,23 @@
             take: Math.min(want, av) };
         });
     }
+    /* عبدالله 2026-12-22: بلا دروس مختارة لا نقول «لا توجد أسئلة»
+       والبنك مليان؛ نعرض عدد النوع في بنك المادة ونوجّه للاختيار. */
+    var bankTotals = {};
+    items.forEach(function (it) {
+      var bt = String(it.type || "أسئلة");
+      bankTotals[bt] = (bankTotals[bt] || 0) + 1;
+    });
     function refresh() {
+      var nSel = selectedLessons().length;
       typeRows.forEach(function (r) {
         var av = poolOf(r.type).length;
+        var bt = bankTotals[r.type] || 0;
         r.avail.textContent = av ? "المتاح: " + av :
-          "لا توجد أسئلة من هذا النوع في الدروس المختارة";
-        r.avail.style.color = av ? "#4a5b73" : "#b04a4a";
+          !nSel ? "في بنك المادة: " + bt + " — اختر دروسًا أولًا" :
+          "لا توجد أسئلة من هذا النوع في الدروس المختارة" +
+            (bt ? " (في بنك المادة: " + bt + ")" : "");
+        r.avail.style.color = av || !nSel ? "#4a5b73" : "#b04a4a";
       });
       var pl = plan();
       var totalQ = pl.reduce(function (a, x) { return a + x.take; }, 0);

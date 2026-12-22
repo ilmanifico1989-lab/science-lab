@@ -983,7 +983,7 @@ function XBUILD(xprops){
           ]}),
           'عدد الفقرات: ',
           (0,R.jsx)('input',{type:'number',min:1,max:Math.max(1,av),value:c.n,disabled:!c.on,style:S.inp,onChange:function(e){setT(t.id,{n:e.target.value})},onBlur:function(){var v=parseInt(c.n,10);if(!v||v<1)setT(t.id,{n:1})}}),
-          (0,R.jsx)('span',{style:{color:av?'#4a5b73':'#b04a4a',fontSize:13},children:av?('المتاح: '+av):'لا توجد أسئلة من هذا النوع في الدروس المختارة'})
+          (0,R.jsx)('span',{style:{color:(av||!chosen.length)?'#4a5b73':'#b04a4a',fontSize:13},children:av?('المتاح: '+av):(!chosen.length?('في بنك المادة: '+((allPools2[t.id]||[]).length)+' — اختر دروسًا أولًا'):('لا توجد أسئلة من هذا النوع في الدروس المختارة'+(((allPools2[t.id]||[]).length)?(' (في بنك المادة: '+((allPools2[t.id]||[]).length)+')'):'')))})
         ]},t.id);
       })
     ]}),

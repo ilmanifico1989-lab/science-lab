@@ -2081,14 +2081,29 @@
           });
       });
     }
+    /* عبدالله 2026-12-22: أول دخول بلا دروس مختارة كانت كل الأنواع
+       تقول بالأحمر «لا توجد أسئلة» فبان البنك مش مربوط، وهو مربوط.
+       قبل اختيار الدروس نعرض عدد النوع في بنك المادة كله ونوجّه
+       لاختيار الدروس، و«لا توجد» لا تظهر إلا بعد اختيار دروس فعلًا
+       ولا أسئلة من النوع فيها. */
+    var bankTotals = {};
+    items.forEach(function (it) {
+      var bt = String(it.type || "أسئلة");
+      bankTotals[bt] = (bankTotals[bt] || 0) + 1;
+    });
     function refresh() {
       var nSel = Object.keys(selected).length;
-      totalSel.textContent = "إجمالي الدروس المختارة (من الفصلين): " + nSel;
+      totalSel.textContent = "إجمالي الدروس المختارة (من الفصلين): " + nSel +
+        (nSel ? "" : " — ضلّل على دروس من الأبواب فوق، " +
+          "وستظهر الأسئلة المتاحة من بنك المادة لكل نوع تحت.");
       typeRows.forEach(function (r) {
         var av = poolOf(r.type).length;
+        var bt = bankTotals[r.type] || 0;
         r.avail.textContent = av ? "المتاح: " + av :
-          "لا توجد أسئلة من هذا النوع في الدروس المختارة";
-        r.avail.style.color = av ? "#4a5b73" : "#b04a4a";
+          !nSel ? "في بنك المادة: " + bt + " — اختر دروسًا أولًا" :
+          "لا توجد أسئلة من هذا النوع في الدروس المختارة" +
+            (bt ? " (في بنك المادة: " + bt + ")" : "");
+        r.avail.style.color = av || !nSel ? "#4a5b73" : "#b04a4a";
       });
       var groups = pickedGroups();
       var qs = flatQs(groups);
@@ -2105,7 +2120,9 @@
         meta.level + " — الترويسة ورؤوس الأسئلة من نموذج المدرسة";
       preview.innerHTML = "";
       if (!qs.length) {
-        var p = el("p", null, "اختر الدروس والأنواع لترى معاينة الأسئلة هنا.");
+        var p = el("p", null, "اختر الدروس والأنواع لترى معاينة الأسئلة هنا." +
+          (items.length ? " في بنك هذه المادة " + items.length +
+            " سؤالًا مربوطًا بالدروس والأنواع فوق." : ""));
         p.style.cssText = "color:#4a5b73";
         preview.appendChild(p);
         return;
