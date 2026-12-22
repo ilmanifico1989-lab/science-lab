@@ -36,7 +36,7 @@
   /* شرائح عربي ثامن: تُملأ عند دمج عروض NotebookLM (باب-درس: عدد الشرائح)،
      والملفات في grade8/arabic8-slides/باب-درس/NN.jpg بمستودع الوسائط.
      يمكن حقنها أيضًا من ملف بيانات عبر window.__AR8_SLIDES. */
-  var AR_SLIDES = {"1-1":18,"1-2":9,"1-3":10,"1-4":16,"1-5":15,"1-6":12,"1-7":10,"1-8":15,"2-1":14,"2-2":13,"2-3":12,"2-4":14,"3-1":16,"3-2":13,"3-3":13,"3-4":14,"3-5":15,"5-1":15,"5-2":13,"5-3":13,"5-4":14,"5-5":16,"5-6":15,"5-7":15,"6-1":17,"6-2":14,"6-3":15,"6-4":13,"7-1":14,"7-2":15,"7-3":13,"7-4":14,"7-5":12};
+  var AR_SLIDES = {"1-1":18,"1-2":9,"1-3":10,"1-4":16,"1-5":15,"1-6":12,"1-7":10,"1-8":15,"2-1":14,"2-2":13,"2-3":12,"2-4":14,"3-1":16,"3-2":13,"3-3":13,"3-4":14,"3-5":15,"5-1":16,"5-2":13,"5-3":13,"5-4":14,"5-5":16,"5-6":15,"5-7":15,"6-1":17,"6-2":14,"6-3":15,"6-4":13,"7-1":14,"7-2":15,"7-3":13,"7-4":14,"7-5":12};
   /* شرائح إسلامية ثامن 22/22 (184 شريحة؛ درس الصلاة 3-1 بعرضيه متتابعين 16) */
   var IS_SLIDES = {"1-1": 8, "2-1": 8, "2-2": 8, "2-3": 8, "3-1": 16, "3-2": 8, "3-3": 8, "4-1": 8, "4-2": 8, "4-3": 8, "5-1": 8, "5-2": 8, "6-1": 8, "7-1": 8, "7-2": 8, "8-1": 8, "8-2": 8, "9-1": 8, "9-2": 8, "9-3": 8, "10-1": 8, "10-2": 8};
   var ORD = ["الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن"];
@@ -2667,8 +2667,7 @@
       var img = document.createElement("img");
       img.alt = "شريحة " + (state.slide + 1);
       img.style.cssText = "width:100%;border-radius:12px;display:block;aspect-ratio:16/9;background:#fff";
-      img.src = MEDIA_BASE + "grade8/" + state.s.slidesDir + "/" + sl.id + "/" +
-        (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".jpg";
+      img.src = slideSrc();
       inner.appendChild(img); stage.appendChild(inner); viewer.appendChild(stage);
       var ctl = el("div", "lab-viewer-ctl");
       function ctlBtn(label, primary, disabled, fn) {
@@ -2679,6 +2678,12 @@
          عنصر ملء الشاشة فيخرج المتصفح منها عند التنقل */
       var prevBtn, nextBtn, minusBtn, plusBtn, prog, fill, counter;
       function slideSrc() {
+        /* شريحة المميَّز المضافة لدرس التمييز (عربي 5-1) في موضعها التاسع */
+        if (state.s.slidesDir === "arabic8-slides" && sl.id === "5-1") {
+          if (state.slide === 8) return "grade8/arabic8-slides/5-1/mumayyaz.svg?v=171";
+          var m = state.slide > 8 ? state.slide : state.slide + 1;
+          return MEDIA_BASE + "grade8/arabic8-slides/5-1/" + (m < 10 ? "0" : "") + m + ".jpg";
+        }
         return MEDIA_BASE + "grade8/" + state.s.slidesDir + "/" + sl.id + "/" +
           (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".jpg";
       }

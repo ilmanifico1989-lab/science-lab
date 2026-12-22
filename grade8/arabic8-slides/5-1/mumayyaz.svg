@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" direction="rtl">
+<rect width="1600" height="900" fill="#f7f1e3"/>
+<rect x="28" y="28" width="1544" height="844" rx="18" fill="none" stroke="#c9b48a" stroke-width="3"/>
+<rect x="38" y="38" width="1524" height="824" rx="12" fill="none" stroke="#d8c69c" stroke-width="1.5"/>
+<g font-family="'Noto Kufi Arabic','Noto Sans Arabic',sans-serif" fill="#23404f" text-anchor="middle">
+<text x="800" y="130" font-size="58" font-weight="bold">في الملحوظ: لا بد من مميَّز</text>
+<text x="800" y="195" font-size="31" fill="#6b5a35">المميَّز في التمييز الملحوظ غير ملفوظ، لكنه مفهوم من معنى الجملة،</text>
+<text x="800" y="245" font-size="31" fill="#6b5a35">وقد يكون مبتدأ أو ضميرًا أو مضافًا:</text>
+<g>
+<rect x="90" y="285" width="450" height="330" rx="20" fill="#fffdf6" stroke="#b9c9b4" stroke-width="2.5"/>
+<rect x="575" y="285" width="450" height="330" rx="20" fill="#fffdf6" stroke="#b9c9b4" stroke-width="2.5"/>
+<rect x="1060" y="285" width="450" height="330" rx="20" fill="#fffdf6" stroke="#b9c9b4" stroke-width="2.5"/>
+</g>
+<text x="1285" y="355" font-size="38" font-weight="bold" fill="#2e6b57">مبتدأ / مضاف</text>
+<text x="1285" y="430" font-size="30"><tspan fill="#b3541e" font-weight="bold">اجتهادي</tspan> أكثرُ منك <tspan fill="#b3541e" font-weight="bold">اجتهادًا</tspan>.</text>
+<text x="1285" y="495" font-size="30">المميَّز: اجتهادي</text>
+<text x="1285" y="555" font-size="30">التمييز: اجتهادًا</text>
+<text x="800" y="355" font-size="38" font-weight="bold" fill="#2e6b57">ضمير</text>
+<text x="800" y="430" font-size="30"><tspan fill="#b3541e" font-weight="bold">أنا</tspan> أكثرُ منك <tspan fill="#b3541e" font-weight="bold">اجتهادًا</tspan>.</text>
+<text x="800" y="495" font-size="30">المقدَّر في البداية: اجتهادي</text>
+<text x="800" y="555" font-size="30">وهو المميَّز</text>
+<text x="315" y="355" font-size="38" font-weight="bold" fill="#2e6b57">من تدريب الكتاب</text>
+<text x="315" y="430" font-size="30">أنا أكثرُ منك <tspan fill="#b3541e" font-weight="bold">حفظًا</tspan></text>
+<text x="315" y="490" font-size="30">للقرآن الكريم.</text>
+<text x="315" y="555" font-size="30">المميَّز المفهوم: حفظي</text>
+<rect x="90" y="650" width="1420" height="150" rx="18" fill="#dcebe2" stroke="#7fae94" stroke-width="2.5"/>
+<text x="800" y="710" font-size="32">تذكّر: <tspan fill="#b3541e" font-weight="bold">لا تمييز بلا مميَّز</tspan>؛ في الملفوظ المميَّز مذكور، وفي الملحوظ يُفهم من الجملة،</text>
+<text x="800" y="765" font-size="32">والتمييز الملحوظ منصوب دائمًا.</text>
+</g></svg>
