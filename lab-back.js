@@ -9,6 +9,12 @@
 (function () {
   "use strict";
   var histDepth = 0;      /* عدد حالاتنا المدفوعة في تاريخ المتصفح */
+  var exitOpen = false;   /* رسالة «هل تريد الخروج؟» ظاهرة */
+  /* حالة حارسة أسفل حالات التنقل: عند الرئيسية يلتقط سهم رجوع
+     الجهاز بدل أن يضيع بلا خروج (ملاحظة عبدالله 2026-12-22).
+     الضغطة الأولى عند الرئيسية تفتح رسالة الخروج، والثانية
+     وراءها أو «نعم» تخرج، و«لا» تبقى في التطبيق. */
+  history.pushState({ labGuard: 1 }, "", location.href);
   var suppressUntil = 0;  /* كتم المطابقة أثناء تنفيذ رجوع */
   var lastDepth = 0;
 
@@ -26,6 +32,17 @@
     /* بلا حركة دخول: كانت تبدأ بشفافية صفر على كل شاشة معاد رسمها
        فتظهر رمشة عند التنقل (ملاحظة عبدالله 2026-12-21) */
     ".g8-panel,.lab-lesson,.hd{animation:none!important}" +
+    ".lab-exitbg{position:fixed;inset:0;z-index:90;display:none;align-items:center;" +
+    "justify-content:center;background:rgba(8,30,34,.55);padding:22px}" +
+    ".lab-exitbg.show{display:flex}" +
+    ".lab-exitbox{background:#fff;border-radius:20px;padding:24px 22px;max-width:340px;" +
+    "width:100%;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.3)}" +
+    ".lab-exitbox p{margin:0 0 20px;font-size:19px;font-weight:800;color:#123}" +
+    ".lab-exitrow{display:flex;gap:12px}" +
+    ".lab-exitrow button{flex:1;height:50px;border:0;border-radius:14px;font:inherit;" +
+    "font-weight:800;font-size:17px;cursor:pointer}" +
+    ".lab-exityes{background:linear-gradient(135deg,#0e7c86,#0a5a63);color:#fff}" +
+    ".lab-exitno{background:#e8e2d2;color:#123}" +
     "html{background:#e9dfc9}";
   document.head.appendChild(css);
 
@@ -43,6 +60,35 @@
     else stepBack();
   });
   function mountBtn() { if (!btn.isConnected) document.body.appendChild(btn); }
+
+  var exitBg = document.createElement("div");
+  exitBg.className = "lab-exitbg";
+  exitBg.setAttribute("role", "alertdialog");
+  exitBg.setAttribute("aria-label", "هل تريد الخروج؟");
+  exitBg.innerHTML =
+    '<div class="lab-exitbox"><p>هل تريد الخروج؟</p>' +
+    '<div class="lab-exitrow">' +
+    '<button type="button" class="lab-exityes">نعم</button>' +
+    '<button type="button" class="lab-exitno">لا</button>' +
+    "</div></div>";
+  function exitApp(extra) {
+    suppressUntil = Date.now() + 3000;
+    try { window.close(); } catch (e) {}
+    history.go(-(histDepth + extra));
+  }
+  exitBg.querySelector(".lab-exityes").addEventListener("click", function () {
+    exitOpen = false; exitBg.classList.remove("show");
+    exitApp(2); /* الحارسة + صفحة الدخول: خروج من التطبيق */
+  });
+  exitBg.querySelector(".lab-exitno").addEventListener("click", function () {
+    exitOpen = false; exitBg.classList.remove("show");
+  });
+  function showExit() {
+    if (!exitBg.isConnected) document.body.appendChild(exitBg);
+    exitOpen = true; exitBg.classList.add("show");
+    /* أعد الحالة الحارسة حتى تلتقط الضغطة الثانية و«لا» تبقى */
+    history.pushState({ labGuard: 1 }, "", location.href);
+  }
 
   function vis(e) {
     if (!e) return false;
@@ -158,7 +204,14 @@
 
   window.addEventListener("popstate", function () {
     if (Date.now() < suppressUntil) return; /* سحبنا الصامت أعلاه */
-    if (histDepth <= 0) return;              /* عند الرئيسية: خروج طبيعي */
+    if (histDepth <= 0) {
+      /* عند الرئيسية: ضغطة أولى رسالة، وثانية وراءها خروج */
+      if (exitOpen) {
+        exitOpen = false; exitBg.classList.remove("show");
+        exitApp(1);
+      } else showExit();
+      return;
+    }
     histDepth -= 1;
     suppressUntil = Date.now() + 700;
     stepBack();
