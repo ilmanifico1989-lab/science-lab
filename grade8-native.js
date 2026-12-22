@@ -29,6 +29,8 @@
   /* فيديوهات التاريخ المعدلة 2026-12-20 في حزمة ثانية خاصة بها
      (الحزمة العامة ممتلئة)؛ غير المعدلة تبقى من الحزمة العامة. */
   var HISTORY_MEDIA_BASE = "https://ilmanifico1989-lab.github.io/science-lab-history8-media/history8/";
+  /* فيديوات حاسوب ثامن 15 درسًا في حزمة وسائط العلوم (الحزمة العامة ممتلئة) */
+  var COMPUTER_MEDIA_BASE = "https://ilmanifico1989-lab.github.io/science-lab-science8-media/grade8/computer8-videos/";
   var HISTORY_REVISED = {"1-1":1,"1-2":1,"1-3":1,"1-4":1,"2-1":1,"2-2":1,"2-3":1,"2-4":1,"2-5":1,"2-6":1,"3-1":1,"3-2":1,"3-3":1,"3-4":1,"3-5":1,"4-1":1,"4-1b":1,"4-2":1,"4-2b":1,"4-3":1,"4-3b":1,"5-1":1,"5-2":1,"5-3":1,"5-4":1,"6-1":1,"6-2":1,"answers-door1-a":1,"answers-door1-b":1,"answers-door2-a":1,"answers-door2-b":1,"answers-door3-a":1,"answers-door3-b":1,"answers-door4":1,"6-3":1,"7-1":1,"7-2":1,"answers-door6":1,"answers-door7":1};
   var SLIDES = {"1-1":10,"1-2":15,"1-3":15,"1-4":15,"1-5":14,"2-1":11,"2-2":10,"2-3":15,"2-4":14,"2-5":11,"2-6":13,"2-7":14,"2-8":10,"2-9":12,"2-10":12,"2-11":12,"2-12":14,"2-13":13,"2-14":12,"3-1":11,"3-2":13,"4-1":14,"4-2":11,"4-3":10,"4-4":14,"4-5":12,"4-6":15,"4-7":15,"4-8":12,"5-1":11,"5-2":14,"5-3":15,"5-4":14,"5-5":11,"6-1":14,"6-2":15,"6-3":15,"6-4":13,"6-5":14,"7-1":15,"7-2":15,"7-3":14,"7-4":14,"7-5":14,"7-6":14,"7-7":15,"7-8":14};
   /* شرائح عربي ثامن: تُملأ عند دمج عروض NotebookLM (باب-درس: عدد الشرائح)،
@@ -74,7 +76,7 @@
       hasVideo: function () { return false; } },
     /* الحاسوب: 16 درسًا بقرار عبدالله (15 درس التقسيم + الأمن
        السيبراني): 7 فصلًا أول و9 ثانيًا، والأمن السيبراني باب خامس
-       تنظيمي. لا فيديوهات معروفة بعد وشرائح صفر حتى تصل العروض،
+       تنظيمي. فيديوات الدروس 1-15 من Drive، والأمن السيبراني بلا فيديو،
        فيظهر «قيد الإعداد» بصدق. نشاط كل درس محاكاته العملية في act. */
     "الحاسوب": { c: "#2f6bf0", terms: function () { return [window.__C8_TERM1, window.__C8_TERM2]; },
       lc: function () { return window.__C8_LC; }, x: function () { return window.__C8_X || {}; },
@@ -82,7 +84,7 @@
       slidesDir: "computer8-slides",
       slides: function (x, door, lesson) { var id = door + "-" + lesson;
         return { id: id, n: (window.__C8_SLIDES || {})[id] || 0 }; },
-      hasVideo: function () { return false; } },
+      hasVideo: function (door) { return door < 5; } },
     /* الجغرافيا: 26 درسًا في 8 أبواب، فيديو لكل درس وبطاقة إجابات
        أسئلة الباب تحت آخر درس فيه (lc.answers)، شرح التحضير تحت
        كل درس، وشرائح صفر حتى تصل العروض فيظهر «قيد الإعداد». */
@@ -2777,7 +2779,9 @@
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
       lockVideo(v);
       v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
-      v.src = (state.s.videoDir === "history8-videos" && HISTORY_REVISED[vid]) ?
+      v.src = state.s.videoDir === "computer8-videos" ?
+        COMPUTER_MEDIA_BASE + vid + ".mp4" :
+        (state.s.videoDir === "history8-videos" && HISTORY_REVISED[vid]) ?
         HISTORY_MEDIA_BASE + vid + ".mp4" :
         MEDIA_BASE + "grade8/" + (state.view === "video2" ? state.s.videoDir2 : state.s.videoDir) + "/" + vid + ".mp4";
       viewer2.appendChild(v); st.appendChild(viewer2);
