@@ -1223,6 +1223,9 @@
   }
   function closeOverlay(silent) {
     if (!overlay) return;
+    document.querySelectorAll(".tg-qoverlay").forEach(function (x) {
+      x.remove(); });
+    gameBack = null;
     overlay.remove();
     overlay = null;
     document.body.classList.remove("qb8-open");
@@ -1232,6 +1235,7 @@
   window.addEventListener("popstate", function (e) {
     if (!overlay) return;
     e.stopImmediatePropagation();
+    if (gameBack && gameBack()) return;
     closeOverlay();
   });
   document.addEventListener("keydown", function (e) {
@@ -1242,6 +1246,11 @@
   function openTraining(key) {
     var items = bank(key);
     var sheet = openOverlay("التدريب العام — أنشئ أسئلتك لنفسك — " + LABEL[key]);
+    var gameBtn = el("button", "qb8-btn warn tg-entry",
+      "لعبة الفرق — مراجعة صفية بقيادة الأستاذ من بنك الأسئلة");
+    gameBtn.type = "button";
+    gameBtn.addEventListener("click", function () { openTeamGame(key); });
+    sheet.appendChild(gameBtn);
     sheet.appendChild(el("p", "qb8-sub",
       "أنشئ أسئلة أو اختبارًا لنفسك: اضغط الفصل الدراسي فتظهر أبوابه، واضغط الباب فتظهر دروسه — أو حدّد الكل — واختر الأنواع والعدد، فتتولد متسلسلة بالنوع وتجيبها بنفسك فيظهر صح أو خطأ فورًا."));
     if (!items.length) {
@@ -1630,6 +1639,406 @@
     });
   }
 
+  /* ---------- 4) لعبة الفرق (عبدالله 2026-12-23) ----------
+     مراجعة صفية بقيادة الأستاذ على شاشة واحدة، بآلية العيّنة
+     المعتمدة، والأسئلة تُسحب حيًا من بنك المادة المختارة
+     بإجاباتها النموذجية، متناسقة متسلسلة بالنوع. النطاق هرمي:
+     المادة، ثم الفصل، ثم الأبواب، ثم الدروس، ثم الأنواع وعدد
+     الخانات. إن نقص النطاق عن العدد المطلوب يُقال صراحة ولا
+     تُملأ الخانات من خارج النطاق ولا تُخترع أسئلة. */
+  var gameBack = null;
+  var GAME_SUBJECTS = [
+    { key: "science", label: "العلوم — ثامن" },
+    { key: "math", label: "الرياضيات — ثامن" },
+    { key: "arabic", label: "اللغة العربية — ثامن" },
+    { key: "english", label: "اللغة الإنجليزية — ثامن" },
+    { key: "islamic", label: "التربية الإسلامية — ثامن" },
+    { key: "quran", label: "القرآن الكريم — ثامن" },
+    { key: "computer", label: "الحاسوب — ثامن" },
+    { key: "geography", label: "الجغرافيا — ثامن" },
+    { key: "history", label: "التاريخ — ثامن" },
+    { key: "science7", label: "العلوم — سابع" },
+    { key: "islamic7", label: "التربية الإسلامية — سابع" }
+  ];
+  function bank7(key) {
+    var data = key === "science7" ? window.__SC7 : window.__IS7;
+    var out = [];
+    if (!data || !data.terms || !data.lessons) return out;
+    data.terms.forEach(function (doors, ti) {
+      (doors || []).forEach(function (d) {
+        (d.lessons || []).forEach(function (title, li) {
+          var lc = data.lessons[(ti + 1) + ":" + d.n + "." + (li + 1)] || {};
+          (lc.bank || []).forEach(function (b) {
+            if (!b || b.q == null || String(b.q).trim() === "") return;
+            out.push({ _term: ti + 1, _doorId: d.n, _doorNum: d.n,
+              _lessonNum: li + 1,
+              _doorLabel: "الباب " + (ORD[d.n - 1] || d.n) + ": " + d.t,
+              title: title, _lessonTitle: title,
+              type: clean(b.type || "أسئلة"), q: clean(b.q),
+              a: b.a == null ? null : clean(b.a), opts: b.opts || null,
+              src: b.src || "" });
+          });
+        });
+      });
+    });
+    return out;
+  }
+  function gameItems(key) {
+    var items = (key === "science7" || key === "islamic7") ?
+      bank7(key) : bank(key);
+    /* اللعبة تحتاج إجابة نموذجية يكشفها الأستاذ؛ ما لا إجابة له
+       في البنك يبقى خارج اللعبة ولا تُخترع له إجابة. */
+    return items.filter(function (it) {
+      return it.a != null && String(it.a).trim() !== "";
+    });
+  }
+  function gamePoints(type) {
+    var t = String(type || "");
+    if (/^(صح|اختيار|أكمل|إكمال)/.test(t)) return 10;
+    if (/^(تعريف|عرّف|ذكر|مطابقة|صِل|تصنيف|ترتيب|مفردات|معنى|إملاء|ترقيم|خط|تحويل)/.test(t))
+      return 20;
+    return 30;
+  }
+  function openTeamGame(startKey) {
+    var sheet = openOverlay("لعبة الفرق — مراجعة صفية من بنك الأسئلة");
+    sheet.appendChild(el("p", "qb8-sub",
+      "شاشة واحدة للصف كله بقيادة الأستاذ: كل فريق يختار رقمًا من اللوحة، " +
+      "يجيب بصوته، والأستاذ يكشف الإجابة النموذجية ويمنح النقاط أو لا يمنحها. " +
+      "الأسئلة من بنك المادة نفسه، متناسقة متسلسلة بالنوع."));
+    var setupBox = el("div", "tg-setup");
+    var boardBox = el("div", "tg-board-wrap");
+    boardBox.style.display = "none";
+    sheet.appendChild(setupBox);
+    sheet.appendChild(boardBox);
+
+    var curKey = startKey || "science";
+    if (!GAME_SUBJECTS.some(function (s) { return s.key === curKey; }))
+      curKey = "science";
+    var picker = null, typePick = null, items = [];
+    var tileCount = 12, teamCount = 2;
+    var stage = "setup", suppressPop = false;
+    var teams = [], turn = 0, tiles = [], used = {}, current = -1;
+
+    /* المادة */
+    setupBox.appendChild(el("div", "qb8-label", "المادة"));
+    var subjRow = el("div", "qb8-typechips tg-subjects");
+    var subjBtns = {};
+    GAME_SUBJECTS.forEach(function (s) {
+      var b = el("button", "qb8-chip", s.label);
+      b.type = "button"; b.dataset.key = s.key;
+      b.addEventListener("click", function () {
+        if (curKey === s.key) return;
+        curKey = s.key; buildScope();
+      });
+      subjBtns[s.key] = b; subjRow.appendChild(b);
+    });
+    setupBox.appendChild(subjRow);
+
+    var scopeBox = el("div");
+    setupBox.appendChild(scopeBox);
+
+    /* عدد الخانات والفرق */
+    setupBox.appendChild(el("div", "qb8-label", "عدد خانات اللوحة"));
+    var tileRow = el("div", "qb8-typechips");
+    [8, 12, 16, 20].forEach(function (n) {
+      var b = el("button", "qb8-chip" + (n === tileCount ? " on" : ""),
+        n + " خانة");
+      b.type = "button"; b.dataset.n = n;
+      b.addEventListener("click", function () {
+        tileCount = n;
+        tileRow.querySelectorAll(".qb8-chip").forEach(function (x) {
+          x.classList.toggle("on", +x.dataset.n === n);
+        });
+        refreshNote();
+      });
+      tileRow.appendChild(b);
+    });
+    setupBox.appendChild(tileRow);
+
+    setupBox.appendChild(el("div", "qb8-label", "الفرق"));
+    var countRow = el("div", "qb8-typechips");
+    [2, 3, 4].forEach(function (n) {
+      var b = el("button", "qb8-chip" + (n === teamCount ? " on" : ""),
+        n === 2 ? "فريقان" : n + " فرق");
+      b.type = "button"; b.dataset.n = n;
+      b.addEventListener("click", function () {
+        teamCount = n;
+        countRow.querySelectorAll(".qb8-chip").forEach(function (x) {
+          x.classList.toggle("on", +x.dataset.n === n);
+        });
+        renderNameInputs();
+      });
+      countRow.appendChild(b);
+    });
+    setupBox.appendChild(countRow);
+    var namesBox = el("div", "tg-names");
+    setupBox.appendChild(namesBox);
+    var DEFAULT_NAMES = ["الفريق الأول", "الفريق الثاني",
+      "الفريق الثالث", "الفريق الرابع"];
+    var nameInputs = [];
+    function renderNameInputs() {
+      var old = nameInputs.map(function (i) { return i.value; });
+      namesBox.innerHTML = ""; nameInputs = [];
+      for (var i = 0; i < teamCount; i++) {
+        var inp = document.createElement("input");
+        inp.className = "tg-name"; inp.maxLength = 24;
+        inp.value = old[i] || DEFAULT_NAMES[i];
+        inp.setAttribute("aria-label", "اسم الفريق " + (i + 1));
+        namesBox.appendChild(inp); nameInputs.push(inp);
+      }
+    }
+    renderNameInputs();
+
+    var note = el("div", "qb8-note");
+    setupBox.appendChild(note);
+    var startBtn = el("button", "qb8-btn warn tg-start", "ابدأ اللعب");
+    startBtn.type = "button";
+    setupBox.appendChild(startBtn);
+
+    function lessonKeyOf(it) {
+      return it._term + ":" + it._doorId + "." + it._lessonNum;
+    }
+    function pool() {
+      if (!picker || !typePick) return [];
+      var lessons = picker.boxes.filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.dataset.lesson; });
+      var types = typePick.values();
+      return items.filter(function (it) {
+        return lessons.indexOf(lessonKeyOf(it)) >= 0 &&
+          types.indexOf(String(it.type || "أسئلة")) >= 0;
+      });
+    }
+    function refreshNote() {
+      var p = pool();
+      if (!items.length) {
+        note.className = "qb8-note err";
+        note.textContent = "بنك أسئلة هذه المادة قيد الإعداد، ولا لعبة منها بعد.";
+        startBtn.disabled = true; return;
+      }
+      if (p.length >= tileCount) {
+        note.className = "qb8-note";
+        note.textContent = "المتاح في النطاق المختار: " + p.length +
+          " سؤالًا بإجاباتها النموذجية، واللوحة " + tileCount + " خانة.";
+        startBtn.disabled = false;
+      } else {
+        note.className = "qb8-note err";
+        note.textContent = "النطاق المختار فيه " + p.length +
+          " سؤالًا فقط، أقل من خانات اللوحة (" + tileCount +
+          "). وسّع النطاق أو قلّل الخانات — لا تُملأ اللوحة من خارج النطاق.";
+        startBtn.disabled = true;
+      }
+    }
+    function buildScope() {
+      Object.keys(subjBtns).forEach(function (k) {
+        subjBtns[k].classList.toggle("on", k === curKey);
+      });
+      items = gameItems(curKey);
+      scopeBox.innerHTML = "";
+      if (!items.length) { picker = null; typePick = null; refreshNote(); return; }
+      scopeBox.appendChild(el("div", "qb8-label",
+        "اختر نطاق اللعبة: الفصل، ثم الباب، ثم الدرس"));
+      picker = hierarchicalPicker(items, lessonKeyOf, true);
+      scopeBox.appendChild(picker.node);
+      scopeBox.appendChild(el("div", "qb8-label", "نوع السؤال"));
+      typePick = typeChips(items);
+      scopeBox.appendChild(typePick.node);
+      var tools = el("div", "qb8-tools");
+      [["تحديد الكل", true], ["إلغاء الكل", false]].forEach(function (pair) {
+        var b = el("button", "qb8-btn", pair[0]);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          picker.setAll(pair[1]); typePick.setAll(pair[1]); refreshNote();
+        });
+        tools.appendChild(b);
+      });
+      scopeBox.appendChild(tools);
+      picker.node.addEventListener("change", refreshNote);
+      typePick.node.addEventListener("change", refreshNote);
+      refreshNote();
+    }
+    buildScope();
+
+    /* ---------- اللوحة واللعب (كما العيّنة المعتمدة) ---------- */
+    var turnBox = el("div", "tg-turn");
+    var scoresBox = el("div", "tg-scores");
+    var board = el("div", "tg-board");
+    var endBox = el("div", "tg-end");
+    endBox.style.display = "none";
+    boardBox.appendChild(turnBox);
+    boardBox.appendChild(scoresBox);
+    boardBox.appendChild(board);
+    boardBox.appendChild(endBox);
+
+    var qOverlay = el("div", "tg-qoverlay");
+    qOverlay.setAttribute("role", "dialog");
+    qOverlay.setAttribute("aria-modal", "true");
+    qOverlay.style.display = "none";
+    var qCard = el("div", "tg-qcard");
+    var qMeta = el("div", "tg-qmeta");
+    var qText = el("div", "tg-qtext"); qText.setAttribute("dir", "auto");
+    var qAns = el("div", "tg-qans"); qAns.setAttribute("dir", "auto");
+    var qBtns = el("div", "tg-qbtns");
+    var showBtn = el("button", "qb8-btn primary", "إظهار الإجابة");
+    var awardBtn = el("button", "qb8-btn warn", "");
+    var noBtn = el("button", "qb8-btn", "لا نقاط");
+    [showBtn, awardBtn, noBtn].forEach(function (b) { b.type = "button"; });
+    qBtns.appendChild(showBtn); qBtns.appendChild(awardBtn);
+    qBtns.appendChild(noBtn);
+    qCard.appendChild(qMeta); qCard.appendChild(qText);
+    qCard.appendChild(qAns); qCard.appendChild(qBtns);
+    qOverlay.appendChild(qCard);
+    document.body.appendChild(qOverlay);
+
+    function renderScores() {
+      turnBox.innerHTML = "";
+      turnBox.appendChild(document.createTextNode("الدور على: "));
+      turnBox.appendChild(el("b", null, teams[turn].name));
+      scoresBox.innerHTML = "";
+      teams.forEach(function (t, i) {
+        var c = el("div", "tg-score" + (i === turn ? " active" : ""));
+        c.appendChild(el("div", "tg-score-nm",
+          t.name + (i === turn ? " — دوره الآن" : "")));
+        c.appendChild(el("div", "tg-score-pt", String(t.score)));
+        scoresBox.appendChild(c);
+      });
+    }
+    function renderBoard() {
+      board.innerHTML = "";
+      tiles.forEach(function (it, i) {
+        var b = el("button", "tg-tile" + (used[i] ? " used" : ""));
+        b.type = "button"; b.disabled = !!used[i]; b.dataset.i = i;
+        b.appendChild(el("span", "tg-tile-num", String(i + 1)));
+        b.appendChild(el("span", "tg-tile-pts", it._pts + " نقطة"));
+        b.appendChild(el("span", "tg-tile-typ", String(it.type || "أسئلة")));
+        b.addEventListener("click", function () { openQuestion(i); });
+        board.appendChild(b);
+      });
+    }
+    function showSetup() {
+      stage = "setup";
+      qOverlay.style.display = "none";
+      boardBox.style.display = "none";
+      setupBox.style.display = "";
+      if (overlay) overlay.scrollTop = 0;
+    }
+    function startGame() {
+      var p = pool();
+      if (p.length < tileCount) { refreshNote(); return; }
+      /* متناسقة متسلسلة بالنوع كما قاعدة عبدالله */
+      tiles = pickBalanced(p, tileCount, typesOf(p)).map(function (it) {
+        var c = {}; Object.keys(it).forEach(function (k) { c[k] = it[k]; });
+        c._pts = gamePoints(it.type); return c;
+      });
+      teams = nameInputs.map(function (inp, i) {
+        return { name: inp.value.trim() || DEFAULT_NAMES[i], score: 0 };
+      });
+      turn = 0; used = {}; current = -1; stage = "board";
+      setupBox.style.display = "none";
+      endBox.style.display = "none";
+      board.style.display = "";
+      turnBox.style.display = "";
+      boardBox.style.display = "";
+      renderScores(); renderBoard();
+      if (overlay) overlay.scrollTop = 0;
+      try { history.pushState({ tg: "board" }, "", location.href); }
+      catch (e) {}
+    }
+    startBtn.addEventListener("click", startGame);
+
+    function openQuestion(i) {
+      if (used[i]) return;
+      current = i;
+      var it = tiles[i];
+      qMeta.innerHTML = "";
+      qMeta.appendChild(el("span", "tg-chip", String(it.type || "أسئلة")));
+      qMeta.appendChild(el("span", "tg-chip",
+        it._doorLabel + " • " + (it._lessonTitle || it.title || "")));
+      qMeta.appendChild(el("span", "tg-chip gold", it._pts + " نقطة"));
+      var q = String(it.q);
+      if (it.opts && it.opts.length &&
+          q.indexOf(String(it.opts[0])) < 0)
+        q += "\n" + it.opts.map(function (o, j) {
+          return "(" + "أبجد"[j] + ") " + o;
+        }).join(" — ");
+      qText.textContent = q;
+      qAns.innerHTML = "";
+      qAns.appendChild(el("small", null, "الإجابة النموذجية"));
+      qAns.appendChild(el("span", null, String(it.a)));
+      if (it.src) qAns.appendChild(el("div", "qb8-src", "المصدر: " + it.src));
+      qAns.style.display = "none";
+      showBtn.style.display = "";
+      awardBtn.style.display = "none";
+      noBtn.style.display = "none";
+      qOverlay.style.display = "flex";
+      stage = "question";
+      try { history.pushState({ tg: "question" }, "", location.href); }
+      catch (e) {}
+    }
+    showBtn.addEventListener("click", function () {
+      qAns.style.display = "block";
+      showBtn.style.display = "none";
+      awardBtn.textContent = "منح " + tiles[current]._pts +
+        " نقطة لـ" + teams[turn].name;
+      awardBtn.style.display = "";
+      noBtn.style.display = "";
+    });
+    function closeQuestion(consumeHistory) {
+      qOverlay.style.display = "none";
+      if (stage === "question") stage = "board";
+      if (consumeHistory) {
+        suppressPop = true;
+        try { history.back(); } catch (e) { suppressPop = false; }
+      }
+    }
+    function finishQuestion(award) {
+      if (award) teams[turn].score += tiles[current]._pts;
+      used[current] = true;
+      closeQuestion(true);
+      if (Object.keys(used).length === tiles.length) { endGame(); return; }
+      turn = (turn + 1) % teams.length;
+      renderScores(); renderBoard();
+    }
+    awardBtn.addEventListener("click", function () { finishQuestion(true); });
+    noBtn.addEventListener("click", function () { finishQuestion(false); });
+
+    function endGame() {
+      stage = "end";
+      renderScores(); renderBoard();
+      var best = Math.max.apply(null, teams.map(function (t) {
+        return t.score; }));
+      var winners = teams.filter(function (t) {
+        return t.score === best; }).map(function (t) { return t.name; });
+      endBox.innerHTML = "";
+      endBox.appendChild(el("h3", null,
+        winners.length > 1 ? "تعادل!" : "الفائز: " + winners[0]));
+      endBox.appendChild(el("p", null, teams.map(function (t) {
+        return t.name + ": " + t.score + " نقطة";
+      }).join(" · ")));
+      var again = el("button", "qb8-btn warn tg-start", "العب من جديد");
+      again.type = "button";
+      again.addEventListener("click", function () {
+        suppressPop = true;
+        try { history.back(); } catch (e) { suppressPop = false; }
+        showSetup();
+      });
+      endBox.appendChild(again);
+      board.style.display = "none";
+      turnBox.style.display = "none";
+      endBox.style.display = "block";
+      if (overlay) overlay.scrollTop = 0;
+    }
+
+    /* رجوع الهاتف خطوة خطوة: سؤال ← لوحة ← إعداد ← إغلاق */
+    gameBack = function () {
+      if (suppressPop) { suppressPop = false; return true; }
+      if (stage === "question") { closeQuestion(false); return true; }
+      if (stage === "board" || stage === "end") { showSetup(); return true; }
+      qOverlay.remove();
+      gameBack = null;
+      return false;
+    };
+  }
+
   /* ---------- مدخل المادة: تدريب عام (+ اختبار للأستاذ) ---------- */
   function entryNode(key) {
     var items = bank(key);
@@ -1765,6 +2174,7 @@
 
   /* للاختبار الآلي فقط */
   window.__QB8_UI = { sync: sync, openTraining: openTraining,
+    openTeamGame: openTeamGame, gameItems: gameItems,
     openExamBuilder: openExamBuilder, bank: bank,
     interactive: interactive, ixStyles: ixStyles, typeRank: typeRank,
     pickBalanced: pickBalanced, typesOf: typesOf };

@@ -1216,6 +1216,19 @@
     wrap.appendChild(head);
     wrap.appendChild(el("p", null,
       "أنشئ أسئلة أو اختبارًا لنفسك: اضغط الفصل الدراسي فتظهر أبوابه، واضغط الباب فتظهر دروسه — أو حدّد الكل — واختر الأنواع والعدد، فتتولد متسلسلة بالنوع وتجيبها بنفسك فيظهر صح أو خطأ فورًا."));
+    var gameBtn = el("button", "lab-btn tg-entry",
+      "لعبة الفرق — مراجعة صفية بقيادة الأستاذ من بنك الأسئلة");
+    gameBtn.type = "button";
+    gameBtn.style.cssText = "display:block;width:100%;margin:12px 0 4px;" +
+      "padding:15px 16px;font-size:16.5px;border-radius:18px;" +
+      "background:linear-gradient(135deg,#ff7a45,#e85d2a);color:#fff;" +
+      "border:1.5px solid #e85d2a;font-weight:900";
+    gameBtn.addEventListener("click", function () {
+      if (window.__QB8_UI && window.__QB8_UI.openTeamGame)
+        window.__QB8_UI.openTeamGame(
+          state.key === "islamic" ? "islamic7" : "science7");
+    });
+    wrap.appendChild(gameBtn);
     var picker = lessonPicker(true);
     wrap.appendChild(picker.wrap);
     var all = allBankAll(), types = orderedTypes(all), typeBoxes = [];
