@@ -1273,7 +1273,106 @@
     panel.appendChild(wrap);
     generate();
   }
+  /* عبدالله 2026-12-22: إعداد اختبارات سابع هو مكوّن علوم
+     ثامن XBUILD نفسه حرفيًا، ببنك مادة سابع ودروسها فقط. */
+  function examIntoScienceCopy(wrap) {
+    if (!window.__LAB_XBUILD_MOUNT__) return false;
+    var data = SUBJ[state.key].data();
+    if (!data) return false;
+    var lessons = [], doorTitles = {};
+    [0, 1].forEach(function (ti) {
+      ((data.terms[ti]) || []).forEach(function (d) {
+        var ch = (ti + 1) * 100 + d.n;
+        doorTitles[ch] = d.t;
+        (d.lessons || []).forEach(function (lt, li) {
+          lessons.push({ id: (ti + 1) + ":" + d.n + "." + (li + 1),
+            ch: ch, no: li + 1, title: lt, ready: true, sem: ti + 1 });
+        });
+      });
+    });
+    var all = allBankAll();
+    if (!all.length) return false;
+    function kindOf(t) {
+      t = String(t || "");
+      if (/^صح/.test(t)) return "tf";
+      if (/^اختيار/.test(t)) return "mcq";
+      if (/مطابقة|^صِل|^صل/.test(t)) return "match";
+      if (/تعريف|^عرّف|^عرف/.test(t)) return "define";
+      if (/علّل|تعليل/.test(t)) return "why";
+      return "text";
+    }
+    var SCI = {
+      tf: { title: "صح وخطأ",
+        sec: "ضع علامة (✓) أمام العبارة الصحيحة وعلامة (✗) أمام العبارة الخطأ:",
+        defOn: 1, defN: 4 },
+      mcq: { title: "اختر الإجابة الصحيحة",
+        sec: "اختر الإجابة الصحيحة من بين الخيارات المتاحة لكل فقرة:",
+        defOn: 1, defN: 4 },
+      fill: { title: "أكمل",
+        sec: "أكمل الفراغات التالية بالكلمات المناسبة:",
+        defOn: 1, defN: 3 },
+      match: { title: "صل",
+        sec: "صل كل فقرة من العمود (أ) بما يناسبها من العمود (ب):",
+        defOn: 1, defN: 5 },
+      define: { title: "عرّف", sec: "عرّف المصطلحات التالية:",
+        defOn: 1, defN: 2 },
+      why: { title: "علّل", sec: "علل لما يأتي تعليلاً سليمًا:",
+        defOn: 1, defN: 3 },
+      prob: { title: "مسائل", sec: "حل المسائل الآتية:",
+        defOn: 1, defN: 2 }
+    };
+    var typeNames = orderedTypes(all), types = [], idOfType = {};
+    typeNames.forEach(function (t, i) {
+      var k = kindOf(t), id = k;
+      if (k === "text" && /أكمل|إكمال/.test(t)) id = "fill";
+      else if (k === "text" && /مسألة|مسائل/.test(t)) id = "prob";
+      else if (k === "text") id = "x" + i;
+      idOfType[t] = id;
+      if (types.some(function (x) { return x.id === id; })) return;
+      var sci = SCI[id];
+      types.push({ id: id, kind: k, title: sci ? sci.title : t,
+        sec: sci ? sci.sec : t + ":",
+        defOn: sci ? sci.defOn : 0, defN: sci ? sci.defN : 2 });
+    });
+    var bankItems = all.map(function (b) {
+      var id = idOfType[b.type] || "x0";
+      var out = { typeId: id,
+        lessonId: (b.term + 1) + ":" + b.door + "." + b.lesson,
+        lesson: b.title || "", q: String(b.q || ""),
+        k: b.a == null ? "" : String(b.a) };
+      if (id === "tf") out.a = !/خاطئة|خطأ/.test(String(b.a || ""));
+      else if (id === "mcq") {
+        out.o = b.opts || [];
+        var ai = out.o.indexOf(String(b.a || "").trim());
+        out.a = ai >= 0 ? ai : 0;
+        if (!out.o.length) { out.o = [String(b.a || "")]; out.a = 0; }
+      } else if (id === "match") {
+        out.a = String(b.q || ""); out.b = String(b.a || "");
+      }
+      return out;
+    });
+    var host = el("div");
+    wrap.appendChild(host);
+    setTimeout(function () {
+      try {
+        window.__LAB_XBUILD_MOUNT__(host, { grade: 7,
+          subjectKey: "g7" + state.key,
+          subjectLabel: SUBJ[state.key].label,
+          lessons: lessons, doorTitles: doorTitles,
+          types: types, bankItems: bankItems });
+      } catch (e) { wrap.innerHTML = ""; examIntoLegacy(wrap); }
+    }, 0);
+    return true;
+  }
   function examInto(wrap) {
+    if (!isTeacher()) {
+      wrap.appendChild(el("div", "g8-soon", "إنشاء الاختبار للأستاذ فقط."));
+      return;
+    }
+    if (examIntoScienceCopy(wrap)) return;
+    examIntoLegacy(wrap);
+  }
+  function examIntoLegacy(wrap) {
     if (!isTeacher()) {
       wrap.appendChild(el("div", "g8-soon", "إنشاء الاختبار للأستاذ فقط."));
       return;
@@ -1421,6 +1520,45 @@
       printBtn.addEventListener("click", function () {
         var picked = picker.boxes.filter(function (cb) { return cb.checked; });
         if (!picked.length) { toast("اختر درسًا واحدًا على الأقل"); return; }
+        /* الطباعة في نموذج تحضير المدرسة نفسه (المرفوع أو
+           المدمج كما العلوم)، لا ورقة عامة */
+        if (window.__LAB_PREP_HTML__) {
+          Promise.all(picked.map(function (cb) {
+            var key = (+cb.dataset.term + 1) + ":" + cb.dataset.door +
+              "." + (+cb.dataset.lesson + 1);
+            var vals0 = prepVals(null, key);
+            function box(k) {
+              var ed = prepEditGet(key, k);
+              return ed != null ? ed : (vals0[k] || []).join("\n");
+            }
+            var goals = box("goals");
+            var vals = {
+              "الأهداف": goals, "أهداف الدرس": goals,
+              "التمهيد": box("intro"), "المقدمة": box("intro"),
+              "المحتوى": box("show"), "محتوى الدرس": box("show"),
+              "العرض": box("show"), "التقويم": box("eval"),
+              "المادة": SUBJ[state.key].label, "الصف": "السابع",
+              "الفصل": "السابع", "العنوان": cb.dataset.title,
+              "التاريخ": new Date().toISOString().slice(0, 10),
+              "المدرسة": ""
+            };
+            goals.split("\n").filter(Boolean).forEach(function (g, i) {
+              vals["الهدف" + (i + 1)] = g;
+            });
+            return window.__LAB_PREP_HTML__(vals).then(function (h) {
+              return h ? "<div style=\"page-break-after:always\">" + h +
+                "</div>" : null;
+            });
+          })).then(function (parts) {
+            if (parts.every(Boolean)) {
+              printHtml("تحضير " + SUBJ[state.key].label,
+                parts.join(""));
+            } else toast("تعذر تجهيز طباعة النموذج");
+          }).catch(function (e) {
+            toast("تعذر تجهيز الطباعة: " + e.message);
+          });
+          return;
+        }
         var html = picked.map(function (cb) {
           var key = (+cb.dataset.term + 1) + ":" + cb.dataset.door + "." +
             (+cb.dataset.lesson + 1);
