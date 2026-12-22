@@ -853,14 +853,14 @@
       return new Blob([buf], { type: "audio/wav" });
     }
     var modelBusy = false;
-    function runModel(audio, label) {
+    function runModel(blob, label) {
       if (modelBusy) return;
       modelBusy = true;
       var t0 = Date.now();
       status.textContent = "الخادم يسمع " + label + " ويقارن بالآية… ثواني";
       fetch(MODEL_URL, { method: "POST",
-        headers: { "Content-Type": "audio/wav" },
-        body: encodeWav16k(audio) })
+        headers: { "Content-Type": blob.type || "audio/webm" },
+        body: blob })
       .then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           if (!r.ok) throw new Error(r.status === 429 ? "quota" : (j.error || r.status));
@@ -892,17 +892,44 @@
       }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
         modelStream = st; modelChunks = [];
-        modelRec = new MediaRecorder(st);
+        /* تسجيل مضغوط خفيف (opus 16kbps): الآية تمشي للخادم بعشرات
+           الكيلوبايت بدل WAV قريب الميغا، فالرفع ما عادش هو البطء. */
+        var mime = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus",
+                    "audio/mp4", "audio/webm"].filter(function (m) {
+          return window.MediaRecorder && MediaRecorder.isTypeSupported(m);
+        })[0];
+        try {
+          modelRec = new MediaRecorder(st,
+            mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : undefined);
+        } catch (e) { modelRec = new MediaRecorder(st); }
         modelRec.ondataavailable = function (e) { if (e.data.size) modelChunks.push(e.data); };
+        /* وقوف تلقائي بعد سكوت 2.5 ثانية من آخر كلام، حتى لا يمشي
+           صمت طويل للخادم ويطوّل الرد. */
+        var silTimer = null, heardSpeech = false, actx = null;
+        try {
+          var AC2 = window.AudioContext || window.webkitAudioContext;
+          actx = new AC2();
+          var an = actx.createAnalyser(); an.fftSize = 512;
+          actx.createMediaStreamSource(st).connect(an);
+          var bufA = new Uint8Array(an.fftSize);
+          silTimer = setInterval(function () {
+            an.getByteTimeDomainData(bufA);
+            var peak = 0;
+            for (var i = 0; i < bufA.length; i++)
+              peak = Math.max(peak, Math.abs(bufA[i] - 128));
+            if (peak > 12) { heardSpeech = true; modelRec._sil = 0; }
+            else if (heardSpeech && ++modelRec._sil >= 10 &&
+                     modelRec.state === "recording") modelRec.stop();
+          }, 250);
+        } catch (e) {}
         modelRec.onstop = function () {
           modelBtn.textContent = "سمّع بالنموذج القرآني";
+          if (silTimer) clearInterval(silTimer);
+          if (actx) { try { actx.close(); } catch (e) {} }
           st.getTracks().forEach(function (t) { t.stop(); });
-          var blob = new Blob(modelChunks, { type: modelRec.mimeType });
-          blob.arrayBuffer().then(decode16k).then(function (a) {
-            runModel(a, "تسميعك");
-          }).catch(function () {
-            status.textContent = "ما قدرناش نقرأ التسجيل؛ عاود مرة ثانية";
-          });
+          var blob = new Blob(modelChunks,
+            { type: modelRec.mimeType || mime || "audio/webm" });
+          runModel(blob, "تسميعك");
         };
         modelRec.start();
         modelBtn.textContent = "أوقف التسجيل وقارن";
@@ -930,9 +957,8 @@
       loadSurahAudio(data.surah, function (ok) {
         var clip = ok && (window.__QR8_AUDIO || {})[data.surah][verse.n];
         if (!clip) { status.textContent = "صوت الشيخ لهذه الآية قيد الإعداد"; return; }
-        fetch(clip).then(function (r) { return r.arrayBuffer(); })
-          .then(decode16k)
-          .then(function (a) { runModel(a, "صوت الشيخ في الآية " + verse.n); })
+        fetch(clip).then(function (r) { return r.blob(); })
+          .then(function (b) { runModel(b, "صوت الشيخ في الآية " + verse.n); })
           .catch(function () { status.textContent = "ما قدرناش نقرأ مقطع الشيخ"; });
       });
     }));
