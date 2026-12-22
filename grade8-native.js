@@ -2319,15 +2319,13 @@
     cards.forEach(function (df) {
       var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.appendChild(el("span", "lab-mlabel", df[1]));
-      /* التربية الإسلامية بلا صور إطلاقًا حتى في التحضير (قرار
-         عبدالله 2026-12-21): بطاقاتها نص فقط بلا صورة مصغرة،
-         والوظيفة كما هي. مادة القرآن الكريم لا تُمس. */
-      if (state.label !== "التربية الإسلامية") {
-        var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]));
-        th.innerHTML = thumb(df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" :
-          df[0] === "talqeen" ? "video" : df[0] === "tasmia" ? "act" : df[0]);
-        t.appendChild(th);
-      }
+      /* أيقونات تحت الدرس موحدة على العلوم وباقي المواد في كل
+         المواد بما فيها التربية الإسلامية (قرار عبدالله
+         2026-12-22): نفس البطاقات المصغرة ونفس خانات الأيقونات. */
+      var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" : df[0]));
+      th.innerHTML = thumb(df[0].indexOf("video") === 0 || df[0].indexOf("answers") === 0 ? "video" :
+        df[0] === "talqeen" ? "video" : df[0] === "tasmia" ? "act" : df[0]);
+      t.appendChild(th);
       t.addEventListener("click", function () { state.view = df[0]; state.slide = 0; state.zoom = 1; render(); });
       media.appendChild(t);
     });
@@ -2340,7 +2338,7 @@
      .concat(state.label === "الرياضيات" ? [["sol", "حلول التمارين", "a-green"]] : [])
      .forEach(function (df) {
       var t = el("button", "lab-act-btn " + df[2] + (state.view === df[0] ? " on" : "")); t.type = "button";
-      if (state.label !== "التربية الإسلامية") t.innerHTML = ICONS[df[0]];
+      t.innerHTML = ICONS[df[0]];
       t.appendChild(document.createTextNode(df[1]));
       t.addEventListener("click", function () { state.view = df[0]; render(); });
       actions.appendChild(t);
