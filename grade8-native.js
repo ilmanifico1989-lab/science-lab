@@ -1660,7 +1660,27 @@
       if (opts.length < 2) return { q: q, o: it.o || null };
       return { q: parts[0].trim(), o: opts };
     }
-    var bankItems = items.map(function (it) {
+    /* v177: عنصر مطابقة مركّب (تمرين صِل كامل) يُفكَّك لأزواج
+       مصطلح/معنى لعمودي الامتحان، وما لا يُفكَّك يُستبعد من البنك */
+    function splitMatch(q, a) {
+      var lines = String(q || "").split("\n").slice(1), rows = [], defs = {};
+      lines.forEach(function (ln) {
+        var m = ln.match(/^\s*\d+\)\s*(.+?)\s{2,}\(([أبجدهوabcd])\)\s*(.+)$/);
+        if (m) { rows.push(m[1].trim()); defs[m[2]] = m[3].trim(); }
+      });
+      if (rows.length < 2) return null;
+      var ans = {}, re = /(\d+)\s*[–-]\s*([أبجدهوabcd])\s*\(/g, mm;
+      while ((mm = re.exec(String(a || "")))) ans[+mm[1]] = mm[2];
+      var pairs = [];
+      for (var i = 0; i < rows.length; i++) {
+        var d = defs[ans[i + 1]];
+        if (!d) return null;
+        pairs.push({ a: rows[i], b: d });
+      }
+      return pairs;
+    }
+    var bankItems = [];
+    items.forEach(function (it) {
       var t = String(it.type || "أسئلة");
       var id = idOfType[t] || "x0";
       var out = { typeId: id,
@@ -1676,10 +1696,20 @@
         out.a = ai >= 0 ? ai : 0;
         if (!out.o.length) { out.o = [String(it.a || "")]; out.a = 0; }
       } else if (id === "match") {
+        var prs = splitMatch(it.q, it.a);
+        if (prs) {
+          prs.forEach(function (pr) {
+            bankItems.push(Object.assign({}, out,
+              { q: pr.a, a: pr.a, b: pr.b, k: pr.b }));
+          });
+          return;
+        }
+        if (String(it.q || "").length > 80 ||
+            /\n|صِل كل|صل كل/.test(String(it.q || ""))) return;
         out.a = String(it.q || "");
         out.b = String(it.a || "");
       }
-      return out;
+      bankItems.push(out);
     });
     /* ترحيل اختيار الدروس والترويسة من الشاشة السابقة مرة واحدة */
     try {
