@@ -1382,8 +1382,8 @@
     var items = bank(key);
     var sheet = openOverlay("إنشاء اختبار من البنك — " + LABEL[key]);
     sheet.appendChild(el("p", "qb8-sub",
-      "اختر الأبواب والدروس والأنواع، وعدد الأسئلة ودرجة كل سؤال، " +
-      "ثم ولّد اختبارًا قابلًا للطباعة مع نسخة إجابات منفصلة."));
+      "اختر بالباب بالدرس نفس العلوم بالضبط، ثم ضلّل على أنواع الأسئلة " +
+      "اللي تبيها من بنك المادة وحدّد كم فقرة من كل نوع؛ النوع اللي ما تضلّلش عليه ما يكونش فيه سؤال."));
     if (!items.length) {
       sheet.appendChild(el("div", "qb8-soon",
         "أسئلة بنك هذه المادة قيد الإعداد، ولا اختبار منها بعد."));
@@ -1448,9 +1448,47 @@
     var picker = hierarchicalPicker(items, function (it) {
       return it._term + ":" + it._doorId + "." + it._lessonNum; }, true);
     sheet.appendChild(picker.node);
-    sheet.appendChild(el("div", "qb8-label", "أنواع الأسئلة"));
-    var typeGroup = typeChips(items);
-    sheet.appendChild(typeGroup.node);
+    sheet.appendChild(el("div", "qb8-label",
+      "اختر أنواع الأسئلة (يُبنى الامتحان من الأنواع المختارة فقط) وعدد الفقرات"));
+    /* نفس آلية العلوم بالضبط (عبدالله 2026-12-22): كل صيغ بنك
+       المادة وخصوصيتها خيارات، الأستاذ يضلّل على النوع ويختار كم
+       فقرة، ولو ما ضلّلش عليه ما يكونش فيه سؤال من النوع هذا. */
+    var typeRows = types.map(function (t) {
+      var row = el("div");
+      row.style.cssText = "display:flex;align-items:center;gap:8px;" +
+        "flex-wrap:wrap;margin-bottom:6px";
+      var lab = el("label");
+      lab.style.cssText = "min-width:170px;display:inline-flex;gap:6px;align-items:center";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = ["صح أو خطأ", "أكمل", "إكمال", "اختيار من متعدد",
+        "مطابقة", "تعريف", "إعراب", "تعليل", "مسألة",
+        "Grammar in use"].indexOf(t) >= 0;
+      cb.dataset.type = t;
+      lab.appendChild(cb);
+      lab.appendChild(el("span", null, t));
+      row.appendChild(lab);
+      row.appendChild(el("span", null, "عدد الفقرات:"));
+      var num = document.createElement("input");
+      num.type = "number"; num.min = "1"; num.step = "1"; num.value = "2";
+      num.inputMode = "numeric";
+      num.style.cssText = "font:inherit;padding:6px;border-radius:8px;" +
+        "border:1px solid #c6d2e3;width:70px";
+      num.disabled = !cb.checked;
+      row.appendChild(num);
+      var avail = el("span");
+      avail.style.cssText = "color:#4a5b73;font-size:13px";
+      row.appendChild(avail);
+      cb.addEventListener("change", function () {
+        num.disabled = !cb.checked; refresh();
+      });
+      num.addEventListener("input", refresh);
+      return { type: t, cb: cb, num: num, avail: avail, node: row };
+    });
+    typeRows.forEach(function (r) { sheet.appendChild(r.node); });
+    var typeGroup = { node: sheet, values: function () {
+      return typeRows.filter(function (r) { return r.cb.checked; })
+        .map(function (r) { return r.type; }); } };
 
     var fields = el("div", "qb8-fields");
     function field(label, value, min) {
@@ -1466,7 +1504,6 @@
       fields.appendChild(wrap);
       return input;
     }
-    var countInput = field("عدد الأسئلة", Math.min(10, items.length), 1);
     var pointsInput = field("درجة كل سؤال", 1, 1);
     sheet.appendChild(fields);
     var titleWrap = el("div", "qb8-field");
@@ -1486,43 +1523,59 @@
     var result = el("div");
     sheet.appendChild(result);
 
-    function pool() {
-      var ls = picker.boxes.filter(function (cb) { return cb.checked; })
+    function selectedLessons() {
+      return picker.boxes.filter(function (cb) { return cb.checked; })
         .map(function (cb) { return cb.dataset.lesson; });
-      var ts = typeGroup.values();
+    }
+    function poolOf(t) {
+      var ls = selectedLessons();
       return items.filter(function (it) {
         return ls.indexOf(it._term + ":" + it._doorId + "." +
             it._lessonNum) >= 0 &&
-          ts.indexOf(String(it.type || "أسئلة")) >= 0;
+          String(it.type || "أسئلة") === t;
       });
     }
-    function refresh() {
-      var p = pool();
-      var want = Math.max(1, parseInt(countInput.value, 10) || 1);
-      var points = Math.max(1, parseInt(pointsInput.value, 10) || 1);
-      note.className = "qb8-note" + (p.length ? "" : " err");
-      note.textContent = p.length ?
-        "المتاح من اختيارك: " + p.length + " سؤالًا. سيُولَّد " +
-          Math.min(want, p.length) + " سؤالًا × " + points +
-          " = " + Math.min(want, p.length) * points + " درجة." +
-          (want > p.length ? " (طلبت أكثر من المتاح، فيؤخذ المتاح كله.)" : "") :
-        "لا أسئلة مطابقة لاختيارك؛ وسّع الأبواب أو الدروس أو الأنواع.";
-      genBtn.disabled = !p.length;
+    function plan() {
+      return typeRows.filter(function (r) { return r.cb.checked; })
+        .map(function (r) {
+          var av = poolOf(r.type).length;
+          var want = Math.max(1, parseInt(r.num.value, 10) || 1);
+          return { type: r.type, avail: av, want: want,
+            take: Math.min(want, av) };
+        });
     }
-    [picker, typeGroup].forEach(function (g) {
-      g.node.addEventListener("change", refresh);
-    });
-    countInput.addEventListener("input", refresh);
+    function refresh() {
+      typeRows.forEach(function (r) {
+        var av = poolOf(r.type).length;
+        r.avail.textContent = av ? "المتاح: " + av :
+          "لا توجد أسئلة من هذا النوع في الدروس المختارة";
+        r.avail.style.color = av ? "#4a5b73" : "#b04a4a";
+      });
+      var pl = plan();
+      var totalQ = pl.reduce(function (a, x) { return a + x.take; }, 0);
+      var points = Math.max(1, parseInt(pointsInput.value, 10) || 1);
+      note.className = "qb8-note" + (totalQ ? "" : " err");
+      note.textContent = totalQ ?
+        "سيُولَّد " + totalQ + " سؤالًا (" +
+          pl.filter(function (x) { return x.take; }).map(function (x) {
+            return x.type + ": " + x.take + " فقرة"; }).join("، ") +
+          ") × " + points + " = " + totalQ * points + " درجة." :
+        "لا أسئلة مطابقة لاختيارك؛ ضلّل على نوع واختر أبوابًا ودروسًا.";
+      genBtn.disabled = !totalQ;
+    }
+    picker.node.addEventListener("change", refresh);
     pointsInput.addEventListener("input", refresh);
     refresh();
 
     genBtn.addEventListener("click", function () {
-      var p = pool();
-      if (!p.length) { refresh(); return; }
-      var want = Math.max(1, parseInt(countInput.value, 10) || 1);
+      var pl = plan();
       var points = Math.max(1, parseInt(pointsInput.value, 10) || 1);
       var title = titleInput.value.trim() || ("اختبار " + LABEL[key]);
-      var picked = pickBalanced(p, want, typesOf(p));
+      var picked = [];
+      pl.forEach(function (x) {
+        picked = picked.concat(shuffle(poolOf(x.type)).slice(0, x.take));
+      });
+      if (!picked.length) { refresh(); return; }
       result.innerHTML = "";
       result.appendChild(el("div", "qb8-label",
         "الاختبار المولَّد (" + picked.length + " سؤالًا، الدرجة الكلية " +
