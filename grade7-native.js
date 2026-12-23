@@ -5,16 +5,48 @@
    وبنك أسئلة تحت الدرس، تدريب عام وإنشاء اختبار للأستاذ.
    علوم سابع 79 درسًا بمحاكاتها وفيديو/عروض الدروس القديمة المطابقة،
    وإسلامية سابع 25 موضوعًا بلا صور إطلاقًا وبلا محاكاة.
+   v179: فتحت رياضيات/عربي/إنجليزية/جغرافيا/تاريخ/حاسوب سابع
+   بأبوابها ودروسها من تقسيم الأسابيع الوزاري، ودروسها موسومة
+   «قيد الإعداد» بصدق وبنكها فارغ حتى تُخدم تحضيراتها وعروضها؛
+   والقرآن مدخل «قيد الإعداد» فقط لأن كتابه ناقص (نوح فقط،
+   والمعارج والحاقة غائبتان) ولا تقسيم وزاريًا له، والوطنية
+   خارج الخدمة فلا مدخل لها.
    لا يمس علوم/مواد الثامن ولا علوم سابع القديمة في الرئيسية. */
 (function () {
   "use strict";
   var ORD = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس",
     "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
+  /* ترتيب الشريط وألوانه وأيقوناته نفس شريط مواد الثامن */
+  function sIco(p) {
+    return '<svg class="ui-ic mono" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
+  }
   var SUBJ = {
     science: { label: "العلوم", hint: "79 درسًا — فصلان", c: "#0e7c86", bg: "#d9f2f0",
-      data: function () { return window.__SC7; }, islamic: false },
+      data: function () { return window.__SC7; }, islamic: false,
+      icon: sIco('<path d="M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/>') },
+    math: { label: "الرياضيات", hint: "75 درسًا — قيد الإعداد", c: "#12808a", bg: "#dff3f1",
+      data: function () { return window.__MA7; }, islamic: false,
+      icon: sIco('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>') },
+    arabic: { label: "اللغة العربية", hint: "51 موضوعًا — قيد الإعداد", c: "#177f7a", bg: "#e0f3ec",
+      data: function () { return window.__AR7; }, islamic: false,
+      icon: sIco('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>') },
+    english: { label: "اللغة الإنجليزية", hint: "34 درسًا — قيد الإعداد", c: "#d84f7e", bg: "#fde3ec",
+      data: function () { return window.__EN7; }, islamic: false,
+      icon: sIco('<path d="M4 5h9M8.5 3v2c0 4-2.5 7.5-5.5 9.5M5.5 8.5c1.8 3 4.8 5.5 8 6.5M13 21l4.5-10L22 21M14.8 17h5.4"/>') },
     islamic: { label: "التربية الإسلامية", hint: "25 موضوعًا — فصلان", c: "#1d9e6c", bg: "#dcf5e7",
-      data: function () { return window.__IS7; }, islamic: true }
+      data: function () { return window.__IS7; }, islamic: true },
+    history: { label: "التاريخ", hint: "30 موضوعًا — قيد الإعداد", c: "#a86a2c", bg: "#f6e8d5",
+      data: function () { return window.__HI7; }, islamic: false,
+      icon: sIco('<path d="M4 21h16M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M3 12l9-7 9 7z"/>') },
+    geography: { label: "الجغرافيا", hint: "45 موضوعًا — قيد الإعداد", c: "#3d8b37", bg: "#e2f3dc",
+      data: function () { return window.__GE7; }, islamic: false,
+      icon: sIco('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>') },
+    computer: { label: "الحاسوب", hint: "11 درسًا — قيد الإعداد", c: "#2f6bf0", bg: "#ddeafd",
+      data: function () { return window.__CO7; }, islamic: false,
+      icon: sIco('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 20h19"/>') },
+    quran: { label: "القرآن الكريم", hint: "قيد الإعداد — الكتاب ناقص", c: "#0f766e", bg: "#d7f0ec",
+      data: function () { return null; }, islamic: false, soon: true,
+      icon: sIco('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13M8 9.5h1.5M14.5 9.5H16"/>') }
   };
 
   /* تنويع بنك سابع (عبدالله 2026-12-21): صِل وعرّف وصح أو خطأ
@@ -189,12 +221,12 @@
   var row = el("div", "ds-strip-row");
   Object.keys(SUBJ).forEach(function (key) {
     var s = SUBJ[key];
-    var b = el("button", "g7-subj");
+    var b = el("button", "g7-subj" + (s.soon ? " soon" : ""));
     b.type = "button"; b.dataset.g7 = key;
     b.style.setProperty("--sc", s.c); b.style.setProperty("--sbg", s.bg);
     /* الإسلامية بلا صور إطلاقًا: زرها نص فقط */
     if (!s.islamic) {
-      var ic = el("span", "g7-subj-ic"); ic.innerHTML = ICONS.act; b.appendChild(ic);
+      var ic = el("span", "g7-subj-ic"); ic.innerHTML = s.icon || ICONS.act; b.appendChild(ic);
     }
     b.appendChild(el("b", null, s.label));
     b.appendChild(el("small", null, s.hint));
@@ -307,7 +339,9 @@
     var box = el("div", "g8-done-banner");
     function paint() {
       var c = doneCheck(lc);
-      box.textContent = c.complete ?
+      box.textContent = !(c.actN + c.bankN) ?
+        "نشاطات الدرس وبنك أسئلته قيد الإعداد." :
+        c.complete ?
         "أحسنت، ما شاء الله — أكملت الدرس بنسبة " + c.pct + "%، أنت مؤهل للانتقال إلى الدرس التالي." :
         "لإكمال الدرس يلزم 80% صحيحة: نشاطات " + c.actDone + " من " + c.actN +
         " • أسئلة بنك " + c.bankDone + " من " + c.bankN + " • نسبتك الآن " + c.pct + "%.";
@@ -339,7 +373,9 @@
       slide: 0, tree: false, train: null, exam: null };
     panel = el("section", "g8-panel g7-panel");
     /* وسم لا يطابق مفاتيح بنك ثامن حتى لا يحقن أسئلته في سابع */
-    panel.setAttribute("aria-label", key === "science" ? "علوم الصف السابع" : "إسلامية الصف السابع");
+    panel.setAttribute("aria-label", key === "science" ? "علوم الصف السابع" :
+      key === "islamic" ? "إسلامية الصف السابع" :
+      SUBJ[key].label + " — الصف السابع");
     panel.style.setProperty("--g8c", SUBJ[key].c);
     strip.insertAdjacentElement("afterend", panel);
     var cols = document.querySelector(".lab-cols");
@@ -410,8 +446,11 @@
     var items = SUBJ[state.key].islamic ?
       [[String(lessons), "موضوعًا في هذا الفصل"], [String(doors.length), "أبواب"],
        [String(bank), "سؤالًا في البنك"], ["بلا صور", "نص فقط"]] :
+      sims > 0 ?
       [[String(lessons), "درسًا في هذا الفصل"], [String(doors.length), "أبواب"],
-       [String(sims), "تجربة محاكاة"], [String(bank), "سؤالًا في البنك"]];
+       [String(sims), "تجربة محاكاة"], [String(bank), "سؤالًا في البنك"]] :
+      [[String(lessons), "درسًا في هذا الفصل"], [String(doors.length), "أبواب"],
+       [String(decks), "عرضًا تقديميًا"], [String(bank), "سؤالًا في البنك"]];
     items.forEach(function (it) {
       var c = el("div", "hd-stat");
       if (SUBJ[state.key].islamic) c.setAttribute("data-ds-stat", "1");
@@ -756,6 +795,10 @@
     box.setAttribute("aria-label", "بنك أسئلة الدرس");
     box.appendChild(el("h3", null, "بنك أسئلة الدرس — " + (lc.bank || []).length + " سؤالًا"));
     var banner = doneBanner(lc); box.appendChild(banner);
+    if (!(lc.bank || []).length) {
+      box.appendChild(el("div", "g8-soon", "بنك أسئلة الدرس قيد الإعداد"));
+      return box;
+    }
     var types = orderedTypes(lc.bank || []);
     var chips = el("div", "g7-chips");
     var listWrap = el("div");
@@ -903,6 +946,10 @@
         });
         return st;
       }
+      if (!(lc.bank || []).length) {
+        st.appendChild(el("div", "g8-soon", "النشاط التفاعلي قيد الإعداد"));
+        return st;
+      }
       st.appendChild(el("h3", "g8-vtitle", "نشاط تفاعلي من بنك درسك: أجب ثم أظهر الإجابة وقارن"));
       (lc.bank || []).slice(0, 8).forEach(function (b, i) {
         st.appendChild(revealCard(b, i, "act", banner));
@@ -996,6 +1043,10 @@
       return st;
     }
     if (state.view === "practical") {
+      if (!(lc.bank || []).length && !(lc.goals || []).length && !lc.sim) {
+        st.appendChild(el("div", "g8-soon", "النشاط العملي قيد الإعداد"));
+        return st;
+      }
       var tasks = [];
       if (!isl && lc.sim) tasks.unshift("نفّذ محاكاة الدرس من خانة «نشاط تفاعلي» خطوة خطوة حتى إتمامها.");
       (lc.goals || []).forEach(function (g) {
@@ -1032,6 +1083,13 @@
         (lc.bank || []).filter(function (b) { return b.a; })
           .slice(0, Math.max(0, 10 - pool2.length)) : [];
       if (!pool2.length && !open.length) {
+        if (!(lc.bank || []).length) {
+          st.appendChild(el("div", "g8-soon",
+            (state.view === "game" ? "اللعبة التعليمية" :
+             state.view === "review" ? "لعبة المراجعة" : "اختبار الدرس") +
+            " قيد الإعداد"));
+          return st;
+        }
         st.appendChild(el("h3", "g8-vtitle",
           state.view === "game" ? "لعبة أسئلة درسك: أجب ثم أظهر الإجابة وقارن" :
           state.view === "review" ? "راجع درسك: أجب ثم أظهر الإجابة وقارن" :
@@ -1228,7 +1286,8 @@
         window.__QB8_UI.openTeamGame(
           state.key === "islamic" ? "islamic7" : "science7");
     });
-    wrap.appendChild(gameBtn);
+    /* لعبة الفرق من بنك المادة: لا زر لها وبنك المادة فارغ */
+    if (allBankAll().length) wrap.appendChild(gameBtn);
     var picker = lessonPicker(true);
     wrap.appendChild(picker.wrap);
     var all = allBankAll(), types = orderedTypes(all), typeBoxes = [];
@@ -1410,6 +1469,11 @@
   function examInto(wrap) {
     if (!isTeacher()) {
       wrap.appendChild(el("div", "g8-soon", "إنشاء الاختبار للأستاذ فقط."));
+      return;
+    }
+    if (!allBankAll().length) {
+      wrap.appendChild(el("div", "g8-soon",
+        "إنشاء الاختبار قيد الإعداد: بنك أسئلة المادة فارغ حتى تُخدم دروسها."));
       return;
     }
     if (examIntoScienceCopy(wrap)) return;
@@ -1647,7 +1711,7 @@
   }
   function renderTree() {
     var old = document.querySelector(".g7-tree-wrap"); if (old) old.remove();
-    if (!state.tree) return;
+    if (!state.tree || SUBJ[state.key].soon) return;
     var wrap = el("div", "g7-tree-wrap g8-tree-wrap");
     var tree = el("div", "g7-tree");
     var close = el("button", "lab-btn g8-tree-close", "إغلاق قائمة الدروس"); close.type = "button";
@@ -1673,9 +1737,27 @@
       if (e.target === wrap) { state.tree = false; render(); } });
     document.body.appendChild(wrap);
   }
+  /* مدخل «قيد الإعداد» فقط (القرآن: كتاب ناقص ولا تقسيم وزاريًا) */
+  function renderSoon() {
+    panel.innerHTML = "";
+    var h = el("section", "hd-hero g8-hero");
+    var t = el("div");
+    t.appendChild(el("small", null, "مرحبًا بك في"));
+    t.appendChild(el("h1", null, SUBJ[state.key].label));
+    var chips = el("div", "hd-chips");
+    chips.appendChild(el("button", "hd-chip on", "الصف السابع"));
+    t.appendChild(chips);
+    h.appendChild(t);
+    panel.appendChild(h);
+    panel.appendChild(el("div", "g8-soon",
+      "المادة قيد الإعداد: كتاب القرآن الكريم للصف السابع ناقص عندنا " +
+      "(سورة نوح فقط، وسورتا المعارج والحاقة غائبتان) ولا يوجد تقسيم " +
+      "وزاري لدروسه، فلا تُفتح دروسه حتى تكتمل صفحات الكتاب."));
+  }
   function render() {
     if (!panel || !state) return;
     document.documentElement.classList.toggle("g8-tool", !!state.view);
+    if (SUBJ[state.key].soon) { renderSoon(); renderTree(); return; }
     panel.innerHTML = "";
     panel.appendChild(hero());
     if (!state.door && !state.view) panel.appendChild(statsBar());
@@ -1706,6 +1788,7 @@
     var nav = e.target.closest(".lab-nav button");
     if (!nav || nav.classList.contains("ui-more")) return;
     if (["الرئيسية", "الدروس", "الأنشطة", "تدريب"].indexOf(label) < 0) return;
+    if (SUBJ[state.key].soon) return; /* مدخل قيد الإعداد لا دروس له */
     e.preventDefault(); e.stopPropagation();
     document.body.classList.remove("ui-sheet-open");
     if (label === "الرئيسية") {
