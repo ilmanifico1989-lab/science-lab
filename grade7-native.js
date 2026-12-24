@@ -27,7 +27,7 @@
     math: { label: "الرياضيات", hint: "75 درسًا — قيد الإعداد", c: "#12808a", bg: "#dff3f1",
       data: function () { return window.__MA7; }, islamic: false,
       icon: sIco('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>') },
-    arabic: { label: "اللغة العربية", hint: "51 موضوعًا — قيد الإعداد", c: "#177f7a", bg: "#e0f3ec",
+    arabic: { label: "اللغة العربية", hint: "51 موضوعًا — فصلان", c: "#177f7a", bg: "#e0f3ec",
       data: function () { return window.__AR7; }, islamic: false,
       icon: sIco('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>') },
     english: { label: "اللغة الإنجليزية", hint: "34 درسًا — فصلان", c: "#d84f7e", bg: "#fde3ec",
