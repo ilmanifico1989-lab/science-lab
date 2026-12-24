@@ -1801,4 +1801,71 @@
       render(); window.scrollTo(0, 0);
     }
   }, true);
+
+  /* ---------- v184: طريق الرئيسية لعلوم سابع فصل ثاني ----------
+     عبدالله يدخل من الرئيسية: الصف السابع + الفصل الثاني، فتفتح
+     علوم سابع القديمة في الحزمة الرئيسية (17 درسًا مدمجًا، فيديو
+     قصير وعرض قديم وبلا أهداف/تمهيد)، بينما البناء الجديد كله
+     (45 درسًا، أهداف وتمهيد وعروض Canva وفيديوات أطول) في لوحة
+     مواد سابع. نحوّل طريقه نفسه إلى اللوحة الجديدة فصلًا ثانيًا. */
+  function mainChipOn(text) {
+    var chips = document.querySelectorAll(".hd-chip.on");
+    for (var i = 0; i < chips.length; i++) {
+      if (chips[i].closest(".g7-panel,.g8-panel,.g7-strip,.ds-strip")) continue;
+      if (chips[i].textContent.trim() === text) return true;
+    }
+    return false;
+  }
+  function openScienceTerm2(doorIdx) {
+    mount("science");
+    state.term = 1; state.view = null; state.train = null; state.exam = null;
+    if (doorIdx != null && SUBJ.science.data().terms[1][doorIdx]) {
+      state.door = SUBJ.science.data().terms[1][doorIdx];
+      state.lesson = 0;
+    } else { state.door = null; state.lesson = null; }
+    render(); window.scrollTo(0, 0);
+  }
+  document.addEventListener("click", function (e) {
+    if (state) return; /* لوحة مواد مفتوحة: لا اعتراض */
+    if (e.target.closest(".g7-strip,.ds-strip,.g8-panel")) return;
+    var chip = e.target.closest(".hd-chip");
+    if (chip) {
+      var t = chip.textContent.trim();
+      if ((t === "الفصل الثاني" && mainChipOn("الصف السابع")) ||
+          (t === "الصف السابع" && mainChipOn("الفصل الثاني"))) {
+        e.preventDefault(); e.stopPropagation();
+        openScienceTerm2(null);
+      }
+      return;
+    }
+    if (mainChipOn("الصف السابع") && mainChipOn("الفصل الثاني")) {
+      var door = e.target.closest(".hd-ch");
+      if (door) {
+        var doors = [...document.querySelectorAll(".hd-ch")].filter(function (b) {
+          return !b.closest(".g7-panel,.g8-panel");
+        });
+        e.preventDefault(); e.stopPropagation();
+        openScienceTerm2(doors.indexOf(door));
+        return;
+      }
+      var go = e.target.closest(".hd-go");
+      if (go) {
+        e.preventDefault(); e.stopPropagation();
+        openScienceTerm2(0);
+      }
+    }
+  }, true);
+  /* رابط مباشر: ?g7s2=1 يفتح علوم سابع فصل ثاني الجديدة بعد الدخول */
+  if (/[?&]g7s2=1/.test(location.search)) {
+    var g7s2Tries = 0;
+    var g7s2Timer = setInterval(function () {
+      g7s2Tries++;
+      var role = "";
+      try { role = sessionStorage.getItem("lab-role.v1") || ""; } catch (e) {}
+      if (role && !document.querySelector(".lg")) {
+        clearInterval(g7s2Timer);
+        if (!state) openScienceTerm2(null);
+      } else if (g7s2Tries > 120) clearInterval(g7s2Timer);
+    }, 500);
+  }
 })();
