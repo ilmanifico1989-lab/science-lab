@@ -676,11 +676,11 @@
         "padding:10px 12px;font:inherit;font-weight:800;color:#1a2b45;" +
         "cursor:pointer;text-align:right;touch-action:manipulation";
       var lab = el("span", null, it[1]); lab.style.flex = "1";
-      var arrow = el("span", null, idx === 0 ? "▲" : "▼");
+      var arrow = el("span", null, "▲"); /* الخانات الأربع مفتوحة ظاهرة (عبدالله: الأهداف والتمهيد ما لقاهمش مطويين) */
       btn.appendChild(lab); btn.appendChild(arrow);
-      btn.setAttribute("aria-expanded", idx === 0 ? "true" : "false");
+      btn.setAttribute("aria-expanded", "true");
       var body = el("div", "g8-prep-body");
-      body.style.cssText = "padding:10px 6px" + (idx === 0 ? "" : ";display:none");
+      body.style.cssText = "padding:10px 6px";
       var edited = prepEditGet(lessonKey(), it[0]);
       var lines = edited != null ? edited.split("\n").filter(Boolean) : vals[it[0]];
       if (edited != null) {
@@ -747,19 +747,11 @@
         toast("استُعيد أصل الخانة"); render();
       });
       btn.addEventListener("click", function () {
+        /* طي/فتح هذه الخانة وحدها، لا إغلاق باقي الخانات */
         var open = body.style.display !== "none";
-        grid.querySelectorAll(".g8-prep-body").forEach(function (b) {
-          b.style.display = "none"; });
-        grid.querySelectorAll(":scope > div > button").forEach(function (b) {
-          b.setAttribute("aria-expanded", "false");
-          b.lastChild.textContent = "▼"; });
-        if (!open) {
-          body.style.display = "";
-          btn.setAttribute("aria-expanded", "true"); arrow.textContent = "▲";
-          setTimeout(function () {
-            btn.scrollIntoView({ behavior: "smooth", block: "start" });
-          }, 60);
-        }
+        body.style.display = open ? "none" : "";
+        btn.setAttribute("aria-expanded", open ? "false" : "true");
+        arrow.textContent = open ? "▼" : "▲";
       });
       wrap.appendChild(btn); wrap.appendChild(body);
       grid.appendChild(wrap);
