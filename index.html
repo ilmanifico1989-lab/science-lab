@@ -6,7 +6,7 @@
 <title>مختبر العلوم</title>
 <meta name="description" content="مختبر العلوم، الصف السابع، الفصل الدراسي الأول">
 <meta name="theme-color" content="#16355f">
-<meta name="lab-version" content="v188">
+<meta name="lab-version" content="v189">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -69,7 +69,7 @@ html[data-tab="7"] .lab{--t1:#cfdcf2;--t2:#e0e8f6}
 <script src="grade7/computer7-data.js?v=2"></script>
 <script src="grade7-native.js?v=16"></script>
 <script src="lab-back.js?v=3"></script>
-<script>(function(){try{var VER='v188';var meta=document.querySelector('meta[name=lab-version]');if(meta&&meta.content)VER=meta.content;
+<script>(function(){try{var VER='v189';var meta=document.querySelector('meta[name=lab-version]');if(meta&&meta.content)VER=meta.content;
 function reloadOnce(tag){try{var k='lab-upd-'+tag,t=+(sessionStorage.getItem(k)||0);if(Date.now()-t<60000)return;sessionStorage.setItem(k,String(Date.now()))}catch(e){}
 try{var u=new URL(location.href);u.searchParams.set('u',tag);location.replace(u.toString())}catch(e){location.reload()}}
 function versionCheck(){try{fetch('./sw.js?chk='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){var m=t.match(/science-lab-(v\d+)/);if(m&&m[1]!==VER)reloadOnce(m[1])}).catch(function(){})}catch(e){}}

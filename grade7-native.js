@@ -24,7 +24,7 @@
     science: { label: "العلوم", hint: "79 درسًا — فصلان", c: "#0e7c86", bg: "#d9f2f0",
       data: function () { return window.__SC7; }, islamic: false,
       icon: sIco('<path d="M9 3h6M10 3v6l-5 9.2A2 2 0 0 0 6.8 21h10.4a2 2 0 0 0 1.8-2.8L14 9V3"/><path d="M7.5 15h9"/>') },
-    math: { label: "الرياضيات", hint: "75 درسًا — قيد الإعداد", c: "#12808a", bg: "#dff3f1",
+    math: { label: "الرياضيات", hint: "75 درسًا — فصلان", c: "#12808a", bg: "#dff3f1",
       data: function () { return window.__MA7; }, islamic: false,
       icon: sIco('<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01"/>') },
     arabic: { label: "اللغة العربية", hint: "51 موضوعًا — فصلان", c: "#177f7a", bg: "#e0f3ec",
