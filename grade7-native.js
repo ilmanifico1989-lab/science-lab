@@ -839,7 +839,7 @@
     var lmain = el("div", "lab-lmain");
     lgrid.appendChild(lmain); body.appendChild(lgrid);
     if (!state.view) {
-      if (isTeacher()) lmain.appendChild(prepBox(lc));
+      lmain.appendChild(prepBox(lc)); /* التحضير ظاهر دائمًا مفتوحًا: عبدالله ما لقاش الأهداف والتمهيد */
       var secs = el("div", "lab-sections");
       if (isl) secs.setAttribute("data-ds-sec", "1"); /* إسلامية بلا أيقونات */
       (lc.sections || []).forEach(function (s, i) {
