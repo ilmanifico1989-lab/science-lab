@@ -30,7 +30,7 @@
     arabic: { label: "اللغة العربية", hint: "51 موضوعًا — قيد الإعداد", c: "#177f7a", bg: "#e0f3ec",
       data: function () { return window.__AR7; }, islamic: false,
       icon: sIco('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13"/>') },
-    english: { label: "اللغة الإنجليزية", hint: "34 درسًا — قيد الإعداد", c: "#d84f7e", bg: "#fde3ec",
+    english: { label: "اللغة الإنجليزية", hint: "34 درسًا — فصلان", c: "#d84f7e", bg: "#fde3ec",
       data: function () { return window.__EN7; }, islamic: false,
       icon: sIco('<path d="M4 5h9M8.5 3v2c0 4-2.5 7.5-5.5 9.5M5.5 8.5c1.8 3 4.8 5.5 8 6.5M13 21l4.5-10L22 21M14.8 17h5.4"/>') },
     islamic: { label: "التربية الإسلامية", hint: "25 موضوعًا — فصلان", c: "#1d9e6c", bg: "#dcf5e7",
