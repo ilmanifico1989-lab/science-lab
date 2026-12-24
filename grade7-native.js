@@ -44,8 +44,8 @@
     computer: { label: "الحاسوب", hint: "11 درسًا — قيد الإعداد", c: "#2f6bf0", bg: "#ddeafd",
       data: function () { return window.__CO7; }, islamic: false,
       icon: sIco('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 20h19"/>') },
-    quran: { label: "القرآن الكريم", hint: "قيد الإعداد — الكتاب ناقص", c: "#0f766e", bg: "#d7f0ec",
-      data: function () { return null; }, islamic: false, soon: true,
+    quran: { label: "القرآن الكريم", hint: "سورة نوح — تلقين وتسميع", c: "#0f766e", bg: "#d7f0ec",
+      data: function () { return window.__QR7; }, islamic: false,
       icon: sIco('<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13C17 4 14 4.5 12 6z"/><path d="M12 6v13M8 9.5h1.5M14.5 9.5H16"/>') }
   };
 
@@ -636,7 +636,7 @@
   }
 
   /* ---------- الدرس ---------- */
-  var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو تعليمي",
+  var VIEWS = { act: "نشاط تفاعلي", slides: "عرض تقديمي", video: "فيديو تعليمي", talqeen: "تلقين القرآن", tasmia: "تسميع القرآن",
     summary: "ملخص الدرس", map: "خريطة مفاهيم", ex: "مثال محلول",
     bank: "أسئلة وتدريبات", practical: "نشاط عملي", game: "لعبة تعليمية",
     review: "لعبة مراجعة", test: "اختبار الدرس",
@@ -839,6 +839,9 @@
     var lmain = el("div", "lab-lmain");
     lgrid.appendChild(lmain); body.appendChild(lgrid);
     if (!state.view) {
+      if (lc.img) { var qim = document.createElement("img"); qim.src = lc.img; qim.alt = lc.title || "";
+        qim.style.cssText = "width:100%;border-radius:14px;display:block;margin:0 0 12px;aspect-ratio:16/9;object-fit:cover";
+        lmain.appendChild(qim); }
       lmain.appendChild(prepBox(lc)); /* التحضير ظاهر دائمًا مفتوحًا: عبدالله ما لقاش الأهداف والتمهيد */
       var secs = el("div", "lab-sections");
       if (isl) secs.setAttribute("data-ds-sec", "1"); /* إسلامية بلا أيقونات */
@@ -871,13 +874,15 @@
     }
     sec.appendChild(body);
     var media = el("div", "lab-media");
-    [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]]
+    var mediaCards = [["act", "نشاط تفاعلي"], ["slides", "عرض تقديمي"], ["video", "فيديو تعليمي"]];
+    if (lc.quran) mediaCards = [["talqeen", "تلقين القرآن"], ["tasmia", "تسميع القرآن"]].concat(mediaCards);
+    mediaCards
     .forEach(function (df) {
       var t = el("button", "lab-mcard" + (state.view === df[0] ? " on" : "")); t.type = "button";
       t.appendChild(el("span", "lab-mlabel", df[1]));
       if (!isl) {
-        var th = el("div", "lab-th " + (df[0] === "act" ? "exp" : df[0]));
-        th.innerHTML = thumb(df[0]);
+        var th = el("div", "lab-th " + (df[0] === "act" || df[0] === "tasmia" ? "exp" : df[0] === "talqeen" ? "video" : df[0]));
+        th.innerHTML = thumb(df[0] === "talqeen" ? "video" : df[0] === "tasmia" ? "act" : df[0]);
         t.appendChild(th);
       }
       t.addEventListener("click", function () {
@@ -910,6 +915,11 @@
   function renderView(lc) {
     var st = el("div", "g8-view");
     var isl = SUBJ[state.key].islamic;
+    if (state.view === "talqeen" || state.view === "tasmia") {
+      if (window.QuranTalqeen && lc.quran) window.QuranTalqeen.mount(st, lc.quran, state.view);
+      else st.appendChild(el("div", "g8-soon", "التلقين والتسميع قيد الإعداد"));
+      return st;
+    }
     if (state.view === "act") {
       var banner = doneBanner(lc); st.appendChild(banner);
       if (!isl && lc.sim) {
