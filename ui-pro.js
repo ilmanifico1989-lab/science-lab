@@ -18,6 +18,11 @@
     if(sheet)return;
     bg=document.createElement("div");bg.className="ui-sheet-bg";bg.onclick=closeSheet;
     sheet=document.createElement("div");sheet.className="ui-sheet";sheet.innerHTML='<div class="grab"></div><h3>المزيد</h3><div class="tiles"></div>';
+    document.addEventListener("click",function(e){
+      var nb=e.target.closest&&e.target.closest(".lab-nav button,.ui-sheet .tiles button");
+      if(nb&&txt(nb)!=="تدريب"){
+        var ov=document.querySelector(".qb8-overlay");if(ov)ov.remove();
+      }},true);
     fab=document.createElement("button");fab.className="ui-treefab";fab.type="button";fab.textContent="قائمة الدروس";fab.onclick=function(){document.body.classList.toggle("ui-tree-open")};
     document.body.append(bg,sheet,fab);
     document.addEventListener("click",function(e){var t=document.querySelector(".lab-tree");if(document.body.classList.contains("ui-tree-open")&&t&&!t.contains(e.target)&&e.target!==fab)document.body.classList.remove("ui-tree-open");

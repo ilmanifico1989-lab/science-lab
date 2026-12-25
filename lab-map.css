@@ -103,9 +103,9 @@ html body .lab-map-b{background:#fff!important;border:2px solid var(--mp-line)!i
 html body .lab-map-root{color:var(--mp-ink)}
 /* الشريط السفلي والأدوات وقائمة الدروس */
 html body .lab-nav{background:var(--mp-ink)!important;border:2px solid var(--mp-gold)!important;border-radius:24px!important;
- box-shadow:0 6px 0 rgba(23,58,94,.25)!important;z-index:72!important}
+ box-shadow:0 6px 0 rgba(23,58,94,.25)!important;z-index:270!important}
 html body .ui-sheet{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
-html body.ui-sheet-open .lab-top{z-index:72!important}
+html body.ui-sheet-open .lab-top{z-index:270!important}
 html body.g8-tree-open .lab-top{z-index:201!important}
 html body .g8-tree{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
 html body .lab-nav button{color:#cfe0ef!important;border-radius:18px!important;min-height:52px}

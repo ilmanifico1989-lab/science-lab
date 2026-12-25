@@ -2849,11 +2849,18 @@
       card.appendChild(divisionEl(true));
       card.appendChild(noteEl());
     } else if (t.tab === "grades") {
+      var gp = el("p", null,
+        "توزيع الدرجات ومعايير التقييم لمادة " + state.label +
+        ": أبواب المادة ودروسها بالفصلين تحت، واكتب توزيعك وملاحظات " +
+        "الدرجات في المربع فيُحفظ في جهازك تلقائيًا.");
+      gp.style.cssText = "color:#4a5b73;margin:0 0 10px";
+      card.appendChild(gp);
+      card.appendChild(divisionEl(false));
       var gk = "g8-tools-grades." + state.label;
       var ta = document.createElement("textarea");
       ta.style.cssText = "width:100%;min-height:220px;font:inherit;padding:10px;" +
         "border-radius:10px;border:1px solid #cfd8e6;box-sizing:border-box";
-      ta.placeholder = "لا يوجد محتوى بعد. سيُضاف هنا.";
+      ta.placeholder = "اكتب توزيع الدرجات هنا، مثال: أعمال فصلية …، اختبار …، امتحان نهائي …";
       ta.setAttribute("aria-label", "الدرجات");
       try { ta.value = localStorage.getItem(gk) || ""; } catch (e) {}
       ta.addEventListener("input", function () {

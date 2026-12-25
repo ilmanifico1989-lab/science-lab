@@ -13,7 +13,7 @@
 .ui-t{fill:currentColor;opacity:.16;stroke:none}
 html body .lab{font-family:var(--font);background:var(--ui-bg)!important;background-image:none!important}
 /* ---- header: light, slim ---- */
-html body .lab-top{position:sticky;top:0;z-index:30;background:#fff;color:var(--ink-900);box-shadow:none;border-bottom:1px solid var(--ui-line);min-height:64px;padding:0 20px;gap:12px;flex-wrap:nowrap}
+html body .lab-top{position:sticky;top:0;z-index:270;background:#fff;color:var(--ink-900);box-shadow:none;border-bottom:1px solid var(--ui-line);min-height:64px;padding:0 20px;gap:12px;flex-wrap:nowrap}
 html body .lab-brand{color:var(--brand-900)}
 html body .lab-brand b{font-weight:800;font-size:18px}
 html body .lab-brand small{color:var(--ink-500);font-size:11px}
@@ -25,7 +25,7 @@ html body .lab-user{background:var(--brand-50);color:var(--ink-900);height:42px;
 html body .lab-user i{background:linear-gradient(135deg,var(--violet),var(--brand-500));color:#fff}
 html body .lab-top .lab-btn.is-primary{background:var(--brand-50);color:var(--brand-700);border:0;border-radius:14px;height:42px;padding:0 16px;font-weight:700;box-shadow:none}
 /* ---- bottom floating tab bar (the old top nav) ---- */
-html body .lab-nav{position:fixed;z-index:50;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));height:68px;padding:6px;display:flex;flex-wrap:nowrap;overflow:visible;gap:0;justify-content:stretch;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-radius:26px;box-shadow:var(--sh-3);border:1px solid var(--ui-line);order:0;flex-basis:auto;transition:transform var(--t-base) var(--ease)}
+html body .lab-nav{position:fixed;z-index:270;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));height:68px;padding:6px;display:flex;flex-wrap:nowrap;overflow:visible;gap:0;justify-content:stretch;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);border-radius:26px;box-shadow:var(--sh-3);border:1px solid var(--ui-line);order:0;flex-basis:auto;transition:transform var(--t-base) var(--ease)}
 html body .lab-nav button{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border-radius:20px;color:var(--ink-500);font-size:11.5px;font-weight:700;background:none;box-shadow:none;transition:color var(--t-base),background var(--t-base)}
 html body .lab-nav button:hover{background:var(--brand-50)}
 html body .lab-nav button.on{background:var(--brand-50);color:var(--brand-700);box-shadow:none}
@@ -84,8 +84,8 @@ html body .lab-btn.is-primary{background:linear-gradient(135deg,var(--brand-500)
 @keyframes ui-in-f{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @keyframes ui-in-b{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
 /* ---- "more" sheet ---- */
-.ui-sheet-bg{position:fixed;inset:0;z-index:70;background:rgba(13,36,97,.35);opacity:0;pointer-events:none;transition:opacity var(--t-base)}
-.ui-sheet{position:fixed;z-index:71;inset-inline:0;bottom:0;margin:0 auto;max-width:640px;background:#fff;border-radius:28px 28px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform var(--t-slow) var(--ease);box-shadow:var(--sh-3);font-family:var(--font)}
+.ui-sheet-bg{position:fixed;inset:0;z-index:280;background:rgba(13,36,97,.35);opacity:0;pointer-events:none;transition:opacity var(--t-base)}
+.ui-sheet{position:fixed;z-index:281;inset-inline:0;bottom:0;margin:0 auto;max-width:640px;background:#fff;border-radius:28px 28px 0 0;padding:18px 18px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform var(--t-slow) var(--ease);box-shadow:var(--sh-3);font-family:var(--font)}
 .ui-sheet h3{font-size:18px;font-weight:800;margin:4px 6px 14px;color:var(--ink-900)}
 .ui-sheet .grab{width:44px;height:5px;border-radius:9px;background:var(--ink-300);margin:0 auto 10px}
 .ui-sheet .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
