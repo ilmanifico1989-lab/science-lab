@@ -84,7 +84,7 @@
       slidesDir: "computer8-slides",
       slides: function (x, door, lesson) { var id = door + "-" + lesson;
         return { id: id, n: (window.__C8_SLIDES || {})[id] || 0 }; },
-      hasVideo: function (door) { return door < 5; } },
+      hasVideo: function () { return true; } },
     /* الجغرافيا: 26 درسًا في 8 أبواب، فيديو لكل درس وبطاقة إجابات
        أسئلة الباب تحت آخر درس فيه (lc.answers)، شرح التحضير تحت
        كل درس، وشرائح صفر حتى تصل العروض فيظهر «قيد الإعداد». */
@@ -3551,6 +3551,8 @@
           var m = state.slide > 8 ? state.slide : state.slide + 1;
           return MEDIA_BASE + "grade8/arabic8-slides/5-1/" + (m < 10 ? "0" : "") + m + ".jpg";
         }
+        if (state.s.slidesDir === "computer8-slides" && sl.id === "5-1")
+          return "grade8/computer8-slides/5-1/" + (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".svg";
         return MEDIA_BASE + "grade8/" + state.s.slidesDir + "/" + sl.id + "/" +
           (state.slide + 1 < 10 ? "0" : "") + (state.slide + 1) + ".jpg";
       }
@@ -3649,7 +3651,9 @@
       v.controls = true; v.preload = "metadata"; v.playsInline = true;
       lockVideo(v);
       v.style.cssText = "width:100%;border-radius:12px;background:#000;display:block";
-      v.src = state.s.videoDir === "computer8-videos" ?
+      v.src = (state.s.videoDir === "computer8-videos" && vid === "5-1") ?
+        "https://drive.google.com/uc?export=download&id=1GKfXpTpvPxRtYt_WA1x2NbPeXfOWEWUz" :
+        state.s.videoDir === "computer8-videos" ?
         COMPUTER_MEDIA_BASE + vid + ".mp4" :
         (state.s.videoDir === "history8-videos" && HISTORY_REVISED[vid]) ?
         HISTORY_MEDIA_BASE + vid + ".mp4" :
