@@ -842,7 +842,7 @@
       if (lc.img) { var qim = document.createElement("img"); qim.src = lc.img; qim.alt = lc.title || "";
         qim.style.cssText = "width:100%;border-radius:14px;display:block;margin:0 0 12px;aspect-ratio:16/9;object-fit:cover";
         lmain.appendChild(qim); }
-      lmain.appendChild(prepBox(lc)); /* التحضير ظاهر دائمًا مفتوحًا: عبدالله ما لقاش الأهداف والتمهيد */
+      if (isTeacher()) lmain.appendChild(prepBox(lc)); /* عبدالله 2026-12-25: الأهداف والتمهيد للأستاذ فقط، لا تظهران في دخول الطالب */
       var secs = el("div", "lab-sections");
       if (isl) secs.setAttribute("data-ds-sec", "1"); /* إسلامية بلا أيقونات */
       (lc.sections || []).forEach(function (s, i) {

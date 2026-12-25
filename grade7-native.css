@@ -35,3 +35,12 @@
 }
 .g7-subj.soon{opacity:.62}
 .g7-subj.soon small{color:#9a7b5f}
+
+/* عبدالله 2026-12-25: أيقونات مواد السابع بنفس شكل مواد الثامن البيضاوي (منسوخ عن .ds-subj في lab-map.css عنصرًا عنصرًا) */
+html body .g7-subj{background:var(--mp-sea)!important;color:var(--mp-ink)!important;border:3px solid #fff!important;border-radius:46% 54% 52% 48%/54% 46% 54% 46%!important;box-shadow:0 4px 0 rgba(23,58,94,.15)!important;min-height:74px}
+html body .g7-subj:nth-child(2n){background:#f6e3c8!important}
+html body .g7-subj:nth-child(3n){background:#f3d9d2!important}
+html body .g7-subj.cur{background:var(--mp-ink)!important;color:var(--mp-gold-l)!important;border-color:var(--mp-gold)!important}
+html body .g7-subj-ic{background:#fff!important;color:var(--mp-teal)!important;box-shadow:none!important;border-radius:50%!important}
+html body .g7-subj.cur .g7-subj-ic{background:rgba(247,239,219,.16)!important;color:var(--mp-gold-l)!important}
+html body .g7-subj small{color:inherit;opacity:.85}
