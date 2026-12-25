@@ -41,7 +41,7 @@
     geography: { label: "الجغرافيا", hint: "45 درسًا — فصلان", c: "#3d8b37", bg: "#e2f3dc",
       data: function () { return window.__GE7; }, islamic: false,
       icon: sIco('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>') },
-    computer: { label: "الحاسوب", hint: "11 درسًا — قيد الإعداد", c: "#2f6bf0", bg: "#ddeafd",
+    computer: { label: "الحاسوب", hint: "12 درسًا — محاكاة عملية", c: "#2f6bf0", bg: "#ddeafd",
       data: function () { return window.__CO7; }, islamic: false,
       icon: sIco('<rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2.5 20h19"/>') },
     quran: { label: "القرآن الكريم", hint: "سورة نوح — تلقين وتسميع", c: "#0f766e", bg: "#d7f0ec",
@@ -922,6 +922,19 @@
     }
     if (state.view === "act") {
       var banner = doneBanner(lc); st.appendChild(banner);
+      if (state.key === "computer" && window.Computer7Sim) {
+        var simId = "c7-" + (state.term * 6 + state.lesson + 1);
+        var simBox = el("div", "g8-sim-box");
+        st.appendChild(simBox);
+        window.Computer7Sim.mount(simBox, simId, {
+          onBack: function () { state.view = null; render(); window.scrollTo(0, 0); },
+          onComplete: function () {
+            markItem("act", 0, true); banner._paint();
+            toast("حُسب إتمام المحاكاة في تقدم الدرس");
+          }
+        });
+        return st;
+      }
       if (!isl && lc.sim) {
         var fr = document.createElement("iframe");
         fr.className = "g7-sim"; fr.src = lc.sim;
